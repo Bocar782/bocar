@@ -9,6 +9,7 @@ import {
   MAX_CHAPTERS_PER_MODULE,
   MAX_CONCURRENT_AI_CALLS,
   MAX_DIAGNOSTIC_QUESTIONS,
+  MAX_PRO_DIAGNOSTIC_QUESTIONS,
   MAX_MODULE_COUNT,
   MIN_CHAPTERS_PER_MODULE,
   MIN_MODULE_COUNT,
@@ -746,7 +747,7 @@ describe("Prompt 06.40 : generateAdaptiveDiagnosticQuestion — diagnostic réel
     const mockClient = makeMockClient({ unclear: false, done: true, question: null });
 
     const result = await generateAdaptiveDiagnosticQuestion(mockClient as never, "Le sujet", [
-      { questionId: "niveau", question: "Ton niveau ?", answer: "Débutant" },
+      ...Array.from({ length: 6 }, (_, i) => ({ questionId: `q${i}`, question: `Question ${i}`, answer: "Oui" })),
     ]);
 
     expect(result.unclear).toBe(false);
@@ -765,7 +766,7 @@ describe("Prompt 06.40 : generateAdaptiveDiagnosticQuestion — diagnostic réel
 
   it("s'arrête au plafond de sécurité MAX_DIAGNOSTIC_QUESTIONS SANS appeler Claude au-delà (garde-fou de coût même pour le plan Pro)", async () => {
     const mockClient = makeMockClient({ unclear: false, done: false, question: { id: "trop", question: "?", type: "single_choice", choices: ["A"] } });
-    const previousAnswers = Array.from({ length: MAX_DIAGNOSTIC_QUESTIONS }, (_, i) => ({
+    const previousAnswers = Array.from({ length: MAX_PRO_DIAGNOSTIC_QUESTIONS }, (_, i) => ({
       questionId: `q${i}`,
       question: `Question ${i}`,
       answer: "une réponse",

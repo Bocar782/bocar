@@ -224,6 +224,11 @@ async function analyzeTopic(
 // tableaux de réponses côté route.ts.
 export const MAX_DIAGNOSTIC_QUESTIONS = 10;
 
+// Diagnostic adaptatif Pro : entre 6 et 8 questions (demande explicite). MAX_DIAGNOSTIC_QUESTIONS reste la borne
+// de validation des tableaux de réponses.
+export const MIN_PRO_DIAGNOSTIC_QUESTIONS = 6;
+export const MAX_PRO_DIAGNOSTIC_QUESTIONS = 8;
+
 // Mots/suites de lettres qu'un visiteur tape parfois pour "juste essayer"
 // (constaté en réel : "caca") — jamais exhaustif, seulement les cas les
 // plus courants. Volontairement limité au français/anglais générique :
@@ -690,7 +695,7 @@ export function generateFreeDiagnosticQuestion(
  * "hddkd" ou "caca"), et qui construit CHAQUE question suivante en tenant
  * compte du contenu réel des réponses précédentes — jamais une banque
  * figée. Le nombre de questions reste volontairement ouvert ("done" décidé
- * par le modèle), seulement plafonné par MAX_DIAGNOSTIC_QUESTIONS.
+ * par le modèle), seulement borné entre MIN_PRO_DIAGNOSTIC_QUESTIONS (6) et MAX_PRO_DIAGNOSTIC_QUESTIONS (8).
  */
 export async function generateAdaptiveDiagnosticQuestion(
   client: Anthropic,
@@ -700,7 +705,7 @@ export async function generateAdaptiveDiagnosticQuestion(
   if (isOfflineAI()) {
     return { question: generateFreeDiagnosticQuestion(topic, previousAnswers), unclear: false };
   }
-  if (previousAnswers.length >= MAX_DIAGNOSTIC_QUESTIONS) {
+  if (previousAnswers.length >= MAX_PRO_DIAGNOSTIC_QUESTIONS) {
     return { question: null, unclear: false };
   }
   // Vitesse : la toute première question est toujours la question de
@@ -718,15 +723,23 @@ export async function generateAdaptiveDiagnosticQuestion(
 
   const result = await parseStructured(client, {
     system:
-      "Tu es Tavyra, une experte en ingénierie pédagogique qui mène un diagnostic avant de construire une formation sur mesure. Ton rôle : d'abord vérifier que le sujet demandé est compréhensible comme sujet de formation réel (ex. \"voiture\", \"la bourse\", \"le piano\" sont compréhensibles même vagues ; \"hddkd\" ou \"caca\" ne le sont pas). Ensuite, poser UNE SEULE question à la fois, qui tient VRAIMENT compte du contenu des réponses précédentes (reformule ou référence ce que la personne vient de répondre, comme le ferait une vraie personne qui l'écoute) plutôt que des questions génériques interchangeables. Décide toi-même quand tu as assez d'informations pour construire un bon plan (`done: true`), sans viser un nombre de questions précis.",
-    user: `Sujet demandé : "${topic}"\n\nHistorique des réponses déjà données :\n${history}\n\nSi "${topic}" n'est pas compréhensible comme sujet de formation, renvoie unclear: true, done: false, question: null. Sinon, si tu as déjà assez d'informations (ou si l'historique est déjà riche), renvoie unclear: false, done: true, question: null. Sinon, renvoie unclear: false, done: false, et UNE question pertinente qui tient compte du contenu réel de la dernière réponse si elle existe.`,
+      `Tu es Tavyra, une experte en ingénierie pédagogique qui mène un diagnostic avant de construire une formation sur mesure. Ton rôle : d'abord vérifier que le sujet demandé est compréhensible comme sujet de formation réel (ex. "voiture", "la bourse", "le piano" sont compréhensibles même vagues ; "hddkd" ou "caca" ne le sont pas). Ensuite, poser UNE SEULE question à la fois, qui tient VRAIMENT compte du contenu des réponses précédentes (reformule ou référence ce que la personne vient de répondre, comme le ferait une vraie personne qui l'écoute) plutôt que des questions génériques interchangeables. Pose au minimum ${MIN_PRO_DIAGNOSTIC_QUESTIONS} questions au total et au maximum ${MAX_PRO_DIAGNOSTIC_QUESTIONS} : tant que l'historique compte moins de ${MIN_PRO_DIAGNOSTIC_QUESTIONS} réponses, ne renvoie jamais \`done: true\`. Entre ${MIN_PRO_DIAGNOSTIC_QUESTIONS} et ${MAX_PRO_DIAGNOSTIC_QUESTIONS} réponses, décide toi-même quand tu as assez d'informations (\`done: true\`).`,
+    user: `Sujet demandé : "${topic}"\n\nHistorique des réponses déjà données :\n${history}\n\nSi "${topic}" n'est pas compréhensible comme sujet de formation, renvoie unclear: true, done: false, question: null. Sinon, si l'historique compte au moins ${MIN_PRO_DIAGNOSTIC_QUESTIONS} réponses et que tu as déjà assez d'informations, renvoie unclear: false, done: true, question: null. Sinon, renvoie unclear: false, done: false, et UNE question pertinente qui tient compte du contenu réel de la dernière réponse si elle existe.`,
     schema: DiagnosticStepSchema,
     maxTokens: 12000,
     effort: "low",
   });
 
   if (result.unclear) return { question: null, unclear: true };
-  if (result.done || !result.question) return { question: null, unclear: false };
+  if (result.done || !result.question) {
+    // Minimum garanti : si le modèle s'arrête trop tôt, on complète avec
+    // la banque figée tant qu'elle a une question, sinon on accepte.
+    if (previousAnswers.length < MIN_PRO_DIAGNOSTIC_QUESTIONS) {
+      const fallback = generateFreeDiagnosticQuestion(topic, previousAnswers);
+      if (fallback) return { question: fallback, unclear: false };
+    }
+    return { question: null, unclear: false };
+  }
   return { question: result.question, unclear: false };
 }
 
