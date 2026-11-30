@@ -46,6 +46,8 @@ export const dynamic = "force-dynamic";
 // fiabilité elle-même (c'est l'architecture à étapes courtes qui l'assure).
 export const maxDuration = 120;
 
+const CHAPTERS_PER_STEP = 3;
+
 const MAX_TOPIC_LENGTH = 500;
 
 const PlanContextSchema = z.object({
@@ -301,7 +303,27 @@ async function handleStep(
   }
 
   try {
-    const patch = await performCourseStepUnit(createAnthropicClient(), input, progress, unit);
+    const client = createAnthropicClient();
+    let patch: Partial<CourseStepProgress>;
+    if (unit.kind === "chapter") {
+      // Vitesse : jusqu'à CHAPTERS_PER_STEP leçons rédigées EN PARALLÈLE dans
+      // la même requête (même modèle, mêmes consignes — seule l'attente
+      // change). Chaque leçon reste indépendante (elle reçoit le plan
+      // complet, jamais le texte des autres), donc le résultat est identique.
+      const pending = flattenModulePlans(input.programme.modules)
+        .filter((plan) => !(String(plan.globalIndex) in progress.chapters))
+        .slice(0, CHAPTERS_PER_STEP);
+      const patches = await Promise.all(
+        pending.map((plan) =>
+          performCourseStepUnit(client, input, progress, { kind: "chapter", globalIndex: plan.globalIndex }),
+        ),
+      );
+      patch = {
+        chapters: Object.assign({}, progress.chapters, ...patches.map((p) => p.chapters ?? {})),
+      };
+    } else {
+      patch = await performCourseStepUnit(client, input, progress, unit);
+    }
     const stage = stageForCourseUnit(unit);
     const commitResult = await commitGenerationStep(supabase, reservationId, claimToken, {
       ...patch,

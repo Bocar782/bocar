@@ -332,7 +332,7 @@ describe("POST /api/courses/generate — action 'step'", () => {
     expect(response.status).toBe(200);
     expect(json.done).toBe(false);
     expect(json.stage).toBe("chapitres");
-    expect(mockPerformCourseStepUnit).toHaveBeenCalledTimes(1);
+    expect(mockPerformCourseStepUnit).toHaveBeenCalledTimes(3);
   });
 
   it("libère immédiatement la réservation sur une erreur métier fatale (CourseGenerationError), sans attendre 15 minutes", async () => {
@@ -377,7 +377,7 @@ describe("POST /api/courses/generate — action 'step'", () => {
     const workedResponses = [first.json, second.json].filter((j) => j.busy !== true);
     expect(busyResponses).toHaveLength(1);
     expect(workedResponses).toHaveLength(1);
-    expect(mockPerformCourseStepUnit).toHaveBeenCalledTimes(1);
+    expect(mockPerformCourseStepUnit).toHaveBeenCalledTimes(3);
   });
 
   it("assemble et sauvegarde la formation à la dernière étape, via le RPC atomique existant (save_generated_course réutilisé via saveCourse)", async () => {

@@ -745,10 +745,22 @@ describe("Prompt 06.40 : generateAdaptiveDiagnosticQuestion — diagnostic réel
   it("renvoie question:null, unclear:false quand le modèle décide done:true (nombre de questions laissé libre)", async () => {
     const mockClient = makeMockClient({ unclear: false, done: true, question: null });
 
-    const result = await generateAdaptiveDiagnosticQuestion(mockClient as never, "Le sujet", []);
+    const result = await generateAdaptiveDiagnosticQuestion(mockClient as never, "Le sujet", [
+      { questionId: "niveau", question: "Ton niveau ?", answer: "Débutant" },
+    ]);
 
     expect(result.unclear).toBe(false);
     expect(result.question).toBeNull();
+  });
+
+  it("sert la première question (niveau) instantanément, sans appeler Claude", async () => {
+    const mockClient = makeMockClient({ unclear: false, done: true, question: null });
+
+    const result = await generateAdaptiveDiagnosticQuestion(mockClient as never, "Le marketing digital", []);
+
+    expect(result.unclear).toBe(false);
+    expect(result.question?.id).toBe("niveau");
+    expect(mockClient.messages.parse).not.toHaveBeenCalled();
   });
 
   it("s'arrête au plafond de sécurité MAX_DIAGNOSTIC_QUESTIONS SANS appeler Claude au-delà (garde-fou de coût même pour le plan Pro)", async () => {

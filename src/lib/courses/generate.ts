@@ -703,6 +703,13 @@ export async function generateAdaptiveDiagnosticQuestion(
   if (previousAnswers.length >= MAX_DIAGNOSTIC_QUESTIONS) {
     return { question: null, unclear: false };
   }
+  // Vitesse : la toute première question est toujours la question de
+  // niveau — affichée instantanément, sans attendre l'IA, dès que le sujet
+  // est plausible. Les questions suivantes restent construites par l'IA à
+  // partir des réponses réelles.
+  if (previousAnswers.length === 0 && isTopicPlausible(topic)) {
+    return { question: generateFreeDiagnosticQuestion(topic, []), unclear: false };
+  }
 
   const history =
     previousAnswers.length === 0
