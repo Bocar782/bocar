@@ -102,7 +102,7 @@ export default function WhyWeExistPage() {
             href="/signup"
             className="inline-flex items-center gap-2 rounded-lg px-7 py-3.5 text-sm font-semibold transition-all hover:brightness-110 bg-background-card text-foreground shadow-sm ring-1 ring-border-subtle"
           >
-            Créer ma première formation →
+            Commencer mon diagnostic gratuit →
           </Link>
         </div>
       </main>

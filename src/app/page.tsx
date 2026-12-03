@@ -129,7 +129,7 @@ export default async function Home() {
                 style={{ ["--d" as string]: "340ms" }}
               >
                 <MagneticButton href="/signup" className={PRIMARY_CTA}>
-                  Créer ma première formation →
+                  Tester gratuitement avec mon sujet →
                 </MagneticButton>
                 <a
                   href="#fonctionnalites"
@@ -139,8 +139,13 @@ export default async function Home() {
                 </a>
               </div>
 
+              <p className="rise mt-4 max-w-md text-xs leading-relaxed text-foreground-muted" style={{ ["--d" as string]: "380ms" }}>
+                Gratuit : le diagnostic de ton niveau et l&apos;aperçu de ton parcours. La formation
+                complète est incluse dans le plan Pro.
+              </p>
+
               <div className="rise" style={{ ["--d" as string]: "420ms" }}>
-                <TrustStrip className="mt-8" />
+                <TrustStrip className="mt-6" />
               </div>
             </div>
 
@@ -318,11 +323,11 @@ export default async function Home() {
                     Prêt à apprendre autrement ?
                   </p>
                   <p className="mt-3 max-w-md text-base text-foreground-muted">
-                    Commence gratuitement, sans carte bancaire. Ta première formation est prête en quelques minutes.
+                    Ton diagnostic est gratuit et sans carte bancaire. Avec Pro, ta formation complète est prête en quelques minutes.
                   </p>
                 </div>
                 <MagneticButton href="/signup" className={`${PRIMARY_CTA} shrink-0`}>
-                  Créer ma première formation →
+                  Commencer mon diagnostic gratuit →
                 </MagneticButton>
               </div>
             </div>
