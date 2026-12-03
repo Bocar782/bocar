@@ -7,7 +7,7 @@ import { signOut } from "../actions";
 import { GeneratorTabs } from "../generator-tabs";
 import { ProUpsellPanel } from "@/components/dashboard/pro-upsell-panel";
 
-const DEFAULT_USAGE = { isPro: false, used: 0, limit: 1, remaining: 1, resetsAt: null };
+const DEFAULT_USAGE: UsageStatus = { isPro: false, used: 0, limit: 1, remaining: 1, resetsAt: null };
 
 function formatResetDate(iso: string | null): string | null {
   if (!iso) return null;
@@ -76,7 +76,7 @@ export default async function CreateCoursePage(props: PageProps<"/dashboard/cree
   const onFreePlan = !usage.isPro;
 
   return (
-    <DashboardShell userEmail={user.email ?? ""} isPro={!onFreePlan} onSignOut={signOut}>
+    <DashboardShell userEmail={user.email ?? ""} isPro={!onFreePlan} isExpert={usage.isExpert === true} onSignOut={signOut}>
       <div className="mx-auto flex w-full max-w-3xl flex-col items-center">
         <span className="rise inline-flex items-center gap-2 rounded-full border border-accent-violet/30 bg-accent-violet/10 px-3.5 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-accent-violet-light">
           <span className="bg-brand h-1.5 w-1.5 rounded-full" />

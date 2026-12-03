@@ -137,6 +137,8 @@ export async function isOnFreePlan(
 
 export type UsageStatus = {
   isPro: boolean;
+  /** Abonné Expert (sous-ensemble de isPro). */
+  isExpert?: boolean;
   used: number;
   limit: number;
   remaining: number;
@@ -156,6 +158,7 @@ async function computeUsageStatus(
       tierOf(subscription) === "expert" ? EXPERT_PLAN_MONTHLY_COURSE_LIMIT : PRO_PLAN_MONTHLY_COURSE_LIMIT;
     return {
       isPro: true,
+      isExpert: tierOf(subscription) === "expert",
       used,
       limit,
       remaining: Math.max(0, limit - used),

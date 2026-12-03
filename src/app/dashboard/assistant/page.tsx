@@ -7,7 +7,7 @@ import { IconChat, IconGraduationCap } from "@/components/marketing/icons";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Button } from "@/components/ui/button";
 import { computeCourseAccess } from "@/lib/courses/access";
-import { isOnFreePlan } from "@/lib/courses/plan";
+import { getPlanTier } from "@/lib/courses/plan";
 import { getCourseById, listCourses } from "@/lib/courses/persist";
 import { computeCourseProgress } from "@/lib/courses/progress";
 import { createClient } from "@/lib/supabase/server";
@@ -29,10 +29,11 @@ export default async function AssistantPage(props: PageProps<"/dashboard/assista
     redirect("/login");
   }
 
-  const [courses, locked] = await Promise.all([
+  const [courses, tier] = await Promise.all([
     listCourses(supabase, user.id).catch(() => []),
-    isOnFreePlan(supabase, user.id).catch(() => true),
+    getPlanTier(supabase, user.id).catch(() => "free" as const),
   ]);
+  const locked = tier === "free";
 
   // `getCourseById` applique déjà la RLS "courses_owner_all" : une formation
   // qui n'appartient pas à cet utilisateur (ou un id invalide/inexistant)
@@ -59,7 +60,7 @@ export default async function AssistantPage(props: PageProps<"/dashboard/assista
   })();
 
   return (
-    <DashboardShell userEmail={user.email ?? ""} isPro={!locked} onSignOut={signOut}>
+    <DashboardShell userEmail={user.email ?? ""} isPro={!locked} isExpert={tier === "expert"} onSignOut={signOut}>
       <div className="mx-auto w-full max-w-5xl">
         <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
           Assistant

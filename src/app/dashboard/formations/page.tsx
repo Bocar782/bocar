@@ -8,7 +8,7 @@ import { CourseListItem } from "@/components/course-list-item";
 import { Button } from "@/components/ui/button";
 import { listDeepAnalyses } from "@/lib/analysis/persist";
 import { computeCourseProgress } from "@/lib/courses/progress";
-import { isOnFreePlan } from "@/lib/courses/plan";
+import { getPlanTier } from "@/lib/courses/plan";
 import { listCourses } from "@/lib/courses/persist";
 import { createClient } from "@/lib/supabase/server";
 import { signOut } from "../actions";
@@ -51,11 +51,12 @@ export default async function LibraryPage(props: PageProps<"/dashboard/formation
     redirect("/login");
   }
 
-  const [courses, analyses, locked] = await Promise.all([
+  const [courses, analyses, tier] = await Promise.all([
     listCourses(supabase, user.id).catch(() => []),
     listDeepAnalyses(supabase, user.id).catch(() => []),
-    isOnFreePlan(supabase, user.id).catch(() => true),
+    getPlanTier(supabase, user.id).catch(() => "free" as const),
   ]);
+  const locked = tier === "free";
 
   // Formations "en cours" (ni jamais commencées, ni terminées), les plus
   // récemment créées en premier — pour proposer de reprendre là où
@@ -72,7 +73,7 @@ export default async function LibraryPage(props: PageProps<"/dashboard/formation
       : 0;
 
   return (
-    <DashboardShell userEmail={user.email ?? ""} isPro={!locked} onSignOut={signOut}>
+    <DashboardShell userEmail={user.email ?? ""} isPro={!locked} isExpert={tier === "expert"} onSignOut={signOut}>
       <div className="mx-auto w-full max-w-5xl">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>

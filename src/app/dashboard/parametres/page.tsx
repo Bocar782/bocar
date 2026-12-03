@@ -6,7 +6,7 @@ import { StripeSubmitForm } from "@/components/marketing/stripe-submit-form";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { isOnFreePlan } from "@/lib/courses/plan";
+import { getPlanTier } from "@/lib/courses/plan";
 import { createClient } from "@/lib/supabase/server";
 import { signOut } from "../actions";
 import { EmailForm, PasswordForm, UsernameForm } from "./settings-forms";
@@ -48,12 +48,13 @@ export default async function SettingsPage() {
     redirect("/login");
   }
 
-  const onFreePlan = await isOnFreePlan(supabase, user.id).catch(() => true);
+  const tier = await getPlanTier(supabase, user.id).catch(() => "free" as const);
+  const onFreePlan = tier === "free";
   const currentUsername =
     typeof user.user_metadata?.username === "string" ? user.user_metadata.username : "";
 
   return (
-    <DashboardShell userEmail={user.email ?? ""} isPro={!onFreePlan} onSignOut={signOut}>
+    <DashboardShell userEmail={user.email ?? ""} isPro={!onFreePlan} isExpert={tier === "expert"} onSignOut={signOut}>
       <div className="mx-auto w-full max-w-3xl">
         <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
           Paramètres
