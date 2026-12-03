@@ -108,7 +108,7 @@ export function DashboardShell({
         </Link>
 
         <div className="mt-8 flex-1 overflow-y-auto">
-          <SidebarNav />
+          <SidebarNav isExpert={isExpert} />
         </div>
 
         <SidebarFooter userEmail={userEmail} initials={initials} isPro={isPro} isExpert={isExpert} onSignOut={onSignOut} />
@@ -158,7 +158,7 @@ export function DashboardShell({
               </div>
 
               <div className="mt-6 flex-1 overflow-y-auto">
-                <SidebarNav onNavigate={() => setOpen(false)} />
+                <SidebarNav isExpert={isExpert} onNavigate={() => setOpen(false)} />
               </div>
 
               <SidebarFooter

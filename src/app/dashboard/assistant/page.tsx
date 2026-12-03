@@ -34,6 +34,8 @@ export default async function AssistantPage(props: PageProps<"/dashboard/assista
     getPlanTier(supabase, user.id).catch(() => "free" as const),
   ]);
   const locked = tier === "free";
+  // Sans abonnement payé, aucun accès : direction les offres.
+  if (locked) redirect("/pricing");
 
   // `getCourseById` applique déjà la RLS "courses_owner_all" : une formation
   // qui n'appartient pas à cet utilisateur (ou un id invalide/inexistant)

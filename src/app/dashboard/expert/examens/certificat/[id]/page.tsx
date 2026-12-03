@@ -1,7 +1,7 @@
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { BrandMark } from "@/components/brand-mark";
 import { parseCertificate } from "@/lib/expert/exams";
-import { createClient } from "@/lib/supabase/server";
+import { loadExpertPage } from "@/lib/expert/page";
 import { PrintButton } from "./print-button";
 
 const DIFFICULTY_LABEL: Record<string, string> = { facile: "Facile", intermediaire: "Intermédiaire", difficile: "Difficile" };
@@ -10,11 +10,7 @@ const DIFFICULTY_LABEL: Record<string, string> = { facile: "Facile", intermediai
 // uniquement le titulaire peut l'ouvrir.
 export default async function CertificatePage(props: PageProps<"/dashboard/expert/examens/certificat/[id]">) {
   const { id } = await props.params;
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
+  const { supabase, user } = await loadExpertPage();
 
   const { data } = await supabase.from("certificates").select("*").eq("id", id).maybeSingle();
   if (!data) notFound();

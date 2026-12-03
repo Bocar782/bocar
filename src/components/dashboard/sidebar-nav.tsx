@@ -9,6 +9,7 @@ import {
   IconClipboard,
   IconFile,
   IconHome,
+  IconLock,
   IconLibrary,
   IconMic,
   IconPlusCircle,
@@ -58,7 +59,17 @@ function isActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-function NavLink({ item, active, onNavigate }: { item: NavItem; active: boolean; onNavigate?: () => void }) {
+function NavLink({
+  item,
+  active,
+  onNavigate,
+  locked = false,
+}: {
+  item: NavItem;
+  active: boolean;
+  onNavigate?: () => void;
+  locked?: boolean;
+}) {
   const Icon = item.icon;
   return (
     <Link
@@ -87,11 +98,12 @@ function NavLink({ item, active, onNavigate }: { item: NavItem; active: boolean;
         <Icon width={18} height={18} />
       </span>
       {item.label}
+      {locked && <IconLock width={13} height={13} className="ml-auto opacity-60" aria-label="Réservé au plan Expert" />}
     </Link>
   );
 }
 
-export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
+export function SidebarNav({ onNavigate, isExpert = false }: { onNavigate?: () => void; isExpert?: boolean }) {
   const pathname = usePathname();
 
   return (
@@ -101,12 +113,23 @@ export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
       ))}
       <p className="mb-1 mt-5 flex items-center gap-2 px-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-foreground-muted">
         Expert
-        <span className="rounded-full bg-accent-violet/15 px-1.5 py-0.5 text-[10px] tracking-normal text-accent-violet-light">
-          24,99 €
-        </span>
+        {!isExpert && (
+          <span className="rounded-full bg-accent-violet/15 px-1.5 py-0.5 text-[10px] tracking-normal text-accent-violet-light">
+            24,99 €
+          </span>
+        )}
       </p>
       {EXPERT_NAV_ITEMS.map((item) => (
-        <NavLink key={item.href} item={item} active={isActive(pathname, item.href)} onNavigate={onNavigate} />
+        <NavLink
+          key={item.href}
+          // Sans abonnement Expert, chaque section mène directement aux
+          // offres (le serveur redirige aussi, au cas où le lien serait
+          // ouvert directement).
+          item={isExpert ? item : { ...item, href: "/pricing" }}
+          active={isExpert && isActive(pathname, item.href)}
+          onNavigate={onNavigate}
+          locked={!isExpert}
+        />
       ))}
     </nav>
   );

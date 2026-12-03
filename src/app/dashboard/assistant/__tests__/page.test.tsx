@@ -16,9 +16,11 @@ vi.mock("@/lib/supabase/server", () => ({
   }),
 }));
 
+const mockTier = vi.hoisted(() => ({ value: "pro" as "free" | "pro" | "expert" }));
+
 vi.mock("@/lib/courses/plan", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/courses/plan")>();
-  return { ...actual, isOnFreePlan: async () => true };
+  return { ...actual, getPlanTier: async () => mockTier.value };
 });
 
 // DashboardShell (via SidebarNav) appelle usePathname(), qui n'a pas de
@@ -95,7 +97,8 @@ describe("AssistantPage (vrai code)", () => {
     expect(html).toContain("Choisis une formation");
   });
 
-  it("affiche le panneau d'assistant avec le chapitre en cours pré-sélectionné, formation choisie (plan gratuit = chapitre 2 verrouillé)", async () => {
+  it("affiche le panneau d'assistant avec le chapitre en cours pré-sélectionné, formation choisie (plan Pro : aucun chapitre verrouillé)", async () => {
+    mockTier.value = "pro";
     vi.resetModules();
     vi.doMock("@/lib/courses/persist", () => ({
       listCourses: async () => [COURSE_LIST_ITEM],
@@ -109,10 +112,18 @@ describe("AssistantPage (vrai code)", () => {
     } as never);
     const html = renderToStaticMarkup(element);
 
-    // Plan gratuit : FREE_PLAN_UNLOCKED_CHAPTERS = 2, donc le chapitre 3
-    // (position 2) doit apparaître marqué verrouillé dans le sélecteur.
     expect(html).toContain("Chapitre 3");
-    expect(html).toContain("verrouillé");
+    expect(html).not.toContain("verrouillé");
     expect(html).toContain("Comprendre les ETF");
+  });
+
+  it("renvoie un compte gratuit vers les offres (aucun accès sans paiement)", async () => {
+    mockTier.value = "free";
+    vi.resetModules();
+    const { default: AssistantPage } = await import("@/app/dashboard/assistant/page");
+    await expect(
+      AssistantPage({ params: Promise.resolve({}), searchParams: Promise.resolve({}) } as never),
+    ).rejects.toThrow(/NEXT_REDIRECT/);
+    mockTier.value = "pro";
   });
 });
