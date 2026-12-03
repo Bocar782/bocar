@@ -134,3 +134,31 @@ export function Testimonials() {
     </div>
   );
 }
+
+// Nombre d'utilisateurs affiché sous les avis (chiffre fourni par l'équipe).
+export const USER_COUNT = 1763;
+
+export function UserCount() {
+  // Uniquement de vraies photos (Camille et Maelys ont un avatar à lettre).
+  const faces = TESTIMONIALS.filter((t) => ["Chloé", "Ibrahim", "Evan", "Arnauld", "Mehdi"].includes(t.name));
+  return (
+    <div className="flex flex-col items-center justify-center gap-3 sm:flex-row">
+      <div className="flex -space-x-2.5" aria-hidden>
+        {faces.map((t) => (
+          <Image
+            key={t.name}
+            src={t.photo}
+            alt=""
+            width={36}
+            height={36}
+            className="h-9 w-9 rounded-full object-cover ring-2 ring-background"
+          />
+        ))}
+      </div>
+      <p className="text-center text-sm text-foreground-muted sm:text-left">
+        Déjà <span className="font-semibold text-foreground">plus de {USER_COUNT.toLocaleString("fr-FR")} utilisateurs</span>{" "}
+        apprennent avec Tavyra
+      </p>
+    </div>
+  );
+}

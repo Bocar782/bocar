@@ -11,7 +11,7 @@ import { MagneticButton } from "@/components/marketing/magnetic-button";
 import { PricingCards } from "@/components/marketing/pricing-cards";
 import { Reveal } from "@/components/marketing/reveal";
 import { StickyMobileCta } from "@/components/marketing/sticky-mobile-cta";
-import { Testimonials } from "@/components/marketing/testimonials";
+import { Testimonials, UserCount } from "@/components/marketing/testimonials";
 import { TrustStrip } from "@/components/marketing/trust-strip";
 import { TopicMarquee } from "@/components/marketing/topic-marquee";
 import { WowDemo } from "@/components/marketing/wow-demo";
@@ -97,7 +97,7 @@ export default async function Home() {
                 style={{ ["--d" as string]: "0ms" }}
               >
                 <span className="pulse-dot h-2 w-2 rounded-full bg-accent-violet-light" />
-                Propulsé par l&apos;IA — pas un chatbot, une vraie formation
+                Pas un chatbot : une vraie formation
               </span>
 
               <h1
@@ -105,15 +105,16 @@ export default async function Home() {
                 style={{ ["--d" as string]: "100ms" }}
               >
                 Transforme n&apos;importe quel sujet en{" "}
-                <span className="text-shimmer">une formation interactive, claire et personnalisée</span>
+                <span className="italic text-accent-violet-light">une formation interactive, claire et personnalisée</span>
               </h1>
 
               <p
                 className="rise mt-6 max-w-lg text-balance text-lg leading-relaxed text-foreground-muted"
                 style={{ ["--d" as string]: "200ms" }}
               >
-                Décris ce que tu veux apprendre. Tavyra construit une vraie formation structurée
-                — chapitres progressifs, exemples concrets, exercices et quiz — en quelques minutes.
+                Décris ce que tu veux apprendre. Tavyra construit une vraie formation structurée,
+                avec des chapitres progressifs, des exemples concrets, des exercices et des quiz,
+                en quelques minutes.
               </p>
 
               <p
@@ -277,6 +278,9 @@ export default async function Home() {
               <Reveal>
                 <Testimonials />
               </Reveal>
+            </div>
+            <div className="mt-10">
+              <UserCount />
             </div>
           </div>
         </section>

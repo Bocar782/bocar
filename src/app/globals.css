@@ -53,9 +53,9 @@
   --color-brand-from: var(--brand-from);
   --color-brand-via: var(--brand-via);
   --color-brand-to: var(--brand-to);
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-body);
   --font-mono: var(--font-geist-mono);
-  --font-display: var(--font-fraunces), var(--font-geist-sans), serif;
+  --font-display: var(--font-literata), Georgia, serif;
 }
 
 * {
