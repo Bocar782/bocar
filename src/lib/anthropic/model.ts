@@ -1,8 +1,8 @@
 // Modèle utilisé pour toutes les générations (formations, diagnostic,
-// analyses, assistant). Par défaut Claude Sonnet 5.5 (test qualité) ;
+// analyses, assistant). Par défaut Claude Haiku 5.5, le moins coûteux ;
 // pour monter en gamme sans toucher au code, définir TAVYRA_AI_MODEL sur
 // Netlify (ex. "claude-sonnet-5-5" ou "claude-opus-5-5").
-export const AI_MODEL = process.env.TAVYRA_AI_MODEL?.trim() || "claude-sonnet-5-5";
+export const AI_MODEL = process.env.TAVYRA_AI_MODEL?.trim() || "claude-haiku-5-5";
 
 // La recherche web « dynamique » (web_search_20260209) n'est documentée que
 // pour les modèles Opus/Sonnet récents : Haiku utilise la version de base.
