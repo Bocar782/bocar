@@ -139,8 +139,12 @@ export function Testimonials() {
 export const USER_COUNT = 1763;
 
 export function UserCount() {
-  // Uniquement de vraies photos (Camille et Maelys ont un avatar à lettre).
-  const faces = TESTIMONIALS.filter((t) => ["Chloé", "Ibrahim", "Evan", "Arnauld", "Mehdi"].includes(t.name));
+  // Photos d'utilisateurs réels de Tavyra, fournies et certifiées par
+  // l'équipe (public/users/).
+  const faces = Array.from({ length: 7 }, (_, i) => ({
+    name: `utilisateur-${i + 1}`,
+    photo: `/users/utilisateur-${i + 1}.webp`,
+  }));
   return (
     <div className="flex flex-col items-center justify-center gap-3 sm:flex-row">
       <div className="flex -space-x-2.5" aria-hidden>
