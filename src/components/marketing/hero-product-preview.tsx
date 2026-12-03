@@ -3,35 +3,67 @@
 import { useState } from "react";
 
 // Aperçu du hero : la vraie page de lecture d'une formation Tavyra (même
-// structure et mêmes éléments que /dashboard/formations/[id] — sommaire par
-// modules avec progression, carte de chapitre, « Exemple concret »,
-// « À retenir », bouton d'aide) et un quiz de module jouable. Le contenu est
-// un extrait rédigé pour l'aperçu, jamais présenté comme une statistique.
+// structure et mêmes éléments que /dashboard/formations/[id] — fiche de la
+// formation, sommaire par modules avec progression, carte de chapitre,
+// « Exemple concret », « À retenir », bouton d'aide) et un quiz de module
+// jouable. Le contenu est un extrait rédigé pour l'aperçu ; les ordres de
+// grandeur affichés (chapitres, modules, durée, quiz) suivent les vraies
+// règles de génération (voir lib/courses/generate.ts) pour qu'on ne croie
+// jamais qu'une formation se limite à l'extrait visible.
 
 type LessonState = "done" | "current" | "todo";
 
-const PROGRAM: { title: string; lessons: { title: string; state: LessonState }[]; quiz?: boolean }[] = [
+const PROGRAM: { title: string; lessons: { title: string; state: LessonState }[]; open?: boolean }[] = [
   {
     title: "Comprendre la bourse",
+    open: true,
     lessons: [
       { title: "Ce qu'est une action", state: "done" },
       { title: "Comprendre les ETF", state: "current" },
       { title: "Les dividendes", state: "todo" },
+      { title: "Lire un cours de bourse", state: "todo" },
     ],
-    quiz: true,
   },
   {
     title: "Passer à l'action",
     lessons: [
       { title: "Ouvrir un PEA", state: "todo" },
+      { title: "Choisir son courtier", state: "todo" },
+      { title: "Passer son premier ordre", state: "todo" },
       { title: "Investir chaque mois", state: "todo" },
-      { title: "Ton portefeuille", state: "todo" },
+    ],
+  },
+  {
+    title: "Ton portefeuille",
+    lessons: [
+      { title: "Répartir son épargne", state: "todo" },
+      { title: "Diversifier ses ETF", state: "todo" },
+      { title: "Gérer le risque", state: "todo" },
+      { title: "Rééquilibrer", state: "todo" },
+    ],
+  },
+  {
+    title: "Le long terme",
+    lessons: [
+      { title: "Traverser une baisse", state: "todo" },
+      { title: "La fiscalité", state: "todo" },
+      { title: "Les erreurs à éviter", state: "todo" },
     ],
   },
 ];
 
 const TOTAL_LESSONS = PROGRAM.reduce((n, m) => n + m.lessons.length, 0);
 
+// Mêmes estimations que l'application (MINUTES_PER_CHAPTER = 8,
+// MINUTES_PER_MODULE_QUIZ = 5, MINUTES_FINAL_QUIZ = 10) : 15 × 8 + 4 × 5 + 10.
+const FACTS = [
+  { label: "Chapitres", value: String(TOTAL_LESSONS) },
+  { label: "Modules", value: String(PROGRAM.length) },
+  { label: "Lecture estimée", value: "≈ 2 h 30" },
+  { label: "Quiz final", value: "8 questions" },
+];
+
+// Quiz de module : 3 questions, comme dans l'application.
 const QUIZ = {
   question: "Que contient une part d'ETF MSCI World ?",
   choices: ["Une seule entreprise", "Environ 1 400 entreprises", "Des obligations d'État"],
@@ -47,12 +79,34 @@ function focusHeroTopic() {
   input.focus({ preventScroll: true });
 }
 
-function CheckCircle({ className = "" }: { className?: string }) {
+function CheckCircle() {
   return (
-    <svg viewBox="0 0 14 14" width="14" height="14" fill="none" aria-hidden className={className}>
+    <svg viewBox="0 0 14 14" width="14" height="14" fill="none" aria-hidden>
       <circle cx="7" cy="7" r="7" className="fill-accent-blue" />
       <path d="M4 7l2 2 4-4" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
+  );
+}
+
+function Caret({ open }: { open: boolean }) {
+  return (
+    <svg width="8" height="8" viewBox="0 0 10 10" fill="none" aria-hidden className={`shrink-0 ${open ? "rotate-90" : ""}`}>
+      <path d="M2 2l6 3-6 3V2z" fill="currentColor" />
+    </svg>
+  );
+}
+
+/** Fiche de la formation : même bandeau que la vraie page (chapitres, modules, durée, quiz final). */
+function CourseFacts() {
+  return (
+    <dl className="grid grid-cols-2 gap-px border-b border-border-subtle bg-border-subtle sm:grid-cols-4">
+      {FACTS.map((fact) => (
+        <div key={fact.label} className="bg-background-card px-3.5 py-2">
+          <dt className="text-[10.5px] text-foreground-muted">{fact.label}</dt>
+          <dd className="mt-0.5 text-[13px] font-semibold tabular-nums text-foreground">{fact.value}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 
@@ -79,59 +133,68 @@ function Sidebar({ currentDone }: { currentDone: boolean }) {
 
       <p className="mt-4 px-1.5 text-[11px] font-medium text-foreground-muted">Introduction</p>
 
-      {PROGRAM.map((module) => (
-        <div key={module.title} className="mt-3">
-          <p className="flex items-center justify-between gap-2 px-1.5 text-[11px] font-semibold text-foreground-muted">
-            <span className="truncate">{module.title}</span>
-            <svg width="8" height="8" viewBox="0 0 10 10" fill="none" aria-hidden className="shrink-0 rotate-90">
-              <path d="M2 2l6 3-6 3V2z" fill="currentColor" />
-            </svg>
+      {PROGRAM.map((module, m) => (
+        <div key={module.title} className={module.open ? "mt-3" : "mt-2.5"}>
+          <p className="flex items-center gap-2 px-1.5 text-[11px] font-semibold text-foreground-muted">
+            <span className="truncate">
+              {m + 1}. {module.title}
+            </span>
+            {!module.open && (
+              <span className="ml-auto shrink-0 font-normal tabular-nums text-foreground-muted/70">
+                {module.lessons.length}
+              </span>
+            )}
+            <span className={module.open ? "ml-auto" : ""}>
+              <Caret open={Boolean(module.open)} />
+            </span>
           </p>
-          <ul className="ml-1.5 mt-1.5 space-y-px border-l border-border-subtle pl-1">
-            {module.lessons.map((lesson) => {
-              const state: LessonState = lesson.state === "current" && currentDone ? "done" : lesson.state;
-              const active = lesson.state === "current";
-              return (
-                <li
-                  key={lesson.title}
-                  className={`flex items-center gap-1.5 rounded-md px-1.5 py-[5px] text-[12px] leading-tight ${
-                    active ? "bg-accent-violet/10 text-foreground" : "text-foreground-muted"
-                  }`}
-                >
-                  <span className="flex h-3.5 w-3.5 shrink-0 items-center justify-center">
-                    {state === "done" ? (
-                      <CheckCircle />
-                    ) : (
-                      <span
-                        className={`h-1.5 w-1.5 rounded-full ${active ? "bg-accent-violet" : "bg-overlay/[0.2]"}`}
-                      />
-                    )}
-                  </span>
-                  <span className="truncate">{lesson.title}</span>
-                </li>
-              );
-            })}
-            {module.quiz && (
+          {module.open && (
+            <ul className="ml-1.5 mt-1.5 space-y-px border-l border-border-subtle pl-1">
+              {module.lessons.map((lesson) => {
+                const state: LessonState = lesson.state === "current" && currentDone ? "done" : lesson.state;
+                const active = lesson.state === "current";
+                return (
+                  <li
+                    key={lesson.title}
+                    className={`flex items-center gap-1.5 rounded-md px-1.5 py-[5px] text-[12px] leading-tight ${
+                      active ? "bg-accent-violet/10 text-foreground" : "text-foreground-muted"
+                    }`}
+                  >
+                    <span className="flex h-3.5 w-3.5 shrink-0 items-center justify-center">
+                      {state === "done" ? (
+                        <CheckCircle />
+                      ) : (
+                        <span
+                          className={`h-1.5 w-1.5 rounded-full ${active ? "bg-accent-violet" : "bg-overlay/[0.2]"}`}
+                        />
+                      )}
+                    </span>
+                    <span className="truncate">{lesson.title}</span>
+                  </li>
+                );
+              })}
               <li className="flex items-center gap-1.5 rounded-md px-1.5 py-[5px] text-[12px] leading-tight text-accent-violet-light">
                 <span aria-hidden className="flex h-3.5 w-3.5 shrink-0 items-center justify-center text-[10px]">
                   ✎
                 </span>
                 <span className="truncate">Quiz du module</span>
               </li>
-            )}
-          </ul>
+            </ul>
+          )}
         </div>
       ))}
+
+      <p className="mt-3 px-1.5 text-[11px] font-medium text-foreground-muted">Résumé &amp; quiz final</p>
     </aside>
   );
 }
 
 function Chapter({ done, onToggleDone }: { done: boolean; onToggleDone: () => void }) {
   return (
-    <article className="relative h-[372px] overflow-hidden bg-background-card px-5 pt-5 sm:h-[404px] sm:px-6 lg:h-[452px] xl:h-[420px]">
+    <article className="relative h-[372px] overflow-hidden bg-background-card px-5 pt-5 sm:h-[404px] sm:px-6 lg:h-[440px] xl:h-[420px]">
       <div className="flex items-center justify-between gap-3">
-        <span className="rounded-md bg-accent-violet/12 px-2 py-0.5 text-[11px] font-semibold text-accent-violet-light">
-          Chapitre 2
+        <span className="rounded-md bg-accent-violet/12 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-accent-violet-light">
+          Chapitre 2 sur {TOTAL_LESSONS}
         </span>
         <button
           type="button"
@@ -150,8 +213,9 @@ function Chapter({ done, onToggleDone }: { done: boolean; onToggleDone: () => vo
       <h3 className="mt-3 text-[19px] font-semibold leading-snug tracking-tight text-foreground">
         Comprendre les ETF
       </h3>
+      <p className="mt-1 text-[11.5px] text-foreground-muted">Module 1 · ≈ 8 min de lecture</p>
 
-      <p className="mt-2.5 text-[13px] leading-relaxed text-foreground/85">
+      <p className="mt-3 text-[13px] leading-relaxed text-foreground/85">
         Un ETF (ou « tracker ») est un fonds coté en bourse qui reproduit un indice, comme le CAC 40
         ou le MSCI World. Au lieu de choisir les entreprises une par une, tu achètes tout le panier en
         une seule opération.
@@ -187,6 +251,11 @@ function Chapter({ done, onToggleDone }: { done: boolean; onToggleDone: () => vo
         </p>
       </div>
 
+      {/* Barre de défilement : on n'est qu'au début d'un long chapitre. */}
+      <div aria-hidden className="absolute bottom-3 right-1.5 top-3 hidden w-[3px] sm:block">
+        <div className="h-12 w-full rounded-full bg-overlay/[0.16]" />
+      </div>
+
       {/* Suite du chapitre : fondu vers le bas, comme une page qu'on fait défiler. */}
       <div
         aria-hidden
@@ -219,11 +288,11 @@ function QuizCard() {
   return (
     <div className="product-frame product-raised rounded-xl border border-border-subtle p-4">
       <div className="flex items-center justify-between gap-3 text-[11px]">
-        <span className="font-semibold text-accent-violet-light">Quiz du module</span>
-        <span className="tabular-nums text-foreground-muted">Question 2/5</span>
+        <span className="font-semibold text-accent-violet-light">Quiz du module 1</span>
+        <span className="tabular-nums text-foreground-muted">Question 2/3</span>
       </div>
       <div className="mt-2 h-1 overflow-hidden rounded-full bg-overlay/[0.08]">
-        <div className="fill-in h-full w-2/5 rounded-full bg-accent-violet" style={{ ["--d" as string]: "700ms" }} />
+        <div className="fill-in h-full w-2/3 rounded-full bg-accent-violet" style={{ ["--d" as string]: "700ms" }} />
       </div>
 
       <p className="mt-3 text-[14px] font-semibold leading-snug text-foreground">{QUIZ.question}</p>
@@ -292,8 +361,8 @@ export function HeroProductPreview() {
 
   return (
     <figure
-      aria-label="Aperçu d'un chapitre de formation dans Tavyra"
-      className="relative mx-auto w-full max-w-[600px] lg:max-w-none lg:pb-44"
+      aria-label="Aperçu d'une formation dans Tavyra"
+      className="relative mx-auto w-full max-w-[600px] lg:max-w-none lg:pb-52"
     >
       <div className="relative">
         <div className="product-frame overflow-hidden rounded-xl border border-border-subtle bg-background-card">
@@ -328,6 +397,8 @@ export function HeroProductPreview() {
             </span>
           </div>
 
+          <CourseFacts />
+
           <div className="grid grid-cols-1 sm:grid-cols-[196px_minmax(0,1fr)] lg:grid-cols-1 xl:grid-cols-[196px_minmax(0,1fr)]">
             <Sidebar currentDone={currentDone} />
             <Chapter done={currentDone} onToggleDone={() => setCurrentDone((d) => !d)} />
@@ -336,7 +407,7 @@ export function HeroProductPreview() {
 
         {/* Quiz du module, jouable : posé sur le bas de la fenêtre (en
             dessous sur mobile), il s'agrandit vers le bas une fois répondu. */}
-        <div className="relative z-10 mx-3 -mt-6 sm:mx-0 sm:-mt-14 sm:ml-6 sm:w-[300px] lg:absolute lg:left-0 lg:top-[calc(100%-3.5rem)] lg:mt-0 lg:-ml-10 lg:w-[268px] xl:top-[calc(100%-5rem)]">
+        <div className="relative z-10 mx-3 -mt-6 sm:mx-0 sm:-mt-10 sm:ml-6 sm:w-[300px] lg:absolute lg:left-0 lg:top-[calc(100%-3rem)] lg:mt-0 lg:-ml-10 lg:w-[268px] xl:top-[calc(100%-2.5rem)]">
           <QuizCard />
         </div>
       </div>
