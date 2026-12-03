@@ -1,7 +1,7 @@
-// Exporté (Prompt 05.27) : réutilisé tel quel par hero-showcase.tsx et
-// audience-benefits.tsx pour montrer de vrais aperçus de l'interface
-// Tavyra — toujours sombre (identité visuelle réelle du produit), jamais
-// retouché pour s'accorder à la landing claire qui l'entoure.
+// Exporté (Prompt 05.27) : réutilisé tel quel par audience-benefits.tsx
+// pour montrer de vrais aperçus de l'interface Tavyra — toujours sombre
+// (identité visuelle réelle du produit), jamais retouché pour s'accorder à
+// la landing claire qui l'entoure.
 export function MockFrame({
   label,
   className = "",

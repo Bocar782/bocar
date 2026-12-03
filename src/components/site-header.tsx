@@ -32,7 +32,7 @@ export function SiteHeader({ variant = "dark" }: { variant?: "dark" | "light" })
     <header
       className={`sticky top-0 z-20 w-full transition-colors duration-300 ${
         scrolled
-          ? "border-b border-border-subtle bg-background/70 backdrop-saturate-150"
+          ? "border-b border-border-subtle bg-background/95 backdrop-blur-sm"
           : "border-b border-transparent"
       }`}
     >

@@ -5,7 +5,7 @@ import { AudienceBenefits } from "@/components/marketing/audience-benefits";
 import { Faq } from "@/components/marketing/faq";
 import { SHORT_FAQ_ITEMS } from "@/components/marketing/faq-data";
 import { FeatureBand } from "@/components/marketing/feature-band";
-import { HeroShowcase } from "@/components/marketing/hero-showcase";
+import { HeroProductPreview } from "@/components/marketing/hero-product-preview";
 import { HeroProof } from "@/components/marketing/hero-proof";
 import { HeroTopicForm } from "@/components/marketing/hero-topic-form";
 import { HowItWorks } from "@/components/marketing/how-it-works";
@@ -86,21 +86,13 @@ export default async function Home() {
         {/* Hero */}
         <section className="relative">
           <div aria-hidden className="hero-grid -top-20" />
-          <div className="relative mx-auto grid max-w-6xl grid-cols-1 items-center gap-14 px-6 lg:grid-cols-[1.1fr_1fr] lg:gap-12">
+          <div className="relative mx-auto grid max-w-6xl grid-cols-1 items-center gap-14 px-6 lg:grid-cols-[1.1fr_1fr] lg:items-start lg:gap-12">
             <div className="relative z-10">
-              <p
-                className="rise text-sm font-medium text-accent-violet-light"
+              <h1
+                className="hero-title rise max-w-xl text-balance font-display text-[2.15rem] leading-[1.06] text-foreground sm:text-[3rem] lg:text-[2.85rem] xl:text-[3.2rem]"
                 style={{ ["--d" as string]: "0ms" }}
               >
-                Pas un chatbot : une vraie formation
-              </p>
-
-              <h1
-                className="hero-title rise mt-3 max-w-xl text-balance font-display text-[2.15rem] leading-[1.06] text-foreground sm:mt-5 sm:text-[3rem] lg:text-[3.2rem]"
-                style={{ ["--d" as string]: "100ms" }}
-              >
-                Transforme n&apos;importe quel sujet en{" "}
-                <span className="text-foreground-muted">une formation interactive, claire et personnalisée</span>
+                Transforme n&apos;importe quel sujet en une formation interactive, claire et personnalisée
               </h1>
 
               <p
@@ -140,8 +132,8 @@ export default async function Home() {
               </div>
             </div>
 
-            <div className="rise relative z-10" style={{ ["--d" as string]: "250ms" }}>
-              <HeroShowcase />
+            <div className="rise relative z-10 lg:pt-3 xl:-mr-8" style={{ ["--d" as string]: "250ms" }}>
+              <HeroProductPreview />
             </div>
           </div>
 
