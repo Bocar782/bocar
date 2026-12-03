@@ -11,7 +11,13 @@ import { Button } from "@/components/ui/button";
 // irrécupérable après le clic sur "S'abonner" (signalement utilisateur réel,
 // constaté sur plusieurs comptes, réseaux et appareils, alors que le serveur
 // lui-même répondait en 1,5s d'après les logs Netlify — voir route.ts).
-export function CheckoutClient({ publishableKey }: { publishableKey: string }) {
+export function CheckoutClient({
+  publishableKey,
+  plan = "pro",
+}: {
+  publishableKey: string;
+  plan?: "pro" | "expert";
+}) {
   const [error, setError] = useState<string | null>(null);
   // `loadStripe` une seule fois par montage (jamais à chaque rendu) : c'est
   // le usage documenté de Stripe.js, qui met lui-même son propre résultat en
@@ -25,7 +31,10 @@ export function CheckoutClient({ publishableKey }: { publishableKey: string }) {
   // l'état d'erreur plutôt que de laisser `EmbeddedCheckoutProvider` dans un
   // état de chargement indéfini.
   const fetchClientSecret = useCallback(async () => {
-    const response = await fetch("/api/stripe/checkout", { method: "POST" });
+    const response = await fetch(
+      plan === "expert" ? "/api/stripe/checkout?plan=expert" : "/api/stripe/checkout",
+      { method: "POST" },
+    );
     const data = (await response.json().catch(() => null)) as { clientSecret?: string; error?: string } | null;
 
     if (!response.ok || !data?.clientSecret) {
@@ -35,7 +44,7 @@ export function CheckoutClient({ publishableKey }: { publishableKey: string }) {
     }
 
     return data.clientSecret;
-  }, []);
+  }, [plan]);
 
   // Prompt 06.28 : le cadre (fond, en-tête, largeur, titre, carte
   // englobante) vient de page.tsx — ce composant ne rend plus que son

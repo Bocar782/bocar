@@ -4,7 +4,8 @@ import type Stripe from "stripe";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createStripeClient } from "@/lib/stripe/client";
-import { getStripePriceId } from "@/lib/stripe/env";
+import { getStripeExpertPriceId, getStripePriceId } from "@/lib/stripe/env";
+import { parsePaidPlan, type PaidPlan } from "@/lib/stripe/plan";
 import { getSiteUrl } from "@/lib/site-url";
 import { checkRequestOrigin } from "@/lib/security/origin-check";
 
@@ -47,7 +48,17 @@ export async function POST(request: Request) {
   const log = (step: string, details?: Record<string, unknown>) =>
     console.info(`[stripe/checkout:${attemptId}] ${step}`, details ?? {});
 
-  log("1_route_appelee");
+  // Plan Expert : `?plan=expert` choisit le prix Expert ; tout autre valeur
+  // (ou absence) garde exactement le comportement Pro historique.
+  const plan: PaidPlan = parsePaidPlan(new URL(request.url).searchParams.get("plan"));
+  log("1_route_appelee", { plan });
+
+  if (plan === "expert" && !getStripeExpertPriceId()) {
+    return NextResponse.json(
+      { error: "L'offre Expert n'est pas encore disponible au paiement. Réessaie un peu plus tard." },
+      { status: 503 },
+    );
+  }
 
   const originError = checkRequestOrigin(request);
   if (originError) {
@@ -141,7 +152,7 @@ export async function POST(request: Request) {
         reservation.existing_customer_id ??
         (await waitForPersistedCustomerId(admin, user.id, attemptId, log));
 
-      const resumedSession = await tryResumeOpenSession(stripe, recoveryCustomerId, attemptId, log);
+      const resumedSession = await tryResumeOpenSession(stripe, recoveryCustomerId, attemptId, log, plan);
       if (resumedSession?.client_secret) {
         log("4b_session_existante_reutilisee", { sessionId: resumedSession.id });
         return NextResponse.json({ clientSecret: resumedSession.client_secret });
@@ -235,6 +246,7 @@ export async function POST(request: Request) {
           customerId ? { id: customerId } : { email: user.email },
           siteUrl,
           user.id,
+          plan,
         ),
       );
       log("6_session_creee", { sessionId: session.id });
@@ -253,7 +265,7 @@ export async function POST(request: Request) {
       log("6_session_echec_customer_orphelin", { customerId });
       customerId = null;
       session = await stripe.checkout.sessions.create(
-        buildSessionParams({ email: user.email }, siteUrl, user.id),
+        buildSessionParams({ email: user.email }, siteUrl, user.id, plan),
       );
       log("6_session_creee_apres_reparation", { sessionId: session.id });
     }
@@ -368,7 +380,10 @@ function buildSessionParams(
   customer: { id: string } | { email: string },
   siteUrl: string,
   userId: string,
+  plan: PaidPlan = "pro",
 ): Stripe.Checkout.SessionCreateParams {
+  const expertPriceId = getStripeExpertPriceId();
+  const price = plan === "expert" && expertPriceId ? expertPriceId : getStripePriceId();
   return {
     mode: "subscription",
     // Prompt 06.28 (correctif) : "embedded" (nom historique documenté dans
@@ -384,10 +399,10 @@ function buildSessionParams(
     ...("id" in customer
       ? { customer: customer.id }
       : { customer_email: customer.email }),
-    line_items: [{ price: getStripePriceId(), quantity: 1 }],
+    line_items: [{ price, quantity: 1 }],
     return_url: `${siteUrl}/dashboard?upgraded=1`,
     client_reference_id: userId,
-    metadata: { supabase_user_id: userId },
+    metadata: { supabase_user_id: userId, plan },
     subscription_data: { metadata: { supabase_user_id: userId } },
   };
 }
@@ -575,6 +590,7 @@ async function tryResumeOpenSession(
   existingCustomerId: string | null,
   attemptId: string,
   log: (step: string, details?: Record<string, unknown>) => void,
+  plan: PaidPlan = "pro",
 ): Promise<Stripe.Checkout.Session | null> {
   if (!existingCustomerId) {
     return null;
@@ -589,6 +605,21 @@ async function tryResumeOpenSession(
 
     const session = openSessions.data[0];
     if (!session) {
+      return null;
+    }
+
+    // Ne jamais reprendre une session ouverte pour un AUTRE palier (ex. une
+    // session Pro abandonnée alors que l'utilisateur choisit maintenant
+    // Expert) : il paierait le mauvais prix. Sessions antérieures au plan
+    // Expert = sans metadata.plan = Pro.
+    const sessionPlan = parsePaidPlan(session.metadata?.plan);
+    if (sessionPlan !== plan) {
+      log("4a_session_ouverte_autre_palier", { sessionId: session.id, sessionPlan });
+      try {
+        await stripe.checkout.sessions.expire(session.id);
+      } catch {
+        // déjà expirée/terminée : rien à faire
+      }
       return null;
     }
 

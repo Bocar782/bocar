@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { BrandMark } from "@/components/brand-mark";
-import { PRO_PLAN_FEATURES, PRO_PLAN_PRICE_EUR } from "@/lib/courses/plan";
+import { EXPERT_PLAN_PRICE_EUR, PRO_PLAN_FEATURES, PRO_PLAN_PRICE_EUR } from "@/lib/courses/plan";
+import { EXPERT_PLAN_FEATURES } from "@/lib/expert/features";
 import { createClient } from "@/lib/supabase/server";
 import { getStripePublishableKey } from "@/lib/stripe/env";
 import { CheckoutClient } from "./checkout-client";
@@ -27,7 +28,12 @@ import { CheckoutClient } from "./checkout-client";
 // l'intérieur de l'app (localStorage, theme-context.tsx) : cette page n'est
 // pas rendue par DashboardShell, donc toujours blanche, par choix délibéré
 // pour cette page précise.
-export default async function CheckoutPage() {
+export default async function CheckoutPage(props: PageProps<"/checkout">) {
+  const searchParams = await props.searchParams;
+  const isExpert = searchParams?.plan === "expert";
+  const planName = isExpert ? "Expert" : "Pro";
+  const price = isExpert ? EXPERT_PLAN_PRICE_EUR : PRO_PLAN_PRICE_EUR;
+  const features = isExpert ? EXPERT_PLAN_FEATURES : PRO_PLAN_FEATURES;
   const supabase = await createClient();
   const {
     data: { user },
@@ -63,10 +69,10 @@ export default async function CheckoutPage() {
       <main className="mx-auto flex w-full max-w-xl flex-1 flex-col items-center px-0 pb-0 pt-6 sm:px-6 sm:pt-10 lg:max-w-5xl lg:flex-row lg:items-start lg:justify-between lg:gap-16 lg:px-10 lg:pb-16 lg:pt-16">
         <div className="w-full lg:max-w-md">
           <h1 className="text-center text-xl font-semibold tracking-tight sm:text-3xl lg:text-left">
-            Passer au plan Pro
+            Passer au plan {planName}
           </h1>
           <p className="mt-1 text-center text-sm text-foreground-muted sm:mt-2 lg:text-left">
-            {PRO_PLAN_PRICE_EUR.toFixed(2).replace(".", ",")} € / mois, résiliable à tout moment.
+            {price.toFixed(2).replace(".", ",")} € / mois, résiliable à tout moment.
           </p>
 
           {/* Prompt 06.31 : plus de carte (bordure/fond) autour du formulaire
@@ -81,7 +87,7 @@ export default async function CheckoutPage() {
               dans un iframe cross-origin), mais la page qui l'entoure est
               désormais pleine page, sans aucun vide coloré autour. */}
           <div className="mt-4 flex w-full flex-1 flex-col sm:mt-8">
-            <CheckoutClient publishableKey={getStripePublishableKey()} />
+            <CheckoutClient publishableKey={getStripePublishableKey()} plan={isExpert ? "expert" : "pro"} />
           </div>
         </div>
 
@@ -98,14 +104,14 @@ export default async function CheckoutPage() {
         <aside className="hidden w-full shrink-0 lg:block lg:w-[320px]">
           <div className="rounded-2xl border border-border-subtle bg-background-elevated/60 p-6">
             <p className="text-xs font-semibold uppercase tracking-wide text-foreground-muted">
-              Plan Pro
+              Plan {planName}
             </p>
             <p className="mt-2 text-3xl font-semibold text-foreground">
-              {PRO_PLAN_PRICE_EUR.toFixed(2).replace(".", ",")} €
+              {price.toFixed(2).replace(".", ",")} €
               <span className="text-base font-normal text-foreground-muted"> / mois</span>
             </p>
             <ul className="mt-6 space-y-3 text-sm text-foreground">
-              {PRO_PLAN_FEATURES.map((feature) => (
+              {features.map((feature) => (
                 <li key={feature} className="flex gap-2.5">
                   <span className="mt-0.5 text-accent-violet-light">✓</span>
                   <span>{feature}</span>

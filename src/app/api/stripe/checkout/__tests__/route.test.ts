@@ -43,7 +43,11 @@ vi.mock("@/lib/stripe/client", () => ({
 
 vi.mock("@/lib/stripe/env", () => ({
   getStripePriceId: () => "price_test_123",
+  getStripeExpertPriceId: () => mockExpertPriceId,
 }));
+
+// Plan Expert : prix Expert configuré ou non, selon le test.
+let mockExpertPriceId: string | null = null;
 
 type ReservationResult = { ok: boolean; reason: string; existing_customer_id: string | null };
 type ReleaseResult = { released: boolean; reason: string };
@@ -835,5 +839,40 @@ describe("POST /api/stripe/checkout (vrai route.ts + vraie vérification d'origi
       expect(body.error).toBe("Tu as déjà un abonnement Pro actif.");
       expect(mockStripeCheckoutSessionsCreate).not.toHaveBeenCalled();
     });
+  });
+});
+
+describe("Plan Expert (?plan=expert)", () => {
+  function callExpert() {
+    return import("@/app/api/stripe/checkout/route").then(({ POST }) =>
+      POST(new Request("http://localhost/api/stripe/checkout?plan=expert", { method: "POST" })),
+    );
+  }
+
+  it("refuse proprement (503) si le prix Expert n'est pas encore configuré, sans appeler Stripe", async () => {
+    mockExpertPriceId = null;
+    const response = await callExpert();
+    expect(response.status).toBe(503);
+    expect(mockStripeCheckoutSessionsCreate).not.toHaveBeenCalled();
+    expect(mockReserveRpc).not.toHaveBeenCalled();
+  });
+
+  it("crée la session au prix Expert quand il est configuré", async () => {
+    mockExpertPriceId = "price_expert_456";
+    const response = await callExpert();
+    expect(response.status).toBe(200);
+    const params = mockStripeCheckoutSessionsCreate.mock.calls[0][0];
+    expect(params.line_items).toEqual([{ price: "price_expert_456", quantity: 1 }]);
+    expect(params.metadata.plan).toBe("expert");
+    mockExpertPriceId = null;
+  });
+
+  it("sans paramètre, garde le prix Pro historique", async () => {
+    mockExpertPriceId = "price_expert_456";
+    const response = await callRoute();
+    expect(response.status).toBe(200);
+    const params = mockStripeCheckoutSessionsCreate.mock.calls[0][0];
+    expect(params.line_items).toEqual([{ price: "price_test_123", quantity: 1 }]);
+    mockExpertPriceId = null;
   });
 });

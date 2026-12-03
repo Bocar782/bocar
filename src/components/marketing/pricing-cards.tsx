@@ -7,7 +7,10 @@ import {
   FREE_PLAN_LIMITATION,
   PRO_PLAN_FEATURES,
   PRO_PLAN_PRICE_EUR,
+  type PlanTier,
 } from "@/lib/courses/plan";
+import { EXPERT_PLAN_FEATURES } from "@/lib/expert/features";
+import { ChangePlanButton } from "@/components/expert/change-plan-button";
 
 // Prompt 05.31 : factorisé depuis pricing/page.tsx pour que la landing
 // (nouvelle section Tarifs) et /pricing affichent EXACTEMENT les mêmes
@@ -17,10 +20,14 @@ import {
 export function PricingCards({
   user,
   onFreePlan,
+  tier,
 }: {
   user: { id: string } | null;
   onFreePlan: boolean;
+  /** Palier exact (pro/expert) ; déduit de `onFreePlan` s'il est absent. */
+  tier?: PlanTier;
 }) {
+  const plan: PlanTier = tier ?? (onFreePlan ? "free" : "pro");
   return (
     <div className="grid w-full gap-6 sm:grid-cols-2 lg:grid-cols-3">
       <Card padding="md" className="h-full">
@@ -92,7 +99,14 @@ export function PricingCards({
               S&apos;abonner
             </Button>
           )}
-          {user && !onFreePlan && (
+          {user && plan === "expert" && (
+            <div className="mt-8">
+              <ChangePlanButton target="pro" variant="secondary">
+                Revenir au plan Pro
+              </ChangePlanButton>
+            </div>
+          )}
+          {user && plan === "pro" && (
             <div className="mt-8 space-y-2">
               <div className="rounded-full border border-accent-violet/30 bg-accent-violet/10 px-5 py-2.5 text-center text-sm text-accent-violet-light">
                 Ton plan actuel
@@ -105,11 +119,8 @@ export function PricingCards({
         </div>
       </div>
 
-      {/* Affichage seul — aucun prix Stripe ni entitlement réel pour
-          l'instant (voir plan.ts), donc bouton désactivé plutôt qu'un
-          faux appel à l'action. */}
-      <Card className="relative h-full opacity-90">
-        <h3 className="text-sm font-semibold uppercase tracking-wide text-foreground-muted">
+      <Card className="relative h-full">
+        <h3 className="text-sm font-semibold uppercase tracking-wide text-accent-violet-light">
           Expert
         </h3>
         <p className="mt-3 text-4xl font-semibold tracking-tight text-foreground">
@@ -117,16 +128,43 @@ export function PricingCards({
           <span className="text-base font-normal text-foreground-muted"> / mois</span>
         </p>
         <p className="mt-1 text-sm text-foreground-muted">
-          Pour aller encore plus loin — fonctionnalités bientôt détaillées.
+          Apprendre, s&apos;entraîner et être accompagné, au même endroit.
         </p>
 
-        <p className="mt-6 text-sm text-foreground-muted">
-          Les avantages de cette offre seront précisés avant son ouverture.
-        </p>
+        <ul className="mt-6 space-y-3 text-sm text-foreground">
+          {EXPERT_PLAN_FEATURES.map((feature) => (
+            <li key={feature} className="flex gap-2.5">
+              <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-accent-violet/20 text-[11px] text-accent-violet-light">✓</span>
+              <span>{feature}</span>
+            </li>
+          ))}
+        </ul>
 
-        <Button disabled fullWidth className="mt-8">
-          Bientôt disponible
-        </Button>
+        {!user && (
+          <Button href="/login" variant="secondary" fullWidth className="mt-8">
+            Se connecter pour s&apos;abonner
+          </Button>
+        )}
+        {user && plan === "free" && (
+          <Button href="/checkout?plan=expert" variant="secondary" fullWidth className="mt-8">
+            Passer à Expert
+          </Button>
+        )}
+        {user && plan === "pro" && (
+          <ChangePlanButton target="expert" className="mt-8">
+            Passer à Expert
+          </ChangePlanButton>
+        )}
+        {user && plan === "expert" && (
+          <div className="mt-8 space-y-2">
+            <div className="rounded-full border border-accent-violet/30 bg-accent-violet/10 px-5 py-2.5 text-center text-sm text-accent-violet-light">
+              Ton plan actuel
+            </div>
+            <StripeSubmitForm action="/api/stripe/portal" variant="secondary" fullWidth>
+              Gérer mon abonnement
+            </StripeSubmitForm>
+          </div>
+        )}
       </Card>
     </div>
   );

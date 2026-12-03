@@ -158,3 +158,61 @@ export function IconCreditCard(props: SVGProps<SVGSVGElement>) {
     </Base>
   );
 }
+
+// Plan Expert
+export function IconMic(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Base {...props}>
+      <rect x="9" y="3.5" width="6" height="11" rx="3" />
+      <path d="M5.5 11.5a6.5 6.5 0 0 0 13 0" />
+      <path d="M12 18v2.5" />
+    </Base>
+  );
+}
+
+export function IconFile(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Base {...props}>
+      <path d="M14 3.5H7.5A1.5 1.5 0 0 0 6 5v14a1.5 1.5 0 0 0 1.5 1.5h9A1.5 1.5 0 0 0 18 19V7.5z" />
+      <path d="M14 3.5V7.5h4" />
+      <path d="M9 12h6M9 15.5h6" />
+    </Base>
+  );
+}
+
+export function IconAward(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Base {...props}>
+      <circle cx="12" cy="9" r="5" />
+      <path d="m9 13.5-1.5 7 4.5-2.5 4.5 2.5-1.5-7" />
+    </Base>
+  );
+}
+
+export function IconBriefcase(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Base {...props}>
+      <rect x="3.5" y="7" width="17" height="12.5" rx="1.5" />
+      <path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7" />
+      <path d="M3.5 12.5h17" />
+    </Base>
+  );
+}
+
+export function IconClipboard(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Base {...props}>
+      <rect x="5.5" y="5" width="13" height="15.5" rx="1.5" />
+      <path d="M9 5V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v1" />
+      <path d="m9 13 2 2 4-4" />
+    </Base>
+  );
+}
+
+export function IconSpark(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Base {...props}>
+      <path d="M12 3.5 13.8 9l5.7.5-4.4 3.6 1.4 5.6L12 15.8l-4.5 2.9 1.4-5.6L4.5 9.5 10.2 9z" />
+    </Base>
+  );
+}

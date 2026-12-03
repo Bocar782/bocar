@@ -7,13 +7,15 @@ export const FREE_PLAN_COURSE_LIMIT = 1; // à vie
 export const FREE_PLAN_UNLOCKED_CHAPTERS = 2;
 export const PRO_PLAN_PRICE_EUR = 9.99;
 
-// Prompt 05.28 : 3e offre affichée sur /pricing, prix uniquement — pas
-// encore de prix Stripe ni d'entitlements réels pour ce palier (voir
-// pricing/page.tsx, bouton désactivé "Bientôt disponible"). Ne pas
-// utiliser cette constante pour accorder un accès tant qu'aucune logique
-// d'abonnement Expert n'existe réellement.
+// Plan Expert (migration 0027) : prix Stripe STRIPE_EXPERT_PRICE_ID,
+// palier stocké dans subscriptions.plan par le webhook.
 export const EXPERT_PLAN_PRICE_EUR = 24.99;
 export const PRO_PLAN_MONTHLY_COURSE_LIMIT = 3; // réinitialisé à chaque période de facturation
+// Plan Expert : mêmes règles que Pro, quotas plus larges (appliqués côté
+// base par reserve_generation_slot, migration 0027 — ces constantes ne
+// servent qu'à l'affichage).
+export const EXPERT_PLAN_MONTHLY_COURSE_LIMIT = 15;
+export const EXPERT_PLAN_MONTHLY_ANALYSIS_LIMIT = 10;
 
 // L'analyse approfondie coûte nettement plus cher (recherche web + génération
 // longue) qu'une formation classique : réservée au plan Pro, quota mensuel
@@ -69,17 +71,31 @@ type SubscriptionRow = {
   status: string;
   current_period_start: string | null;
   current_period_end: string | null;
+  /** 'pro' | 'expert' — absent tant que la migration 0027 n'est pas appliquée. */
+  plan?: string | null;
 };
+
+export type PlanTier = "free" | "pro" | "expert";
 
 async function getActiveSubscription(
   supabase: SupabaseClient,
   userId: string,
 ): Promise<SubscriptionRow | null> {
-  const { data } = await supabase
+  // Lit aussi `plan` (migration 0027). Si la colonne n'existe pas encore
+  // (code déployé avant la migration), on relit sans elle : l'abonné garde
+  // alors exactement ses droits Pro, jamais rétrogradé à tort.
+  let { data, error } = await supabase
     .from("subscriptions")
-    .select("status, current_period_start, current_period_end")
+    .select("status, current_period_start, current_period_end, plan")
     .eq("user_id", userId)
     .maybeSingle();
+  if (error) {
+    ({ data, error } = await supabase
+      .from("subscriptions")
+      .select("status, current_period_start, current_period_end")
+      .eq("user_id", userId)
+      .maybeSingle());
+  }
 
   if (!data || !ACTIVE_SUBSCRIPTION_STATUSES.has(data.status)) return null;
 
@@ -97,6 +113,19 @@ async function getActiveSubscription(
   }
 
   return data as SubscriptionRow;
+}
+
+function tierOf(subscription: SubscriptionRow | null): PlanTier {
+  if (!subscription) return "free";
+  return subscription.plan === "expert" ? "expert" : "pro";
+}
+
+/** Palier actuel de l'utilisateur (free / pro / expert), vérifié côté serveur. */
+export async function getPlanTier(
+  supabase: SupabaseClient,
+  userId: string,
+): Promise<PlanTier> {
+  return tierOf(await getActiveSubscription(supabase, userId));
 }
 
 export async function isOnFreePlan(
@@ -123,11 +152,13 @@ async function computeUsageStatus(
   if (subscription) {
     const since = subscription.current_period_start ?? new Date(0).toISOString();
     const used = await countGenerationsSince(supabase, userId, since);
+    const limit =
+      tierOf(subscription) === "expert" ? EXPERT_PLAN_MONTHLY_COURSE_LIMIT : PRO_PLAN_MONTHLY_COURSE_LIMIT;
     return {
       isPro: true,
       used,
-      limit: PRO_PLAN_MONTHLY_COURSE_LIMIT,
-      remaining: Math.max(0, PRO_PLAN_MONTHLY_COURSE_LIMIT - used),
+      limit,
+      remaining: Math.max(0, limit - used),
       resetsAt: subscription.current_period_end,
     };
   }
@@ -161,11 +192,13 @@ async function computeAnalysisUsageStatus(
 
   const since = subscription.current_period_start ?? new Date(0).toISOString();
   const used = await countDeepAnalysesSince(supabase, userId, since);
+  const limit =
+    tierOf(subscription) === "expert" ? EXPERT_PLAN_MONTHLY_ANALYSIS_LIMIT : PRO_PLAN_MONTHLY_ANALYSIS_LIMIT;
   return {
     isPro: true,
     used,
-    limit: PRO_PLAN_MONTHLY_ANALYSIS_LIMIT,
-    remaining: Math.max(0, PRO_PLAN_MONTHLY_ANALYSIS_LIMIT - used),
+    limit,
+    remaining: Math.max(0, limit - used),
     resetsAt: subscription.current_period_end,
   };
 }

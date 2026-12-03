@@ -36,3 +36,11 @@ export function getStripeWebhookSecret(): string {
   }
   return value;
 }
+
+// Plan Expert (24,99 €/mois) : prix mensuel créé dans le tableau de bord
+// Stripe. Absent = l'offre Expert ne peut pas encore être souscrite (la
+// route Checkout renvoie alors un message clair, rien d'autre n'est cassé).
+export function getStripeExpertPriceId(): string | null {
+  const value = process.env.STRIPE_EXPERT_PRICE_ID?.trim();
+  return value ? value : null;
+}

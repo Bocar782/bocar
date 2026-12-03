@@ -4,6 +4,7 @@ import type Stripe from "stripe";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createStripeClient } from "@/lib/stripe/client";
 import { getStripeWebhookSecret } from "@/lib/stripe/env";
+import { planFromSubscription } from "@/lib/stripe/plan";
 
 export const dynamic = "force-dynamic";
 
@@ -83,6 +84,23 @@ async function syncSubscriptionFromStripe(
       errorMessage: error?.message,
     });
     return { ok: false };
+  }
+
+  // Plan Expert (migration 0027) : palier déduit du prix réellement facturé,
+  // relu depuis Stripe juste avant (jamais de l'événement). Best-effort : si
+  // la colonne n'existe pas encore, l'abonné garde ses droits Pro et l'erreur
+  // est seulement journalisée — la synchronisation principale reste valide.
+  try {
+    const { error: planError } = await admin
+      .from("subscriptions")
+      .update({ plan: planFromSubscription(subscription) })
+      .eq("user_id", userId);
+    if (planError) throw new Error(planError.message);
+  } catch (planError) {
+    console.error("Webhook Stripe : palier non mis à jour.", {
+      eventId: event.id,
+      errorMessage: planError instanceof Error ? planError.message : String(planError),
+    });
   }
 
   return { ok: true, result: data };

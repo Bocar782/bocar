@@ -17,7 +17,7 @@ import { TopicMarquee } from "@/components/marketing/topic-marquee";
 import { WowDemo } from "@/components/marketing/wow-demo";
 import { BrandMark } from "@/components/brand-mark";
 import { ThemeDots, ThemeScope } from "@/components/dashboard/theme-toggle";
-import { isOnFreePlan } from "@/lib/courses/plan";
+import { getPlanTier } from "@/lib/courses/plan";
 import { getSiteUrl } from "@/lib/site-url";
 import { createClient } from "@/lib/supabase/server";
 
@@ -75,7 +75,8 @@ export default async function Home() {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  const onFreePlan = user ? await isOnFreePlan(supabase, user.id) : true;
+  const tier = user ? await getPlanTier(supabase, user.id) : "free";
+  const onFreePlan = tier === "free";
 
   return (
     <ThemeScope className="theme-landing-light relative isolate flex-1 overflow-x-clip bg-background text-foreground">
@@ -291,7 +292,7 @@ export default async function Home() {
           />
           <div className="mt-12">
             <Reveal>
-              <PricingCards user={user} onFreePlan={onFreePlan} />
+              <PricingCards user={user} onFreePlan={onFreePlan} tier={tier} />
             </Reveal>
           </div>
           <TrustStrip className="mt-10 justify-center" />

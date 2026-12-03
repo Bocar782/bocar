@@ -4,7 +4,7 @@ import { BrandMark } from "@/components/brand-mark";
 import { Faq } from "@/components/marketing/faq";
 import { SHORT_FAQ_ITEMS } from "@/components/marketing/faq-data";
 import { PricingCards } from "@/components/marketing/pricing-cards";
-import { isOnFreePlan } from "@/lib/courses/plan";
+import { getPlanTier } from "@/lib/courses/plan";
 import { createClient } from "@/lib/supabase/server";
 
 export default async function PricingPage() {
@@ -12,7 +12,8 @@ export default async function PricingPage() {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  const onFreePlan = user ? await isOnFreePlan(supabase, user.id) : true;
+  const tier = user ? await getPlanTier(supabase, user.id) : "free";
+  const onFreePlan = tier === "free";
 
   return (
     <div className="relative flex min-h-screen flex-1 flex-col">
@@ -43,7 +44,7 @@ export default async function PricingPage() {
         </p>
 
         <div className="mt-12 w-full">
-          <PricingCards user={user} onFreePlan={onFreePlan} />
+          <PricingCards user={user} onFreePlan={onFreePlan} tier={tier} />
         </div>
 
         {/* FAQ — sous-ensemble court des vraies questions (partagé avec la landing) */}
