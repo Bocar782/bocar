@@ -40,7 +40,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/expert/simu
       user: `Domaine : ${sim.domain} — l'IA jouait : ${sim.aiRole} (difficulté ${difficulty})\nBriefing de l'utilisateur : ${briefing}\nFiche du personnage : ${character}\n\nTranscription :\n${transcript}`,
       schema: SimEvaluationAISchema,
       maxTokens: 5000,
-      effort: "medium",
+      effort: "low",
     });
     const score = Math.max(0, Math.min(100, Math.round(ev.score)));
     const evaluation = {

@@ -169,7 +169,7 @@ async function parseStructured<Schema extends z.ZodType>(
     messages: [{ role: "user", content: args.user }],
     output_config: {
       format: zodOutputFormat(args.schema),
-      ...(args.effort ? { effort: args.effort } : {}),
+      effort: args.effort ?? "low",
     },
   });
   requireContent(response);
@@ -784,7 +784,7 @@ async function searchRealExamples(
 
   let messages: Anthropic.MessageParam[] = [{ role: "user", content: user }];
   const tools = [
-    webSearchTool(8),
+    webSearchTool(5),
   ];
 
   let response = requireContent(
@@ -794,6 +794,7 @@ async function searchRealExamples(
       system,
       messages,
       tools,
+      output_config: { effort: "low" },
     }),
   );
 
@@ -809,6 +810,7 @@ async function searchRealExamples(
         system,
         messages,
         tools,
+        output_config: { effort: "low" },
       }),
     );
     resumes += 1;

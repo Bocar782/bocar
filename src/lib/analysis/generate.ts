@@ -45,7 +45,7 @@ async function parseStructured<Schema extends z.ZodType>(
     max_tokens: args.maxTokens,
     system: args.system,
     messages: [{ role: "user", content: args.user }],
-    output_config: { format: zodOutputFormat(args.schema) },
+    output_config: { format: zodOutputFormat(args.schema), effort: "low" },
   });
   requireContent(response);
   if (!response.parsed_output) {
@@ -104,7 +104,7 @@ async function performResearchTurn(
   const system =
     "Tu es Tavyra, chargée de rassembler des cas réels et vérifiables (parcours d'entrepreneurs, entreprises, investisseurs, stratégies, réussites, échecs, événements, données) disponibles publiquement, en lien avec un sujet donné. Utilise l'outil de recherche web pour mener PLUSIEURS recherches distinctes couvrant différents angles (succès, échecs, stratégies, données). Vérifie chaque fait par une recherche avant de l'avancer. N'affirme jamais qu'un cas est réel sans l'avoir confirmé par une recherche.";
   const tools = [
-    webSearchTool(14),
+    webSearchTool(10),
   ];
 
   let messages: Anthropic.MessageParam[];
@@ -131,7 +131,14 @@ async function performResearchTurn(
   }
 
   const response = requireContent(
-    await client.messages.create({ model: MODEL, max_tokens: 16000, system, messages, tools }),
+    await client.messages.create({
+      model: MODEL,
+      max_tokens: 16000,
+      system,
+      messages,
+      tools,
+      output_config: { effort: "low" },
+    }),
   );
 
   const newMessages: Anthropic.MessageParam[] = [

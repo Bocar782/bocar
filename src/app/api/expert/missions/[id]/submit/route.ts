@@ -58,7 +58,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/expert/miss
       user: `Projet : ${mission.title} (compétence : ${mission.skill})\nObjectif du projet : ${mission.objective}\nMissions précédentes : ${previous || "aucune"}\n\nMission ${stepIndex + 1}${step.isFinal ? " (MISSION FINALE — vérifie l'ensemble des compétences du projet)" : ""} : ${step.title}\nConsignes : ${step.brief}\nObjectifs : ${step.objectives.join(" ; ")}\nLivrable attendu : ${step.deliverable}\nCritères : ${step.criteria.join(" ; ")}\n\n--- TRAVAIL SOUMIS ---\n${content}\n--- FIN ---`,
       schema: EvaluationAISchema,
       maxTokens: 6000,
-      effort: "medium",
+      effort: "low",
     });
 
     const score = Math.max(0, Math.min(100, Math.round(evaluation.score)));

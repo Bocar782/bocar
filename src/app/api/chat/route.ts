@@ -152,6 +152,7 @@ export async function POST(request: Request) {
           max_tokens: 6000,
           system,
           messages,
+          output_config: { effort: "low" },
         });
 
         anthropicStream.on("text", (delta) => {
