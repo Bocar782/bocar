@@ -285,16 +285,17 @@ publique.
 
 ### Branding
 
-- **Marque** (`src/components/brand-mark.tsx`) : logo fourni par le client
-  (asset raster, `public/brand/tavyra-mark.png`), détouré en fond
-  transparent (découpe par couleur clé depuis l'image source — le trait
-  et l'étoile restent nets sur n'importe quel arrière-plan) et utilisé
-  partout — header, dashboard, `/pricing`, pages d'authentification.
-  Décliné en favicon (`src/app/icon.png`), icône iOS
-  (`src/app/apple-icon.png`, fond opaque — requis par iOS, une icône
-  transparente serait mal rendue) et image de partage Open Graph
-  (`src/app/opengraph-image.png`, la bannière de marque complète fournie
-  par le client, recadrée au ratio standard 1200×630).
+- **Marque** (`src/components/brand-mark.tsx`) : le « T » violet (#7C36E6)
+  fourni par le client, vectorisé fidèlement depuis l'image source
+  (`public/brand/tavyra-mark.svg`) et rendu en SVG en ligne partout —
+  header, footer, dashboard, `/pricing`, paiement, pages
+  d'authentification, assistant, certificats. Déclinaisons générées depuis
+  le même tracé : favicon (`src/app/favicon.ico` 16–64 px et
+  `src/app/icon.png`), icône iOS (`src/app/apple-icon.png`, fond opaque
+  #191D20 — requis par iOS), PNG transparent pour les usages externes
+  (`public/brand/tavyra-mark.png`, ex. emails) et image de partage Open
+  Graph (`src/app/opengraph-image.png` : bannière de marque d'origine, mot
+  « TAVYRA » et accroche conservés, seul le symbole est remplacé).
 - **Icônes** (`src/components/marketing/icons.tsx`) : set de pictogrammes
   SVG dessinés sur-mesure (trait, 1.6px, couleurs de la marque) pour les
   sections Avantages et Exemples de sujets, à la place d'emojis.
