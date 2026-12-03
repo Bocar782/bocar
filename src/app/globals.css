@@ -55,7 +55,7 @@
   --color-brand-to: var(--brand-to);
   --font-sans: var(--font-body);
   --font-mono: var(--font-geist-mono);
-  --font-display: var(--font-literata), Georgia, serif;
+  --font-display: var(--font-body), system-ui, sans-serif;
 }
 
 * {

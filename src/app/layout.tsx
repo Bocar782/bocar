@@ -1,15 +1,15 @@
 import type { Metadata } from "next";
-import { Geist_Mono, Literata, Source_Sans_3 } from "next/font/google";
+import { Geist_Mono, Hanken_Grotesk } from "next/font/google";
 import { getSiteUrl } from "@/lib/site-url";
 import "./globals.css";
 
-// Polices : on quitte le duo Geist + Fraunces, très typé "startup IA",
-// pour une typographie plus éditoriale et humaine, proche d'un manuel :
-// Source Sans 3 (texte courant, très lisible) et Literata (serif conçue
-// pour la lecture longue) pour les titres.
-const sourceSans = Source_Sans_3({
+// Police unique du site : Hanken Grotesk, une sans-serif nette dans l'esprit
+// de DM Sans mais aux formes moins arrondies, utilisée pour le texte comme
+// pour les titres.
+const hanken = Hanken_Grotesk({
   variable: "--font-body",
   subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
   display: "swap",
   fallback: ["system-ui", "Segoe UI", "Arial", "sans-serif"],
 });
@@ -17,15 +17,6 @@ const sourceSans = Source_Sans_3({
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
-});
-
-const literata = Literata({
-  variable: "--font-literata",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  style: ["normal", "italic"],
-  display: "swap",
-  fallback: ["Georgia", "serif"],
 });
 
 const TITLE = "Tavyra — Transforme n'importe quel sujet en formation sur mesure";
@@ -63,7 +54,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="fr"
-      className={`${sourceSans.variable} ${geistMono.variable} ${literata.variable} h-full antialiased`}
+      className={`${hanken.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-background text-foreground">
         {children}

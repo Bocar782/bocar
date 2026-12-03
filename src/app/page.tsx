@@ -105,7 +105,7 @@ export default async function Home() {
                 style={{ ["--d" as string]: "100ms" }}
               >
                 Transforme n&apos;importe quel sujet en{" "}
-                <span className="italic text-accent-violet-light">une formation interactive, claire et personnalisée</span>
+                <span className="text-accent-violet-light">une formation interactive, claire et personnalisée</span>
               </h1>
 
               <p
