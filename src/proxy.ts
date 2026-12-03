@@ -1,5 +1,11 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import {
+  normalizeReferralCode,
+  REFERRAL_COOKIE,
+  REFERRAL_COOKIE_MAX_AGE_SECONDS,
+  REFERRAL_PARAM,
+} from "@/lib/referrals/code";
 import { getSupabaseCookieOptions } from "@/lib/supabase/cookie-options";
 import { getSupabasePublishableKey, getSupabaseUrl } from "@/lib/supabase/env";
 
@@ -33,6 +39,20 @@ export async function proxy(request: NextRequest) {
   // Ne pas retirer : cet appel rafraîchit le token et écrit le cookie mis à
   // jour via setAll ci-dessus.
   await supabase.auth.getUser();
+
+  // Lien d'influenceur (« tavyra.app/?ref=lea ») : retient le dernier lien
+  // cliqué pendant 30 jours, pour rattacher l'inscription ou le paiement
+  // qui suit. Posé sur la réponse FINALE (setAll ci-dessus peut la recréer).
+  const referralCode = normalizeReferralCode(request.nextUrl.searchParams.get(REFERRAL_PARAM));
+  if (referralCode) {
+    response.cookies.set(REFERRAL_COOKIE, referralCode, {
+      maxAge: REFERRAL_COOKIE_MAX_AGE_SECONDS,
+      path: "/",
+      sameSite: "lax",
+      httpOnly: true,
+      secure: getSupabaseCookieOptions().secure,
+    });
+  }
 
   return response;
 }

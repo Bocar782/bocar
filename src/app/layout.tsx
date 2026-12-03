@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Geist_Mono, Plus_Jakarta_Sans } from "next/font/google";
+import { ReferralVisitTracker } from "@/components/referral-visit-tracker";
 import { getSiteUrl } from "@/lib/site-url";
 import "./globals.css";
 
@@ -58,6 +59,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-full flex flex-col bg-background text-foreground">
         {children}
+        <ReferralVisitTracker />
       </body>
     </html>
   );

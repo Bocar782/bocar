@@ -46,3 +46,38 @@ describe("proxy (src/proxy.ts)", () => {
     expect(options.cookieOptions).toEqual({ secure: true });
   });
 });
+
+describe("proxy : liens d'influenceurs (?ref=)", () => {
+  it("retient le lien cliqué 30 jours dans un cookie httpOnly (code mis en minuscules)", async () => {
+    stubRequiredSupabaseEnv();
+    vi.stubEnv("NODE_ENV", "production");
+
+    const { proxy } = await import("@/proxy");
+    const response = await proxy(new NextRequest("https://tavyra.app/?ref=Lea"));
+
+    const cookie = response.cookies.get("tavyra_ref");
+    expect(cookie?.value).toBe("lea");
+    expect(cookie?.maxAge).toBe(60 * 60 * 24 * 30);
+    expect(cookie?.httpOnly).toBe(true);
+    expect(cookie?.secure).toBe(true);
+    expect(cookie?.path).toBe("/");
+  });
+
+  it("ignore un code invalide (aucun cookie posé)", async () => {
+    stubRequiredSupabaseEnv();
+
+    const { proxy } = await import("@/proxy");
+    const response = await proxy(new NextRequest("https://tavyra.app/?ref=%3Cscript%3E"));
+
+    expect(response.cookies.get("tavyra_ref")).toBeUndefined();
+  });
+
+  it("ne touche à rien sans paramètre ref", async () => {
+    stubRequiredSupabaseEnv();
+
+    const { proxy } = await import("@/proxy");
+    const response = await proxy(new NextRequest("https://tavyra.app/pricing"));
+
+    expect(response.cookies.get("tavyra_ref")).toBeUndefined();
+  });
+});
