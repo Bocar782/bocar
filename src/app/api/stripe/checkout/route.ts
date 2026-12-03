@@ -155,7 +155,7 @@ export async function POST(request: Request) {
       const resumedSession = await tryResumeOpenSession(stripe, recoveryCustomerId, attemptId, log, plan);
       if (resumedSession?.client_secret) {
         log("4b_session_existante_reutilisee", { sessionId: resumedSession.id });
-        return NextResponse.json({ clientSecret: resumedSession.client_secret });
+        return NextResponse.json({ clientSecret: resumedSession.client_secret, sessionId: resumedSession.id });
       }
 
       const recovered = await tryRecoverAbandonedLock(
@@ -293,7 +293,7 @@ export async function POST(request: Request) {
     }
 
     log("7_session_prete", { sessionId: session.id });
-    return NextResponse.json({ clientSecret: session.client_secret });
+    return NextResponse.json({ clientSecret: session.client_secret, sessionId: session.id });
   } catch (error) {
     await releaseCheckoutLock(admin, user.id, attemptId, log);
     const stripeError = error as {
@@ -400,7 +400,13 @@ function buildSessionParams(
       ? { customer: customer.id }
       : { customer_email: customer.email }),
     line_items: [{ price, quantity: 1 }],
-    return_url: `${siteUrl}/dashboard?upgraded=1`,
+    // Après un paiement réussi, la page (checkout-client.tsx, `onComplete`)
+    // emmène elle-même vers /checkout/retour, qui vérifie le paiement
+    // directement auprès de Stripe et débloque l'accès sans attendre le
+    // webhook. Stripe ne redirige lui-même (vers la même page) que pour les
+    // moyens de paiement qui l'exigent.
+    redirect_on_completion: "if_required",
+    return_url: `${siteUrl}/checkout/retour?session_id={CHECKOUT_SESSION_ID}`,
     client_reference_id: userId,
     metadata: { supabase_user_id: userId, plan },
     subscription_data: { metadata: { supabase_user_id: userId } },

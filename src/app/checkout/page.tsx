@@ -3,8 +3,12 @@ import { redirect } from "next/navigation";
 import { BrandMark } from "@/components/brand-mark";
 import { EXPERT_PLAN_PRICE_EUR, PRO_PLAN_FEATURES, PRO_PLAN_PRICE_EUR } from "@/lib/courses/plan";
 import { EXPERT_PLAN_FEATURES } from "@/lib/expert/features";
-import { createClient } from "@/lib/supabase/server";
+import { getPlanTier } from "@/lib/courses/plan";
+import { createStripeClient } from "@/lib/stripe/client";
 import { getStripePublishableKey } from "@/lib/stripe/env";
+import { syncUserSubscriptionWithin } from "@/lib/stripe/subscription-sync";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { createClient } from "@/lib/supabase/server";
 import { CheckoutClient } from "./checkout-client";
 
 // Prompt 06.28 : même garde d'authentification que les autres pages privées
@@ -41,6 +45,29 @@ export default async function CheckoutPage(props: PageProps<"/checkout">) {
 
   if (!user) {
     redirect("/login");
+  }
+
+  // Abonnement déjà payé chez Stripe mais pas encore activé ici (webhook
+  // manqué ou en retard) : on l'active au lieu de faire payer une 2e fois.
+  // Sans client Stripe enregistré pour ce compte, aucun appel à Stripe.
+  // Ce contrôle ne doit jamais empêcher d'afficher la page de paiement.
+  const tier = await getPlanTier(supabase, user.id).catch(() => "free" as const);
+  let alreadyPaid = false;
+  if (tier === "free") {
+    try {
+      const outcome = await syncUserSubscriptionWithin(4000, {
+        stripe: createStripeClient(),
+        admin: createAdminClient(),
+        userId: user.id,
+        allowSearch: false,
+      });
+      alreadyPaid = outcome.status === "active";
+    } catch {
+      alreadyPaid = false;
+    }
+  }
+  if (alreadyPaid) {
+    redirect("/dashboard?abonnement=actif");
   }
 
   return (

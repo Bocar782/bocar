@@ -203,11 +203,12 @@ describe("POST /api/stripe/checkout (vrai route.ts + vraie vérification d'origi
 
     expect(response.status).toBe(200);
     const body = await response.json();
-    expect(body).toEqual({ clientSecret: "cs_test_abc_secret" });
+    expect(body).toEqual({ clientSecret: "cs_test_abc_secret", sessionId: "cs_test_abc" });
     expect(mockStripeCheckoutSessionsCreate).toHaveBeenCalledTimes(1);
     const [[sessionArgs]] = mockStripeCheckoutSessionsCreate.mock.calls;
     expect(sessionArgs.ui_mode).toBe("embedded_page");
-    expect(sessionArgs.return_url).toBeDefined();
+    expect(sessionArgs.return_url).toBe("http://localhost:3000/checkout/retour?session_id={CHECKOUT_SESSION_ID}");
+    expect(sessionArgs.redirect_on_completion).toBe("if_required");
     expect(sessionArgs.success_url).toBeUndefined();
     expect(sessionArgs.cancel_url).toBeUndefined();
   });
@@ -308,7 +309,7 @@ describe("POST /api/stripe/checkout (vrai route.ts + vraie vérification d'origi
 
       expect(response.status).toBe(200);
       const body = await response.json();
-      expect(body).toEqual({ clientSecret: "cs_test_retry_secret" });
+      expect(body).toEqual({ clientSecret: "cs_test_retry_secret", sessionId: "cs_test_retry" });
       expect(mockStripeCustomersCreate).not.toHaveBeenCalled();
       expect(mockUpdate).toHaveBeenCalledWith({ stripe_customer_id: "cus_fresh_new" });
       expect(mockStripeCheckoutSessionsCreate).toHaveBeenCalledTimes(2);
@@ -414,7 +415,7 @@ describe("POST /api/stripe/checkout (vrai route.ts + vraie vérification d'origi
 
       expect(response.status).toBe(200);
       const body = await response.json();
-      expect(body).toEqual({ clientSecret: "cs_open_existing_secret" });
+      expect(body).toEqual({ clientSecret: "cs_open_existing_secret", sessionId: "cs_open_existing" });
       expect(mockStripeResumeSessionsList).toHaveBeenCalledWith({
         customer: "cus_existing_456",
         status: "open",
@@ -437,7 +438,7 @@ describe("POST /api/stripe/checkout (vrai route.ts + vraie vérification d'origi
 
       expect(response.status).toBe(200);
       const body = await response.json();
-      expect(body).toEqual({ clientSecret: "cs_open_fresh_secret" });
+      expect(body).toEqual({ clientSecret: "cs_open_fresh_secret", sessionId: "cs_open_fresh" });
       // N'a jamais eu besoin de lire pending_checkout_at ni d'appeler la RPC
       // de libération : aucun verrou n'est touché, seule une lecture Stripe.
       expect(mockSelect).not.toHaveBeenCalled();
@@ -520,7 +521,7 @@ describe("POST /api/stripe/checkout (vrai route.ts + vraie vérification d'origi
 
       expect(response.status).toBe(200);
       const body = await response.json();
-      expect(body).toEqual({ clientSecret: "cs_open_brand_new_secret" });
+      expect(body).toEqual({ clientSecret: "cs_open_brand_new_secret", sessionId: "cs_open_brand_new" });
       expect(mockStripeResumeSessionsList).toHaveBeenCalledWith({
         customer: "cus_brand_new_789",
         status: "open",

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { loadStripe } from "@stripe/stripe-js";
 import { EmbeddedCheckout, EmbeddedCheckoutProvider } from "@stripe/react-stripe-js";
 import { Button } from "@/components/ui/button";
@@ -19,6 +19,10 @@ export function CheckoutClient({
   plan?: "pro" | "expert";
 }) {
   const [error, setError] = useState<string | null>(null);
+  const [completed, setCompleted] = useState(false);
+  // Identifiant de la session en cours (renvoyé par /api/stripe/checkout) :
+  // transmis à /checkout/retour pour vérifier CE paiement auprès de Stripe.
+  const sessionIdRef = useRef<string | null>(null);
   // `loadStripe` une seule fois par montage (jamais à chaque rendu) : c'est
   // le usage documenté de Stripe.js, qui met lui-même son propre résultat en
   // cache — l'initialiseur de useState ne s'exécute qu'au premier rendu.
@@ -35,7 +39,11 @@ export function CheckoutClient({
       plan === "expert" ? "/api/stripe/checkout?plan=expert" : "/api/stripe/checkout",
       { method: "POST" },
     );
-    const data = (await response.json().catch(() => null)) as { clientSecret?: string; error?: string } | null;
+    const data = (await response.json().catch(() => null)) as {
+      clientSecret?: string;
+      sessionId?: string;
+      error?: string;
+    } | null;
 
     if (!response.ok || !data?.clientSecret) {
       const message = data?.error ?? "Impossible de créer la session de paiement. Réessaie dans un instant.";
@@ -43,8 +51,20 @@ export function CheckoutClient({
       throw new Error(message);
     }
 
+    sessionIdRef.current = data.sessionId ?? null;
     return data.clientSecret;
   }, [plan]);
+
+  // Paiement réussi : on ne reste jamais sur le formulaire. Confirmation
+  // immédiate à l'écran, puis /checkout/retour vérifie le paiement auprès de
+  // Stripe et débloque l'accès (sans dépendre du webhook).
+  const handleComplete = useCallback(() => {
+    setCompleted(true);
+    const sessionId = sessionIdRef.current;
+    window.location.assign(
+      sessionId ? `/checkout/retour?session_id=${encodeURIComponent(sessionId)}` : "/checkout/retour",
+    );
+  }, []);
 
   // Prompt 06.28 : le cadre (fond, en-tête, largeur, titre, carte
   // englobante) vient de page.tsx — ce composant ne rend plus que son
@@ -62,8 +82,22 @@ export function CheckoutClient({
     );
   }
 
+  if (completed) {
+    return (
+      <div className="flex flex-col items-center py-12 text-center" role="status">
+        <span className="flex h-12 w-12 items-center justify-center rounded-full bg-success/15 text-success-light">
+          <svg viewBox="0 0 16 16" width="22" height="22" fill="none" aria-hidden>
+            <path d="M3.5 8.5l3 3 6-7" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </span>
+        <p className="mt-4 text-base font-semibold text-foreground">Paiement confirmé</p>
+        <p className="mt-1 text-sm text-foreground-muted">Activation de ton accès…</p>
+      </div>
+    );
+  }
+
   return (
-    <EmbeddedCheckoutProvider stripe={stripePromise} options={{ fetchClientSecret }}>
+    <EmbeddedCheckoutProvider stripe={stripePromise} options={{ fetchClientSecret, onComplete: handleComplete }}>
       <EmbeddedCheckout />
     </EmbeddedCheckoutProvider>
   );

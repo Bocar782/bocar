@@ -4,106 +4,13 @@ import type Stripe from "stripe";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createStripeClient } from "@/lib/stripe/client";
 import { getStripeWebhookSecret } from "@/lib/stripe/env";
-import { planFromSubscription } from "@/lib/stripe/plan";
+import { applyStripeSubscription } from "@/lib/stripe/subscription-sync";
 
 export const dynamic = "force-dynamic";
 
-type SyncResult = { applied: boolean; duplicate: boolean; reason: string };
-
-/**
- * Synchronise Supabase avec l'état ACTUEL d'un abonnement Stripe (Prompt
- * 05.17.3, correction des failles de fiabilité de l'audit 05.17).
- *
- * `subscription` doit TOUJOURS provenir d'un `stripe.subscriptions.retrieve()`
- * fait juste avant cet appel — jamais de l'objet embarqué dans l'événement
- * webhook, qui peut être périmé si Stripe livre les événements dans le
- * désordre (non garanti). Le RPC `sync_stripe_subscription`
- * (0022_stripe_reliability.sql) applique en plus un verrou de version
- * atomique basé sur `event.created` : une écriture dont l'événement est
- * antérieur au dernier déjà appliqué pour cet utilisateur est rejetée côté
- * base de données, qu'importe l'ordre réel d'arrivée de CETTE requête HTTP.
- * C'est la combinaison des deux (relecture Stripe + verrou de version) qui
- * protège contre le désordre, pas l'une des deux seule.
- */
-async function syncSubscriptionFromStripe(
-  admin: SupabaseClient,
-  event: Stripe.Event,
-  subscription: Stripe.Subscription,
-): Promise<{ ok: true; result: SyncResult } | { ok: false }> {
-  const userId = subscription.metadata?.supabase_user_id;
-  if (!userId) {
-    // Ne jamais associer arbitrairement cet abonnement à un utilisateur, et
-    // ne jamais ignorer silencieusement ce cas : il signale un problème
-    // réel côté création de l'abonnement (metadata manquante) qu'un simple
-    // retry Stripe ne peut pas corriger — d'où un 200 (rien à réessayer),
-    // mais avec un log explicite pour investigation. Aucune donnée
-    // sensible (email, moyen de paiement) dans ce log : uniquement des
-    // identifiants Stripe opaques.
-    console.error(
-      "Webhook Stripe : abonnement sans metadata.supabase_user_id — ignoré, aucune association arbitraire.",
-      {
-        eventId: event.id,
-        eventType: event.type,
-        stripeCustomerId: typeof subscription.customer === "string" ? subscription.customer : subscription.customer?.id,
-        stripeSubscriptionId: subscription.id,
-      },
-    );
-    return { ok: true, result: { applied: false, duplicate: false, reason: "missing_user_id" } };
-  }
-
-  const item = subscription.items.data[0];
-  const currentPeriodStart = item?.current_period_start;
-  const currentPeriodEnd = item?.current_period_end;
-
-  const { data, error } = await admin
-    .rpc("sync_stripe_subscription", {
-      p_event_id: event.id,
-      p_event_type: event.type,
-      p_event_created: event.created,
-      p_user_id: userId,
-      p_customer_id: typeof subscription.customer === "string" ? subscription.customer : subscription.customer?.id ?? null,
-      p_subscription_id: subscription.id,
-      p_status: subscription.status,
-      p_current_period_start: currentPeriodStart
-        ? new Date(currentPeriodStart * 1000).toISOString()
-        : null,
-      p_current_period_end: currentPeriodEnd
-        ? new Date(currentPeriodEnd * 1000).toISOString()
-        : null,
-      p_cancel_at_period_end: subscription.cancel_at_period_end,
-    })
-    .single<SyncResult>();
-
-  if (error || !data) {
-    // Échec réel de l'écriture Supabase (panne, réseau, etc.) : Stripe doit
-    // réessayer — jamais confirmer un événement comme traité dans ce cas.
-    // Le détail de l'erreur reste dans les logs serveur uniquement.
-    console.error("Webhook Stripe : échec de la synchronisation Supabase.", {
-      eventId: event.id,
-      eventType: event.type,
-      errorMessage: error?.message,
-    });
-    return { ok: false };
-  }
-
-  // Plan Expert (migration 0027) : palier déduit du prix réellement facturé,
-  // relu depuis Stripe juste avant (jamais de l'événement). Best-effort : si
-  // la colonne n'existe pas encore, l'abonné garde ses droits Pro et l'erreur
-  // est seulement journalisée — la synchronisation principale reste valide.
-  try {
-    const { error: planError } = await admin
-      .from("subscriptions")
-      .update({ plan: planFromSubscription(subscription) })
-      .eq("user_id", userId);
-    if (planError) throw new Error(planError.message);
-  } catch (planError) {
-    console.error("Webhook Stripe : palier non mis à jour.", {
-      eventId: event.id,
-      errorMessage: planError instanceof Error ? planError.message : String(planError),
-    });
-  }
-
-  return { ok: true, result: data };
+/** Écrit l'état d'un abonnement relu chez Stripe (logique partagée avec la synchronisation directe). */
+function syncSubscriptionFromStripe(admin: SupabaseClient, event: Stripe.Event, subscription: Stripe.Subscription) {
+  return applyStripeSubscription(admin, { id: event.id, type: event.type, created: event.created }, subscription);
 }
 
 // Synchronise le statut d'abonnement (table `subscriptions`) avec Stripe.

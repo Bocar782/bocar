@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { DashboardOverview } from "@/components/dashboard/dashboard-overview";
 import { DashboardShell } from "@/components/dashboard/dashboard-shell";
+import { Callout } from "@/components/ui/callout";
 import { getDashboardStats } from "@/lib/dashboard/stats";
 import { getPlanTier } from "@/lib/courses/plan";
 import { listCourses } from "@/lib/courses/persist";
@@ -16,7 +17,8 @@ import { signOut } from "./actions";
 
 const RECENT_COURSES_LIMIT = 6;
 
-export default async function DashboardPage() {
+export default async function DashboardPage(props: PageProps<"/dashboard">) {
+  const searchParams = await props.searchParams;
   const supabase = await createClient();
   const {
     data: { user },
@@ -34,6 +36,14 @@ export default async function DashboardPage() {
     getPlanTier(supabase, user.id).catch(() => "free" as const),
   ]);
   const locked = tier === "free";
+
+  // Retour d'un paiement (ancien lien de retour Stripe `?upgraded=1`) alors
+  // que l'accès n'est pas encore débloqué : /checkout/retour vérifie le
+  // paiement directement auprès de Stripe et l'active.
+  if (searchParams?.upgraded === "1" && locked) {
+    redirect("/checkout/retour");
+  }
+  const justActivated = !locked && (searchParams?.abonnement === "actif" || searchParams?.upgraded === "1");
 
   const stats = await getDashboardStats(supabase, user.id, courses).catch(() => ({
     totalCourses: courses.length,
@@ -62,6 +72,12 @@ export default async function DashboardPage() {
 
   return (
     <DashboardShell userEmail={user.email ?? ""} isPro={!locked} isExpert={tier === "expert"} onSignOut={signOut}>
+      {justActivated && (
+        <Callout tone="success" role="status" className="mx-auto mb-6 w-full max-w-6xl">
+          Ton abonnement {tier === "expert" ? "Expert" : "Pro"} est actif. Merci ! Tout est débloqué, tu
+          peux créer ta formation dès maintenant.
+        </Callout>
+      )}
       <DashboardOverview
         stats={stats}
         recentCourses={recentCourses}
