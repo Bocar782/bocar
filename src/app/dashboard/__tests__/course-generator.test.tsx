@@ -349,7 +349,8 @@ describe("CourseGenerator — plan gratuit : jamais de vraie génération, faux 
     // silencieuse — un écran explicite avec un lien vers /pricing, que
     // l'utilisateur choisit lui-même de suivre.
     expect(mockPush).not.toHaveBeenCalled();
-    expect(container.textContent).toContain("Ta formation est prête");
+    expect(container.textContent).toContain("est prête à être générée");
+    expect(container.querySelector('a[href="/checkout"]')).not.toBeNull();
     expect(container.querySelector('a[href="/pricing"]')).not.toBeNull();
   });
 

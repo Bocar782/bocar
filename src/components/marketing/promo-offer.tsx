@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { formatEuro, isPromoActive, PROMO_END, PROMO_PRICES } from "@/lib/pricing/promo";
 
 // Une seule horloge partagée par composant, rafraîchie chaque seconde.
-function useNow(): number {
+export function useNow(): number {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 1000);
@@ -13,7 +13,7 @@ function useNow(): number {
   return now;
 }
 
-function remaining(now: number) {
+export function promoRemaining(now: number) {
   const total = Math.max(0, PROMO_END.getTime() - now);
   const s = Math.floor(total / 1000);
   return {
@@ -39,7 +39,7 @@ function CountdownUnit({ value, label }: { value: number; label: string }) {
 export function PromoBanner() {
   const now = useNow();
   if (!isPromoActive(now)) return null;
-  const r = remaining(now);
+  const r = promoRemaining(now);
 
   return (
     <div className="mb-10 overflow-hidden rounded-xl border border-accent-violet/30 bg-background-card">

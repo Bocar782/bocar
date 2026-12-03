@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { BrandMark } from "@/components/brand-mark";
 import { ChapterChat } from "@/components/chapter-chat";
 import { CourseView } from "@/components/course-view";
+import { FreeDiagnosticOffer } from "@/components/dashboard/free-diagnostic-offer";
 import { GenerationProgress } from "@/components/generation-progress";
 import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
@@ -12,7 +13,6 @@ import { Card } from "@/components/ui/card";
 import { getGenerationStatus } from "@/lib/courses/generation-status";
 import {
   FREE_PLAN_UNLOCKED_CHAPTERS,
-  PRO_PLAN_FEATURES,
   PRO_PLAN_PRICE_EUR,
 } from "@/lib/courses/plan";
 import type {
@@ -821,71 +821,7 @@ export function CourseGenerator({
   // Prompt 06.39 : jamais un silence suivi d'une redirection surprise vers
   // /pricing — l'utilisateur sait explicitement pourquoi il atterrit là.
   if (status === "free_ready") {
-    return (
-      <div className="rise w-full max-w-2xl">
-        <div className="relative overflow-hidden rounded-xl border border-accent-violet/30 bg-background-card/90">
-          <div className="relative px-6 pb-6 pt-8 text-center sm:px-10">
-            <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-xl text-2xl border border-border-subtle bg-overlay/[0.03] text-foreground-muted">
-              ✦
-            </span>
-            <p className="mt-5 text-xs font-semibold text-accent-violet-light">
-              Diagnostic terminé
-            </p>
-            <h2 className="mt-2 text-balance text-2xl font-semibold tracking-tight text-foreground">
-              Ta formation est prête
-            </h2>
-            <p className="mt-1 text-balance text-base font-medium text-accent-violet-light">
-              « {topic.trim()} »
-            </p>
-            <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-foreground-muted">
-              {diagnosticAnswers.length > 0 ? "Elle est calée sur tes réponses au diagnostic. " : ""}
-              Passe au plan Pro pour y accéder dès maintenant — ton sujet reste prêt, tu n&apos;as
-              rien à retaper.
-            </p>
-
-            {diagnosticAnswers.length > 0 && (
-              <div className="mx-auto mt-5 flex max-w-lg flex-wrap justify-center gap-2">
-                {diagnosticAnswers.slice(0, 4).map((a) => (
-                  <span
-                    key={a.questionId}
-                    className="max-w-[14rem] truncate rounded-lg border border-border-subtle bg-overlay/[0.04] px-3 py-1 text-xs text-foreground-muted"
-                  >
-                    ✓ {a.answer}
-                  </span>
-                ))}
-              </div>
-            )}
-          </div>
-
-          <div className="relative border-t border-border-subtle bg-overlay/[0.02] px-6 py-6 sm:px-10">
-            <ul className="grid gap-2.5 text-left text-sm sm:grid-cols-2">
-              {PRO_PLAN_FEATURES.map((feature) => (
-                <li key={feature} className="flex gap-2.5">
-                  <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-accent-violet/20 text-[11px] text-accent-violet-light">
-                    ✓
-                  </span>
-                  <span className="text-foreground-muted">{feature}</span>
-                </li>
-              ))}
-            </ul>
-            <div className="mt-6 flex flex-col items-center gap-3">
-              <Button href="/checkout" className="w-full sm:w-auto sm:px-10">
-                Débloquer ma formation · {PRO_PLAN_PRICE_EUR.toFixed(2).replace(".", ",")} €/mois
-              </Button>
-              <p className="text-[11px] text-foreground-muted">
-                Paiement sécurisé via Stripe · Résiliation en un clic, à tout moment
-              </p>
-              <a
-                href="/pricing"
-                className="text-xs font-medium text-accent-violet-light transition-colors hover:text-foreground"
-              >
-                Voir le détail des offres
-              </a>
-            </div>
-          </div>
-        </div>
-      </div>
-    );
+    return <FreeDiagnosticOffer topic={topic.trim()} answers={diagnosticAnswers} />;
   }
 
   const isEmpty = topic.trim().length === 0;

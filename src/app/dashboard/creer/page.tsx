@@ -4,7 +4,6 @@ import { getUsageStatuses, type UsageStatus } from "@/lib/courses/plan";
 import { createClient } from "@/lib/supabase/server";
 import { signOut } from "../actions";
 import { GeneratorTabs } from "../generator-tabs";
-import { ProUpsellPanel } from "@/components/dashboard/pro-upsell-panel";
 
 const DEFAULT_USAGE: UsageStatus = { isPro: false, used: 0, limit: 1, remaining: 1, resetsAt: null };
 
@@ -98,11 +97,6 @@ export default async function CreateCoursePage(props: PageProps<"/dashboard/cree
               initialTopic={initialTopic}
             />
 
-            {onFreePlan && (
-              <div className="mt-12 w-full">
-                <ProUpsellPanel />
-              </div>
-            )}
           </div>
 
           <aside className="space-y-6 lg:border-l lg:border-border-subtle lg:pl-8">
