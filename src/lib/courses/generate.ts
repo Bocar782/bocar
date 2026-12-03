@@ -152,11 +152,19 @@ async function parseStructured<Schema extends z.ZodType>(
     schema: Schema;
     maxTokens: number;
     effort?: "low" | "medium" | "high";
+    /**
+     * Rédaction à fort volume (leçons, résumé, quiz) : sur Haiku, la
+     * réflexion préalable est désactivée — le plan détaillé est déjà fourni,
+     * la réponse commence tout de suite (génération nettement plus rapide).
+     * Sans effet sur les autres modèles (Sonnet/Opus refusent "disabled").
+     */
+    fast?: boolean;
   },
 ): Promise<z.infer<Schema>> {
   const response = await client.messages.parse({
     model: MODEL,
     max_tokens: args.maxTokens,
+    ...(args.fast && /haiku/.test(MODEL) ? { thinking: { type: "disabled" as const } } : {}),
     system: args.system,
     messages: [{ role: "user", content: args.user }],
     output_config: {
@@ -1089,6 +1097,7 @@ export async function writeChapter(
     user: `Formation : "${analysis.title}" (niveau ${analysis.level}).\nPlan complet de la formation, par module (pour situer cette leçon dans la progression globale, sans répéter ce que les autres modules couvrent) :\n${outline}\n\n${moduleContext}\n\nRédige la leçon : "${plan.title}".\nCette leçon doit couvrir : ${plan.summary}\nElle doit contribuer concrètement à l'objectif pédagogique du module rappelé ci-dessus, et enseigner des connaissances précises et directement utilisables sur le sujet de la formation (pas des conseils généraux). Elle doit apporter des connaissances NOUVELLES par rapport aux autres leçons de ce même module (vois leurs résumés dans le plan ci-dessus) : ne réexplique jamais ce qu'une autre leçon de ce module couvre déjà.\n\n${exampleInstruction}\n\n${exerciseInstruction}`,
     schema: ChapterContentSchema,
     maxTokens: 32000,
+    fast: true,
     effort: "low",
   });
 }
@@ -1111,6 +1120,7 @@ async function writeSummary(
     user: `Formation : "${analysis.title}".\nAngle du résumé : ${programme.summaryAngle}\n\nPoints à retenir de chaque chapitre :\n${takeaways}\n\nRédige un résumé final synthétique et les points essentiels de toute la formation.`,
     schema: CourseSummarySchema,
     maxTokens: 12000,
+    fast: true,
   });
 }
 
@@ -1221,6 +1231,7 @@ async function writeQuiz(
     user: `Formation : "${analysis.title}" (niveau ${analysis.level}).\n\nObjectifs pédagogiques de la formation :\n${objectivesList}\n\nContenu complet de la formation :\n\n${fullContent}\n\nQuestions déjà posées dans un quiz de module (à NE PAS reposer, ni reformuler) :\n${moduleQuestionsList}\n\nGénère un quiz final de ${QUESTION_COUNT} questions qui couvre l'ensemble de la formation de façon équilibrée — chaque module/chapitre important doit être représenté, pas seulement les premiers. Pour "multiple_choice" : fournis TOUS les index corrects (0-based, au moins 2) dans correctChoiceIndexes et laisse correctChoiceIndex à null. Pour "single_choice" et "true_false" : fournis un seul index correct dans correctChoiceIndex et laisse correctChoiceIndexes à null (pour "true_false", exactement 2 choix). Donne pour chaque question une explication qui justifie la bonne réponse en te basant uniquement sur le texte ci-dessus, et indique l'index (0-based) du chapitre principalement concerné (ou null si la question porte sur plusieurs chapitres à la fois).`,
     schema: FinalQuizSchema,
     maxTokens: 16000,
+    fast: true,
   });
 
   const moduleQuestionTextSet = new Set(
@@ -1286,6 +1297,7 @@ async function writeModuleQuiz(
     user: `Formation : "${analysis.title}" (niveau ${analysis.level}).\nModule : "${moduleTitle}".\n\nContenu complet de ce module :\n\n${fullContent}\n\nGénère un quiz de ${MODULE_QUIZ_QUESTION_COUNT} questions portant UNIQUEMENT sur ce module, couvrant ses différentes leçons de façon équilibrée. Pour "multiple_choice" : fournis TOUS les index corrects (0-based, au moins 2) dans correctChoiceIndexes et laisse correctChoiceIndex à null. Pour "single_choice" et "true_false" : fournis un seul index correct dans correctChoiceIndex et laisse correctChoiceIndexes à null (pour "true_false", exactement 2 choix, ex. "Vrai"/"Faux"). Donne pour chaque question une explication qui justifie la bonne réponse en te basant uniquement sur le texte ci-dessus.`,
     schema: ModuleQuizSchema,
     maxTokens: 12000,
+    fast: true,
   });
 
   const validQuestions: QuizQuestion[] = [];

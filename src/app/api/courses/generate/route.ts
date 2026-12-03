@@ -14,6 +14,7 @@ import {
   validateProgrammeStructure,
   type CourseStepInput,
   type CourseStepProgress,
+  type CourseStepUnit,
 } from "@/lib/courses/generate";
 import { isOnFreePlan } from "@/lib/courses/plan";
 import { saveCourse } from "@/lib/courses/persist";
@@ -46,7 +47,7 @@ export const dynamic = "force-dynamic";
 // fiabilité elle-même (c'est l'architecture à étapes courtes qui l'assure).
 export const maxDuration = 120;
 
-const CHAPTERS_PER_STEP = 3;
+const CHAPTERS_PER_STEP = 6;
 
 const MAX_TOPIC_LENGTH = 500;
 
@@ -321,6 +322,27 @@ async function handleStep(
       patch = {
         chapters: Object.assign({}, progress.chapters, ...patches.map((p) => p.chapters ?? {})),
       };
+    } else if (unit.kind === "summary" || unit.kind === "moduleQuiz") {
+      // Vitesse : le résumé et TOUS les quiz de module ne dépendent que des
+      // leçons (déjà toutes rédigées à ce stade) : ils sont produits EN
+      // PARALLÈLE dans une seule requête au lieu d'une requête chacun.
+      const units: CourseStepUnit[] = [];
+      if (!progress.summary) units.push({ kind: "summary" });
+      input.programme.modules.forEach((_, moduleIndex) => {
+        if (!(String(moduleIndex) in progress.moduleQuizzes)) {
+          units.push({ kind: "moduleQuiz", moduleIndex });
+        }
+      });
+      const patches = await Promise.all(
+        units.map((u) => performCourseStepUnit(client, input, progress, u)),
+      );
+      patch = {};
+      for (const p of patches) {
+        if (p.summary) patch.summary = p.summary;
+        if (p.moduleQuizzes) {
+          patch.moduleQuizzes = { ...progress.moduleQuizzes, ...patch.moduleQuizzes, ...p.moduleQuizzes };
+        }
+      }
     } else {
       patch = await performCourseStepUnit(client, input, progress, unit);
     }

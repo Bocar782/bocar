@@ -250,6 +250,7 @@ export function CourseGenerator({
   });
   const [status, setStatus] = useState<Status>(() => (loadStoredGeneration() ? "generating" : "idle"));
   const [stage, setStage] = useState<GenerationStage>("chapitres");
+  const [stageDetail, setStageDetail] = useState<string | null>(null);
   const [course, setCourse] = useState<GeneratedCourse | null>(null);
   const [courseId, setCourseId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -574,8 +575,24 @@ export function CourseGenerator({
 
       if (!response.ok) {
         const payload = (await response.json().catch(() => null)) as StepResponse | null;
+        // Délai dépassé / panne passagère de l'hébergeur (502, 503, 504…,
+        // souvent une page HTML sans JSON) : l'étape n'a rien committé, la
+        // génération reste reprenable — on réessaie au lieu d'abandonner.
+        if (response.status >= 500 || !payload?.error) {
+          consecutiveFailures += 1;
+          if (consecutiveFailures <= MAX_TRANSIENT_RETRIES) {
+            await sleep(Math.min(1000 * consecutiveFailures, 5000));
+            continue;
+          }
+          setError(
+            "La génération rencontre des difficultés techniques persistantes. Rien n'est perdu : recharge la page pour reprendre là où elle s'est arrêtée.",
+          );
+          setStatus("error");
+          isGeneratingRef.current = false;
+          return;
+        }
         storeGeneration(null);
-        setError(payload?.error ?? "Une erreur est survenue.");
+        setError(payload.error);
         setStatus("error");
         isGeneratingRef.current = false;
         return;
@@ -647,6 +664,7 @@ export function CourseGenerator({
       }
 
       if (payload.stage) setStage(payload.stage);
+      setStageDetail(payload.label ?? null);
     }
   }
 
@@ -657,6 +675,7 @@ export function CourseGenerator({
     setCourse(null);
     setStatus(body.plan ? "generating" : "building_plan");
     setStage("chapitres");
+    setStageDetail(null);
 
     const idempotencyKey = crypto.randomUUID();
     // Persisté AVANT le premier appel réseau : si la page est rechargée à
@@ -756,7 +775,7 @@ export function CourseGenerator({
             {resumeNotice}
           </Callout>
         )}
-        <GenerationProgress currentStage={stage} />
+        <GenerationProgress currentStage={stage} detail={stageDetail} />
       </div>
     );
   }
