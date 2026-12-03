@@ -82,7 +82,7 @@ export default async function Home() {
       <BackgroundGlow variant="light" />
       <SiteHeader variant="light" />
 
-      <main className="relative z-10 w-full pb-32 pt-16 sm:pt-20">
+      <main className="relative z-10 w-full pb-32 pt-7 sm:pt-20">
         {/* Hero */}
         <section className="relative">
           <div aria-hidden className="hero-grid -top-20" />
@@ -96,7 +96,7 @@ export default async function Home() {
               </p>
 
               <h1
-                className="hero-title rise mt-5 max-w-xl text-balance font-display text-[2.4rem] leading-[1.08] text-foreground sm:text-[3rem] lg:text-[3.2rem]"
+                className="hero-title rise mt-3 max-w-xl text-balance font-display text-[2.15rem] leading-[1.06] text-foreground sm:mt-5 sm:text-[3rem] lg:text-[3.2rem]"
                 style={{ ["--d" as string]: "100ms" }}
               >
                 Transforme n&apos;importe quel sujet en{" "}
@@ -104,7 +104,7 @@ export default async function Home() {
               </h1>
 
               <p
-                className="rise mt-6 max-w-lg text-balance text-lg leading-relaxed text-foreground-muted"
+                className="rise mt-4 max-w-lg text-balance text-base leading-relaxed text-foreground-muted sm:mt-6 sm:text-lg"
                 style={{ ["--d" as string]: "200ms" }}
               >
                 Décris ce que tu veux apprendre. Tavyra construit une vraie formation structurée,
@@ -113,7 +113,7 @@ export default async function Home() {
               </p>
 
               <p
-                className="rise mt-3 max-w-md text-sm text-foreground-muted/90"
+                className="rise mt-2.5 max-w-md text-[13px] leading-snug text-foreground-muted/90 sm:mt-3 sm:text-sm sm:leading-normal"
                 style={{ ["--d" as string]: "260ms" }}
               >
                 Pensé pour les <span className="font-medium text-foreground">entrepreneurs</span> qui
@@ -122,7 +122,7 @@ export default async function Home() {
                 maîtriser leur sujet.
               </p>
 
-              <div className="rise mt-8" style={{ ["--d" as string]: "340ms" }}>
+              <div className="rise mt-5 sm:mt-8" style={{ ["--d" as string]: "340ms" }}>
                 <HeroTopicForm isLoggedIn={Boolean(user)} />
               </div>
 
