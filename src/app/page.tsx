@@ -6,6 +6,7 @@ import { Faq } from "@/components/marketing/faq";
 import { SHORT_FAQ_ITEMS } from "@/components/marketing/faq-data";
 import { FeatureBand } from "@/components/marketing/feature-band";
 import { HeroShowcase } from "@/components/marketing/hero-showcase";
+import { HeroProof } from "@/components/marketing/hero-proof";
 import { HeroTopicForm } from "@/components/marketing/hero-topic-form";
 import { HowItWorks } from "@/components/marketing/how-it-works";
 import { MagneticButton } from "@/components/marketing/magnetic-button";
@@ -127,6 +128,10 @@ export default async function Home() {
 
               <div className="rise mt-8" style={{ ["--d" as string]: "340ms" }}>
                 <HeroTopicForm isLoggedIn={Boolean(user)} />
+              </div>
+
+              <div className="rise mt-6" style={{ ["--d" as string]: "360ms" }}>
+                <HeroProof />
               </div>
 
               <p className="rise mt-4 max-w-md text-xs leading-relaxed text-foreground-muted" style={{ ["--d" as string]: "380ms" }}>
