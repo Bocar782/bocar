@@ -47,11 +47,8 @@ function SectionHeading({
 }) {
   return (
     <div className="mx-auto max-w-2xl text-center">
-      <span className="inline-flex items-center gap-2 rounded-full border border-accent-violet/30 bg-accent-violet/10 px-3.5 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-accent-violet-light">
-        <span className="bg-brand h-1.5 w-1.5 rounded-full" />
-        {eyebrow}
-      </span>
-      <h2 className="mt-5 text-balance font-display text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
+      <p className="text-sm font-medium text-accent-violet-light">{eyebrow}</p>
+      <h2 className="mt-3 text-balance font-display text-3xl font-semibold tracking-tight text-foreground sm:text-[2.5rem]">
         {title}
       </h2>
       {description && (
@@ -64,7 +61,7 @@ function SectionHeading({
 }
 
 const PRIMARY_CTA =
-  "btn-brand inline-flex items-center gap-2 rounded-xl px-7 py-3.5 text-base font-semibold text-white";
+  "btn-brand inline-flex items-center gap-2 rounded-lg px-6 py-3.5 text-base font-semibold text-white";
 
 export default async function Home() {
   // Prompt 05.31 : la landing affiche désormais une section Tarifs réelle
@@ -93,20 +90,19 @@ export default async function Home() {
           <div aria-hidden className="hero-grid -top-20" />
           <div className="relative mx-auto grid max-w-6xl grid-cols-1 items-center gap-14 px-6 lg:grid-cols-[1.1fr_1fr] lg:gap-12">
             <div className="relative z-10">
-              <span
-                className="rise inline-flex items-center gap-2.5 rounded-full border border-accent-violet/30 bg-accent-violet/10 px-4 py-1.5 text-xs font-medium text-accent-violet-light backdrop-blur"
+              <p
+                className="rise text-sm font-medium text-accent-violet-light"
                 style={{ ["--d" as string]: "0ms" }}
               >
-                <span className="pulse-dot h-2 w-2 rounded-full bg-accent-violet-light" />
                 Pas un chatbot : une vraie formation
-              </span>
+              </p>
 
               <h1
-                className="rise mt-7 max-w-xl text-balance font-display text-[2.5rem] font-semibold leading-[1.06] tracking-tight text-foreground sm:text-[3.2rem] lg:text-[3.35rem]"
+                className="hero-title rise mt-5 max-w-xl text-balance font-display text-[2.4rem] leading-[1.08] text-foreground sm:text-[3rem] lg:text-[3.2rem]"
                 style={{ ["--d" as string]: "100ms" }}
               >
                 Transforme n&apos;importe quel sujet en{" "}
-                <span className="text-accent-violet-light">une formation interactive, claire et personnalisée</span>
+                <span className="text-foreground-muted">une formation interactive, claire et personnalisée</span>
               </h1>
 
               <p
@@ -137,7 +133,7 @@ export default async function Home() {
                 </MagneticButton>
                 <a
                   href="#fonctionnalites"
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-border-subtle bg-white/[0.04] px-5 py-3.5 text-sm font-medium text-foreground backdrop-blur transition-colors hover:border-accent-violet/40 hover:bg-white/[0.07]"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-border-subtle bg-background-card px-5 py-3.5 text-sm font-medium text-foreground transition-colors hover:border-overlay/[0.2]"
                 >
                   Découvrir les fonctionnalités
                 </a>
@@ -154,7 +150,7 @@ export default async function Home() {
           </div>
 
           <div className="relative mx-auto mt-16 max-w-6xl px-6 sm:mt-20">
-            <p className="mb-4 text-center text-xs font-medium uppercase tracking-[0.2em] text-foreground-muted/80">
+            <p className="mb-4 text-center text-sm text-foreground-muted">
               Apprends vraiment n&apos;importe quel sujet
             </p>
             <TopicMarquee />
@@ -236,22 +232,19 @@ export default async function Home() {
             /pourquoi-nous) avec lien vers la page complète, pas une
             duplication intégrale. */}
         <section className="relative mx-auto mt-24 max-w-6xl px-6 sm:mt-28">
-          <div className="glass-card gradient-border relative mx-auto max-w-3xl overflow-hidden rounded-3xl px-6 py-12 text-center sm:px-12">
-            <span className="relative inline-flex items-center gap-2 rounded-full border border-accent-violet/30 bg-accent-violet/10 px-3.5 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-accent-violet-light">
-              <span className="bg-brand h-1.5 w-1.5 rounded-full" />
-              Pourquoi nous
-            </span>
-            <h2 className="relative mt-5 text-balance font-display text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
+          <div className="relative mx-auto max-w-3xl border-l-2 border-accent-violet/60 py-2 pl-6 sm:pl-10">
+            <p className="text-sm font-medium text-accent-violet-light">Pourquoi nous</p>
+            <h2 className="mt-3 text-balance font-display text-3xl font-semibold tracking-tight text-foreground sm:text-[2.5rem]">
               Pourquoi nous existons
             </h2>
-            <p className="relative mt-5 text-balance text-base leading-relaxed text-foreground-muted sm:text-lg">
+            <p className="mt-5 text-balance text-base leading-relaxed text-foreground-muted sm:text-lg">
               Tavyra n&apos;est pas né d&apos;une envie de faire « encore un outil IA ». Il est né
               d&apos;un constat simple : apprendre un nouveau sujet aujourd&apos;hui est
               inutilement difficile — pas par manque d&apos;information, mais par excès.
             </p>
             <Link
               href="/pourquoi-nous"
-              className="relative mt-6 inline-flex items-center gap-1.5 text-sm font-semibold text-accent-violet-light transition-colors hover:text-foreground"
+              className="mt-6 inline-flex items-center gap-1.5 text-sm font-semibold text-foreground underline decoration-border-subtle underline-offset-4 transition-colors hover:decoration-foreground"
             >
               En savoir plus →
             </Link>
@@ -317,27 +310,20 @@ export default async function Home() {
         {/* CTA final */}
         <section className="relative mx-auto mt-24 max-w-6xl px-6 sm:mt-28">
           <Reveal>
-            <div className="relative overflow-hidden rounded-[32px] px-6 py-16 text-center sm:px-12 sm:py-20">
-              <div aria-hidden className="bg-brand absolute inset-0" />
-              <div aria-hidden className="hero-grid opacity-60" />
-              <div className="relative">
-                <span className="float-y mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-white shadow-[0_16px_40px_-12px_rgba(20,5,50,0.6)]">
-                  <BrandMark size={44} />
-                </span>
-                <p className="mx-auto mt-6 max-w-xl text-balance font-display text-3xl font-semibold tracking-tight text-white sm:text-4xl">
-                  Prêt à apprendre autrement ?
-                </p>
-                <p className="mx-auto mt-4 max-w-md text-balance text-base text-white/80">
-                  Commence gratuitement, sans carte bancaire.
-                </p>
-                <div className="mt-9 flex justify-center">
-                  <MagneticButton
-                    href="/signup"
-                    className="inline-flex items-center gap-2 rounded-xl bg-white px-7 py-3.5 text-base font-semibold text-[#4c1d95] shadow-[0_16px_40px_-12px_rgba(20,5,50,0.6)] transition-transform hover:scale-[1.02]"
-                  >
-                    Créer ma première formation →
-                  </MagneticButton>
+            <div className="relative overflow-hidden rounded-xl border border-border-subtle bg-background-card px-6 py-14 sm:px-12">
+              <div className="flex flex-col items-start gap-8 md:flex-row md:items-center md:justify-between">
+                <div>
+                  <BrandMark size={32} />
+                  <p className="mt-5 max-w-xl text-balance font-display text-3xl font-semibold tracking-tight text-foreground sm:text-[2.25rem]">
+                    Prêt à apprendre autrement ?
+                  </p>
+                  <p className="mt-3 max-w-md text-base text-foreground-muted">
+                    Commence gratuitement, sans carte bancaire. Ta première formation est prête en quelques minutes.
+                  </p>
                 </div>
+                <MagneticButton href="/signup" className={`${PRIMARY_CTA} shrink-0`}>
+                  Créer ma première formation →
+                </MagneticButton>
               </div>
             </div>
           </Reveal>

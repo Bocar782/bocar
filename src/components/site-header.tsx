@@ -32,7 +32,7 @@ export function SiteHeader({ variant = "dark" }: { variant?: "dark" | "light" })
     <header
       className={`sticky top-0 z-20 w-full transition-colors duration-300 ${
         scrolled
-          ? "border-b border-border-subtle bg-background/70 shadow-[0_10px_30px_-20px_rgba(0,0,0,0.6)] backdrop-blur-xl backdrop-saturate-150"
+          ? "border-b border-border-subtle bg-background/70 backdrop-saturate-150"
           : "border-b border-transparent"
       }`}
     >
@@ -74,7 +74,7 @@ export function SiteHeader({ variant = "dark" }: { variant?: "dark" | "light" })
             className={
               isLight
                 ? "btn-brand rounded-lg px-4 py-2 text-sm font-semibold text-white"
-                : "rounded-full border border-border-subtle bg-white/5 px-4 py-2 text-sm font-medium text-foreground backdrop-blur transition-colors hover:bg-white/10"
+                : "rounded-lg border border-border-subtle bg-white/5 px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-white/10"
             }
           >
             Essayer gratuitement
@@ -113,7 +113,7 @@ export function SiteHeader({ variant = "dark" }: { variant?: "dark" | "light" })
       </div>
 
       {open && (
-        <div className="border-t border-border-subtle bg-background/95 px-6 py-4 backdrop-blur-xl lg:hidden">
+        <div className="border-t border-border-subtle bg-background/95 px-6 py-4 lg:hidden">
           <nav className="flex flex-col gap-1">
             {NAV_LINKS.map((link) => (
               <a
@@ -142,7 +142,7 @@ export function SiteHeader({ variant = "dark" }: { variant?: "dark" | "light" })
               className={
                 isLight
                   ? "btn-brand mt-2 rounded-lg px-4 py-2.5 text-center text-sm font-semibold text-white"
-                  : "mt-2 rounded-full bg-gradient-to-r from-brand-from via-brand-via to-brand-to px-4 py-2.5 text-center text-sm font-semibold text-white"
+                  : "mt-2 rounded-lg px-4 py-2.5 text-center text-sm font-semibold bg-background-card text-foreground shadow-sm ring-1 ring-border-subtle"
               }
             >
               Essayer gratuitement

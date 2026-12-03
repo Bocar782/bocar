@@ -30,7 +30,7 @@ function CountdownUnit({ value, label }: { value: number; label: string }) {
       <span suppressHydrationWarning className="text-xl font-semibold tabular-nums text-foreground sm:text-2xl">
         {String(value).padStart(2, "0")}
       </span>
-      <span className="text-[10px] font-medium uppercase tracking-wider text-foreground-muted">{label}</span>
+      <span className="text-[10px] font-medium text-foreground-muted">{label}</span>
     </div>
   );
 }
@@ -42,10 +42,10 @@ export function PromoBanner() {
   const r = remaining(now);
 
   return (
-    <div className="mb-10 overflow-hidden rounded-2xl border border-accent-violet/30 bg-background-card">
+    <div className="mb-10 overflow-hidden rounded-xl border border-accent-violet/30 bg-background-card">
       <div className="flex flex-col items-center gap-5 px-5 py-6 text-center sm:px-8 md:flex-row md:justify-between md:text-left">
         <div>
-          <p className="text-xs font-bold uppercase tracking-[0.18em] text-accent-violet-light">
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-accent-violet-light">
             Offre spéciale — Black Friday prolongé
           </p>
           <p className="mt-1.5 text-sm text-foreground sm:text-base">
@@ -76,7 +76,7 @@ export function PromoPrice({ plan, price }: { plan: "pro" | "expert"; price: num
           <span className="text-sm text-foreground-muted/70 line-through decoration-foreground-muted/60">
             {formatEuro(promo.regular)}
           </span>
-          <span className="rounded-full bg-accent-violet/15 px-2 py-0.5 text-[11px] font-semibold text-accent-violet-light ring-1 ring-inset ring-accent-violet/30">
+          <span className="rounded-md bg-accent-violet/15 px-2 py-0.5 text-[11px] font-semibold text-accent-violet-light ring-1 ring-inset ring-accent-violet/30">
             {promo.badge}
           </span>
         </div>

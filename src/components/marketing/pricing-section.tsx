@@ -9,8 +9,8 @@ import {
 export function PricingSection() {
   return (
     <div className="grid w-full gap-6 sm:grid-cols-2">
-      <div className="rounded-[28px] border border-border-subtle bg-white/[0.02] p-6 sm:p-8">
-        <h3 className="text-sm font-semibold uppercase tracking-wide text-foreground-muted">
+      <div className="rounded-xl border border-border-subtle bg-white/[0.02] p-6 sm:p-8">
+        <h3 className="text-sm font-semibold text-foreground-muted">
           Gratuit
         </h3>
         <p className="mt-3 text-3xl font-semibold text-foreground">0 €</p>
@@ -31,22 +31,22 @@ export function PricingSection() {
 
         <Link
           href="/signup"
-          className="mt-8 block rounded-full border border-border-subtle bg-white/5 px-5 py-2.5 text-center text-sm font-medium text-foreground backdrop-blur transition-colors hover:bg-white/10"
+          className="mt-8 block rounded-lg border border-border-subtle bg-white/5 px-5 py-2.5 text-center text-sm font-medium text-foreground transition-colors hover:bg-white/10"
         >
           Commencer gratuitement
         </Link>
       </div>
 
-      <div className="relative rounded-[28px] p-px">
+      <div className="relative rounded-xl p-px">
         <div
           aria-hidden
-          className="absolute inset-0 rounded-[28px] bg-accent-violet/40"
+          className="absolute inset-0 rounded-xl bg-accent-violet/40"
         />
-        <div className="relative h-full rounded-[28px] bg-background-elevated/95 p-6 sm:p-8">
-          <span className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-gradient-to-r from-brand-from via-brand-via to-brand-to px-3.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-white shadow-[0_4px_20px_-4px_var(--accent-violet)]">
+        <div className="relative h-full rounded-xl bg-background-elevated/95 p-6 sm:p-8">
+          <span className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-lg px-3.5 py-1 text-[11px] font-semibold bg-background-card text-foreground shadow-sm ring-1 ring-border-subtle">
             Recommandé
           </span>
-          <h3 className="text-sm font-semibold uppercase tracking-wide text-accent-violet-light">
+          <h3 className="text-sm font-semibold text-accent-violet-light">
             Pro
           </h3>
           <p className="mt-3 text-3xl font-semibold text-foreground">
@@ -66,7 +66,7 @@ export function PricingSection() {
 
           <Link
             href="/signup"
-            className="mt-8 block rounded-full bg-gradient-to-r from-brand-from via-brand-via to-brand-to px-5 py-2.5 text-center text-sm font-semibold text-white shadow-[0_8px_30px_-8px_var(--accent-violet)] transition-all hover:brightness-110"
+            className="mt-8 block rounded-lg px-5 py-2.5 text-center text-sm font-semibold transition-all hover:brightness-110 bg-background-card text-foreground shadow-sm ring-1 ring-border-subtle"
           >
             Commencer avec Pro
           </Link>

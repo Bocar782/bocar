@@ -47,7 +47,7 @@ export function Benefits() {
       {BENEFITS.map((benefit) => (
         <div
           key={benefit.title}
-          className="relative overflow-hidden rounded-2xl border border-border-subtle bg-white/[0.02] p-6"
+          className="relative overflow-hidden rounded-xl border border-border-subtle bg-white/[0.02] p-6"
         >
           <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-accent-violet/12 text-accent-violet-light">
             <benefit.Icon width={22} height={22} />

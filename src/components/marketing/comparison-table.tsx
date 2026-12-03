@@ -38,13 +38,13 @@ export function ComparisonTable() {
           que la carte Pro de la section tarifs (bordure dégradée). */}
       <div
         aria-hidden
-        className="absolute inset-y-0 left-[38.5%] w-[20.5%] rounded-2xl bg-accent-violet/[0.07] max-sm:hidden"
+        className="absolute inset-y-0 left-[38.5%] w-[20.5%] rounded-xl bg-accent-violet/[0.07] max-sm:hidden"
       />
-      <div className="relative overflow-hidden rounded-[28px] border border-border-subtle bg-white/[0.02]">
+      <div className="relative overflow-hidden rounded-xl border border-border-subtle bg-white/[0.02]">
         <div className="grid grid-cols-[1.6fr_1fr_1fr_1fr] items-center gap-2 border-b border-border-subtle bg-white/[0.02] px-4 py-4 sm:px-6">
           <span className="text-xs font-medium text-foreground-muted">&nbsp;</span>
           <span className="flex items-center justify-center gap-1.5 text-center text-sm font-semibold text-foreground">
-            <span className="h-1.5 w-1.5 rounded-full bg-gradient-to-br from-brand-from via-brand-via to-brand-to" />
+            <span className="h-1.5 w-1.5 rounded-full bg-accent-violet" />
             Tavyra
           </span>
           <span className="text-center text-xs text-foreground-muted">Chatbot</span>

@@ -25,7 +25,7 @@ export function AuthShell({
         </Link>
 
         <div
-          className="rise gradient-border w-full max-w-md rounded-[28px] bg-background-elevated/80 p-8 shadow-[0_12px_32px_-18px_var(--glow)] backdrop-blur-xl"
+          className="rise gradient-border w-full max-w-md rounded-xl bg-background-elevated/80 p-8"
           style={{ ["--d" as string]: "80ms" }}
         >
           <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>

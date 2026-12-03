@@ -27,7 +27,7 @@ export default function WhyWeExistPage() {
       <SiteHeader />
 
       <main className="relative z-10 mx-auto flex w-full max-w-3xl flex-1 flex-col px-6 pb-32 pt-12 sm:pt-20">
-        <span className="text-xs font-semibold uppercase tracking-[0.2em] text-accent-violet-light">
+        <span className="text-xs font-semibold text-accent-violet-light">
           Notre mission
         </span>
         <h1 className="mt-3 text-balance text-4xl font-semibold leading-[1.1] tracking-tight sm:text-5xl">
@@ -48,7 +48,7 @@ export default function WhyWeExistPage() {
             {PROBLEMS.map((problem) => (
               <div
                 key={problem.title}
-                className="rounded-2xl border border-border-subtle bg-white/[0.02] p-6"
+                className="rounded-xl border border-border-subtle bg-white/[0.02] p-6"
               >
                 <h3 className="text-base font-semibold text-foreground">{problem.title}</h3>
                 <p className="mt-2 text-sm leading-relaxed text-foreground-muted">
@@ -100,7 +100,7 @@ export default function WhyWeExistPage() {
         <div className="mt-20 flex justify-center">
           <Link
             href="/signup"
-            className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-brand-from via-brand-via to-brand-to px-7 py-3.5 text-sm font-semibold text-white shadow-[0_8px_30px_-8px_var(--accent-violet)] transition-all hover:brightness-110"
+            className="inline-flex items-center gap-2 rounded-lg px-7 py-3.5 text-sm font-semibold transition-all hover:brightness-110 bg-background-card text-foreground shadow-sm ring-1 ring-border-subtle"
           >
             Créer ma première formation →
           </Link>

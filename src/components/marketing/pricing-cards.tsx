@@ -34,7 +34,7 @@ export function PricingCards({
       <PromoBanner />
       <div className="grid w-full gap-6 sm:grid-cols-2 lg:grid-cols-3">
         <Card padding="md" className="h-full">
-          <h3 className="text-sm font-semibold uppercase tracking-wide text-foreground-muted">
+          <h3 className="text-sm font-semibold text-foreground-muted">
             Gratuit
           </h3>
           <p className="mt-3 text-4xl font-semibold tracking-tight text-foreground">
@@ -71,18 +71,18 @@ export function PricingCards({
               Commencer gratuitement
             </Button>
           ) : (
-            <div className="mt-8 rounded-full border border-border-subtle bg-white/[0.03] px-5 py-2.5 text-center text-sm text-foreground-muted">
+            <div className="mt-8 rounded-lg border border-border-subtle bg-white/[0.03] px-5 py-2.5 text-center text-sm text-foreground-muted">
               {onFreePlan ? "Ton plan actuel" : "Plan précédent"}
             </div>
           )}
         </Card>
 
-        <div className="spin-border h-full rounded-2xl">
-          <div className="relative h-full rounded-2xl bg-background-elevated p-6 sm:p-8">
-            <span className="bg-brand absolute -top-3 left-1/2 -translate-x-1/2 rounded-full px-3.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-white shadow-[0_4px_20px_-4px_var(--glow)]">
+        <div className="spin-border h-full rounded-xl">
+          <div className="relative h-full rounded-xl bg-background-elevated p-6 sm:p-8">
+            <span className="bg-brand absolute -top-3 left-1/2 -translate-x-1/2 rounded-lg px-3.5 py-1 text-[11px] font-semibold text-white">
               Recommandé
             </span>
-            <h3 className="text-sm font-semibold uppercase tracking-wide text-accent-violet-light">
+            <h3 className="text-sm font-semibold text-accent-violet-light">
               Pro
             </h3>
             <PromoPrice plan="pro" price={PRO_PLAN_PRICE_EUR} />
@@ -123,7 +123,7 @@ export function PricingCards({
             )}
             {user && plan === "pro" && (
               <div className="mt-8 space-y-2">
-                <div className="rounded-full border border-accent-violet/30 bg-accent-violet/10 px-5 py-2.5 text-center text-sm text-accent-violet-light">
+                <div className="rounded-lg border border-accent-violet/30 bg-accent-violet/10 px-5 py-2.5 text-center text-sm text-accent-violet-light">
                   Ton plan actuel
                 </div>
                 <StripeSubmitForm
@@ -139,7 +139,7 @@ export function PricingCards({
         </div>
 
         <Card className="relative h-full">
-          <h3 className="text-sm font-semibold uppercase tracking-wide text-accent-violet-light">
+          <h3 className="text-sm font-semibold text-accent-violet-light">
             Expert
           </h3>
           <PromoPrice plan="expert" price={EXPERT_PLAN_PRICE_EUR} />
@@ -185,7 +185,7 @@ export function PricingCards({
           )}
           {user && plan === "expert" && (
             <div className="mt-8 space-y-2">
-              <div className="rounded-full border border-accent-violet/30 bg-accent-violet/10 px-5 py-2.5 text-center text-sm text-accent-violet-light">
+              <div className="rounded-lg border border-accent-violet/30 bg-accent-violet/10 px-5 py-2.5 text-center text-sm text-accent-violet-light">
                 Ton plan actuel
               </div>
               <StripeSubmitForm

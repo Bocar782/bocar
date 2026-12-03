@@ -17,13 +17,13 @@ export function HeroShowcase() {
     <div className="relative mx-auto w-full max-w-lg py-6 lg:max-w-none lg:py-10">
 
       <div className="float-y">
-        <div className="glass-solid gradient-border relative overflow-hidden rounded-2xl">
+        <div className="glass-solid gradient-border relative overflow-hidden rounded-xl">
           <div className="flex items-center gap-1.5 border-b border-border-subtle px-4 py-3">
-            <span className="h-2.5 w-2.5 rounded-full bg-[#ff5f57]/80" />
-            <span className="h-2.5 w-2.5 rounded-full bg-[#febc2e]/80" />
-            <span className="h-2.5 w-2.5 rounded-full bg-[#28c840]/80" />
+            <span className="h-2.5 w-2.5 rounded-full bg-overlay/[0.14]" />
+            <span className="h-2.5 w-2.5 rounded-full bg-overlay/[0.14]" />
+            <span className="h-2.5 w-2.5 rounded-full bg-overlay/[0.14]" />
             <span className="ml-3 text-xs text-foreground-muted">Tableau de bord</span>
-            <span className="ml-auto mr-0 rounded-full bg-accent-violet/20 px-2.5 py-0.5 text-[11px] font-semibold text-accent-violet-light">
+            <span className="ml-auto mr-0 rounded-md bg-accent-violet/20 px-2.5 py-0.5 text-[11px] font-semibold text-accent-violet-light">
               Plan Pro
             </span>
           </div>
@@ -38,7 +38,7 @@ export function HeroShowcase() {
                   key={course.title}
                   className="flex items-center gap-3.5 rounded-xl border border-border-subtle bg-white/[0.03] p-3"
                 >
-                  <span className="bg-brand flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-white shadow-[0_6px_18px_-8px_var(--glow)]">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-border-subtle bg-overlay/[0.03] text-foreground-muted">
                     <course.Icon width={18} height={18} />
                   </span>
                   <div className="min-w-0 flex-1">

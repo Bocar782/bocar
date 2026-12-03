@@ -19,9 +19,9 @@ export function MockFrame({
       style={style}
     >
       <div className="flex items-center gap-1.5 border-b border-border-subtle px-4 py-2.5">
-        <span className="h-2 w-2 rounded-full bg-[#ff5f57]/70" />
-        <span className="h-2 w-2 rounded-full bg-[#febc2e]/70" />
-        <span className="h-2 w-2 rounded-full bg-[#28c840]/70" />
+        <span className="h-2 w-2 rounded-full bg-overlay/[0.14]" />
+        <span className="h-2 w-2 rounded-full bg-overlay/[0.14]" />
+        <span className="h-2 w-2 rounded-full bg-overlay/[0.14]" />
         <span className="ml-2 text-[11px] text-foreground-muted">{label}</span>
       </div>
       <div className="p-4 sm:p-5">{children}</div>
@@ -50,7 +50,7 @@ export function InterfaceShowcase() {
               <p className="truncate text-xs font-medium text-foreground">{course.title}</p>
               <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/[0.06]">
                 <div
-                  className="h-full rounded-full bg-gradient-to-r from-brand-from via-brand-via to-brand-to"
+                  className="h-full rounded-full bg-accent-violet"
                   style={{ width: `${course.pct}%` }}
                 />
               </div>
@@ -65,7 +65,7 @@ export function InterfaceShowcase() {
           Les bases de l&apos;investissement
         </p>
         <div className="mt-4 flex justify-end">
-          <span className="rounded-full bg-gradient-to-r from-brand-from via-brand-via to-brand-to px-4 py-2 text-xs font-semibold text-white">
+          <span className="rounded-lg px-4 py-2 text-xs font-semibold bg-background-card text-foreground shadow-sm ring-1 ring-border-subtle">
             Générer ma formation
           </span>
         </div>
@@ -75,7 +75,7 @@ export function InterfaceShowcase() {
         <span className="text-[11px] font-mono text-accent-violet-light">Chapitre 2</span>
         <p className="mt-1 text-sm font-semibold text-foreground">La diversification du portefeuille</p>
         <div className="mt-2 rounded-lg border border-accent-violet/25 bg-accent-violet/[0.08] p-2.5">
-          <span className="text-[10px] font-semibold uppercase tracking-wide text-accent-violet-light">
+          <span className="text-[10px] font-semibold text-accent-violet-light">
             À retenir
           </span>
           <p className="mt-1 text-xs text-foreground-muted">
@@ -97,7 +97,7 @@ export function InterfaceShowcase() {
       </MockFrame>
 
       <MockFrame label="Quiz">
-        <p className="text-xs font-semibold uppercase tracking-wide text-accent-violet-light">
+        <p className="text-xs font-semibold text-accent-violet-light">
           Question 4/10
         </p>
         <p className="mt-1.5 text-sm text-foreground">

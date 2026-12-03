@@ -31,9 +31,9 @@ export function FeatureBand() {
       {FEATURES.map((feature) => (
         <div
           key={feature.title}
-          className="glass-card lift group relative overflow-hidden rounded-2xl p-6"
+          className="glass-card lift group relative overflow-hidden rounded-xl p-6"
         >
-          <span className="bg-brand relative flex h-11 w-11 items-center justify-center rounded-xl text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_8px_20px_-8px_var(--glow)]">
+          <span className="relative flex h-11 w-11 items-center justify-center rounded-xl border border-border-subtle bg-overlay/[0.03] text-foreground-muted">
             <feature.Icon width={20} height={20} />
           </span>
           <h3 className="relative mt-5 text-base font-semibold text-foreground">{feature.title}</h3>

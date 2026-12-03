@@ -25,9 +25,8 @@ export function TopicMarquee() {
           <li
             key={`${topic}-${i}`}
             aria-hidden={i >= TOPICS.length}
-            className="glass-card flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-4 py-2 text-sm text-foreground-muted"
+            className="glass-card flex shrink-0 items-center gap-2 whitespace-nowrap rounded-lg px-4 py-2 text-sm text-foreground-muted"
           >
-            <span className="bg-brand h-1.5 w-1.5 rounded-full" />
             {topic}
           </li>
         ))}

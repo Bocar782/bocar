@@ -81,15 +81,15 @@ body {
 /* Thème de la landing : violet profond mais lumineux (halos animés par
    dessus, voir .landing-aurora), cartes en verre teinté. */
 .theme-landing-light {
-  --background: #0f0c1c;
-  --background-elevated: #151226;
-  --background-card: #1a1630;
-  --foreground: #f7f3ff;
-  --foreground-muted: #bcaedb;
-  --border-subtle: rgba(205, 186, 255, 0.14);
-  --accent-violet: #9d6bff;
-  --accent-violet-light: #cdb6ff;
-  --accent-violet-tint: rgba(157, 107, 255, 0.2);
+  --background: #0e0d14;
+  --background-elevated: #13121a;
+  --background-card: #18171f;
+  --foreground: #f1f0f5;
+  --foreground-muted: #9b97aa;
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --accent-violet: #8b5cf6;
+  --accent-violet-light: #b9a9fb;
+  --accent-violet-tint: rgba(139, 92, 246, 0.14);
 }
 
 .theme-dark-accent {
@@ -689,4 +689,10 @@ button,
   .app-ui .page-enter {
     animation: none;
   }
+}
+
+/* Titre du hero : épais mais sans l'effet « affiche » trop serré. */
+.hero-title {
+  font-weight: 700;
+  letter-spacing: -0.028em;
 }

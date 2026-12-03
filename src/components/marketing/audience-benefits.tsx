@@ -26,8 +26,8 @@ export function AudienceBenefits() {
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
       {/* Étudiants : carte, texte en haut, aperçu en bas. Prompt 05.30 :
           petit filet dégradé brillant en haut de carte. */}
-      <div className="glass-card gradient-border lift relative overflow-hidden rounded-2xl p-7 sm:p-8">
-        <span className="bg-brand relative flex h-11 w-11 items-center justify-center rounded-xl text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_8px_20px_-8px_var(--glow)]">
+      <div className="glass-card gradient-border lift relative overflow-hidden rounded-xl p-7 sm:p-8">
+        <span className="relative flex h-11 w-11 items-center justify-center rounded-xl border border-border-subtle bg-overlay/[0.03] text-foreground-muted">
           <IconGraduationCap width={20} height={20} />
         </span>
         <h3 className="relative mt-5 text-lg font-semibold text-foreground">Pour les élèves et étudiants</h3>
@@ -54,8 +54,8 @@ export function AudienceBenefits() {
 
       {/* Entrepreneurs : même carte que les étudiants (Prompt 05.34) —
           texte en haut, aperçu en bas, même filet dégradé. */}
-      <div className="glass-card gradient-border lift relative overflow-hidden rounded-2xl p-7 sm:p-8">
-        <span className="bg-brand relative flex h-11 w-11 items-center justify-center rounded-xl text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_8px_20px_-8px_var(--glow)]">
+      <div className="glass-card gradient-border lift relative overflow-hidden rounded-xl p-7 sm:p-8">
+        <span className="relative flex h-11 w-11 items-center justify-center rounded-xl border border-border-subtle bg-overlay/[0.03] text-foreground-muted">
           <IconRocket width={20} height={20} />
         </span>
         <h3 className="relative mt-5 text-lg font-semibold text-foreground">Pour les entrepreneurs</h3>

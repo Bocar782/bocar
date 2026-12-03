@@ -19,7 +19,7 @@ export default function PrivacyPage() {
       <SiteHeader />
 
       <main className="relative z-10 mx-auto flex w-full max-w-3xl flex-1 flex-col px-6 pb-32 pt-12 sm:pt-20">
-        <span className="text-xs font-semibold uppercase tracking-[0.2em] text-accent-violet-light">
+        <span className="text-xs font-semibold text-accent-violet-light">
           Transparence
         </span>
         <h1 className="mt-3 text-balance text-4xl font-semibold leading-[1.1] tracking-tight sm:text-5xl">
@@ -100,7 +100,7 @@ export default function PrivacyPage() {
             </ul>
           </section>
 
-          <section className="rounded-2xl border border-border-subtle bg-white/[0.02] p-6">
+          <section className="rounded-xl border border-border-subtle bg-white/[0.02] p-6">
             <h2 className="text-base font-semibold text-foreground">
               Ce qu&apos;il reste à préciser
             </h2>

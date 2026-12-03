@@ -102,8 +102,8 @@ export default async function CheckoutPage(props: PageProps<"/checkout">) {
             mobile/tablette (`hidden lg:block`) : conforme à la consigne de
             ne rien changer sous ce seuil. */}
         <aside className="hidden w-full shrink-0 lg:block lg:w-[320px]">
-          <div className="rounded-2xl border border-border-subtle bg-background-elevated/60 p-6">
-            <p className="text-xs font-semibold uppercase tracking-wide text-foreground-muted">
+          <div className="rounded-xl border border-border-subtle bg-background-elevated/60 p-6">
+            <p className="text-xs font-semibold text-foreground-muted">
               Plan {planName}
             </p>
             <p className="mt-2 text-3xl font-semibold text-foreground">

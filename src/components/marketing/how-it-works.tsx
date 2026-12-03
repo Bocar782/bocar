@@ -23,31 +23,18 @@ const STEPS = [
 
 export function HowItWorks() {
   return (
-    <ol className="relative grid grid-cols-1 gap-5 sm:grid-cols-3">
-      <div
-        aria-hidden
-        className="absolute left-[16%] right-[16%] top-[3.25rem] hidden h-px bg-border-subtle sm:block"
-      />
+    <ol className="grid grid-cols-1 gap-px overflow-hidden rounded-xl border border-border-subtle bg-border-subtle sm:grid-cols-3">
       {STEPS.map((step, i) => {
         const Icon = step.icon;
         return (
-          <li
-            key={step.title}
-            className="glass-card lift relative rounded-2xl p-6 text-center sm:p-7"
-          >
-            <div className="relative mx-auto flex h-14 w-14 items-center justify-center">
-              <span
-                aria-hidden
-                className="absolute inset-0 rounded-2xl bg-accent-violet/30 blur-xl"
-              />
-              <span className="bg-brand relative flex h-14 w-14 items-center justify-center rounded-2xl text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.3)]">
-                <Icon width={24} height={24} />
+          <li key={step.title} className="relative bg-background-card p-6 sm:p-7">
+            <div className="flex items-center justify-between">
+              <span className="flex h-10 w-10 items-center justify-center rounded-lg border border-border-subtle text-foreground-muted">
+                <Icon width={19} height={19} />
               </span>
-              <span className="absolute -right-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full border border-border-subtle bg-background-card text-[11px] font-bold text-accent-violet-light">
-                {i + 1}
-              </span>
+              <span className="text-sm font-medium tabular-nums text-foreground-muted/70">0{i + 1}</span>
             </div>
-            <p className="mt-5 text-base font-semibold text-foreground">{step.title}</p>
+            <p className="mt-6 text-base font-semibold text-foreground">{step.title}</p>
             <p className="mt-2 text-sm leading-relaxed text-foreground-muted">{step.description}</p>
           </li>
         );

@@ -107,7 +107,7 @@ export function Testimonials() {
       {TESTIMONIALS.map((t) => (
         <figure
           key={t.name}
-          className="glass-card lift relative flex flex-col overflow-hidden rounded-2xl p-6"
+          className="glass-card lift relative flex flex-col overflow-hidden rounded-xl p-6"
         >
           <span
             aria-hidden

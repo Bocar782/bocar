@@ -27,7 +27,7 @@ export function StickyMobileCta() {
   return (
     <div
       aria-hidden={!visible}
-      className={`fixed inset-x-0 bottom-0 z-30 border-t border-border-subtle bg-background-card/95 px-4 py-3 shadow-[0_-8px_24px_-12px_rgba(0,0,0,0.25)] backdrop-blur-sm transition-transform duration-300 sm:hidden ${
+      className={`fixed inset-x-0 bottom-0 z-30 border-t border-border-subtle bg-background-card/95 px-4 py-3 transition-transform duration-300 sm:hidden ${
         visible ? "translate-y-0" : "translate-y-full"
       }`}
     >

@@ -44,19 +44,19 @@ export function WowDemo() {
 
   return (
     <div className="relative mx-auto w-full max-w-4xl">
-      <div className="glass-solid gradient-border overflow-hidden rounded-[28px]">
+      <div className="glass-solid gradient-border overflow-hidden rounded-xl">
         {/* Barre de fenêtre, pour ancrer visuellement "produit réel" */}
         <div className="flex items-center gap-1.5 border-b border-border-subtle px-5 py-3">
-          <span className="h-2.5 w-2.5 rounded-full bg-[#ff5f57]/70" />
-          <span className="h-2.5 w-2.5 rounded-full bg-[#febc2e]/70" />
-          <span className="h-2.5 w-2.5 rounded-full bg-[#28c840]/70" />
+          <span className="h-2.5 w-2.5 rounded-full bg-overlay/[0.14]" />
+          <span className="h-2.5 w-2.5 rounded-full bg-overlay/[0.14]" />
+          <span className="h-2.5 w-2.5 rounded-full bg-overlay/[0.14]" />
           <span className="ml-3 text-xs text-foreground-muted">dashboard.tavyra.app</span>
         </div>
 
         <div className="grid gap-0 p-5 sm:p-8 md:grid-cols-2 md:gap-8">
           {/* Côté gauche : essaie avec ton propre sujet */}
           <div className="flex flex-col justify-center">
-            <span className="text-xs font-medium uppercase tracking-wide text-foreground-muted">
+            <span className="text-xs font-medium text-foreground-muted">
               Toi
             </span>
             <p className="typing-caret mt-3 text-xl font-medium leading-snug text-foreground sm:text-2xl">
@@ -77,7 +77,7 @@ export function WowDemo() {
                   key={suggestion}
                   type="button"
                   onClick={() => setTopic(suggestion)}
-                  className="rounded-full border border-border-subtle bg-white/[0.02] px-3 py-1 text-xs text-foreground-muted transition-colors hover:border-white/20 hover:text-foreground"
+                  className="rounded-lg border border-border-subtle bg-white/[0.02] px-3 py-1 text-xs text-foreground-muted transition-colors hover:border-white/20 hover:text-foreground"
                 >
                   {suggestion}
                 </button>
