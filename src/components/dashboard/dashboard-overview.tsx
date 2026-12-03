@@ -1,18 +1,25 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { ActivityFeed } from "@/components/dashboard/activity-feed";
-import { ActivityBarChart, ProgressRing } from "@/components/dashboard/charts";
-import { IconFlame, IconLibrary } from "@/components/dashboard/icons";
-import { StatCard } from "@/components/dashboard/stat-card";
-import { CourseListItem } from "@/components/course-list-item";
-import { IconChartLine, IconGraduationCap, IconTarget } from "@/components/marketing/icons";
-import { BrandMark } from "@/components/brand-mark";
+import {
+  ActivityBarChart,
+  ProgressBar,
+  Sparkline,
+} from "@/components/dashboard/charts";
+import { CourseCover } from "@/components/dashboard/course-cover";
+import { IconLibrary } from "@/components/dashboard/icons";
+import { TopicSuggestions } from "@/components/dashboard/topic-suggestions";
+import { IconGraduationCap } from "@/components/marketing/icons";
+import { Badge, type BadgeTone } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { computeCourseProgress } from "@/lib/courses/progress";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PRO_PLAN_FEATURES, PRO_PLAN_PRICE_EUR } from "@/lib/courses/plan";
-import { TopicSuggestions } from "@/components/dashboard/topic-suggestions";
-import { QuickActions } from "@/components/dashboard/quick-actions";
+import {
+  computeCourseProgress,
+  STATUS_LABELS,
+  type CourseStatus,
+} from "@/lib/courses/progress";
 import type { DashboardStats } from "@/lib/dashboard/stats";
 
 type RecentCourse = {
@@ -26,11 +33,89 @@ type RecentCourse = {
   quizTotal: number | null;
 };
 
+const STATUS_TONE: Record<CourseStatus, BadgeTone> = {
+  not_started: "neutral",
+  in_progress: "accent",
+  completed: "success",
+};
+
 function formatReadingTime(minutes: number): string {
   if (minutes < 60) return `${minutes} min`;
   const hours = Math.floor(minutes / 60);
   const rest = minutes % 60;
-  return rest === 0 ? `${hours} h` : `${hours} h ${rest}`;
+  return rest === 0
+    ? `${hours} h`
+    : `${hours} h ${String(rest).padStart(2, "0")}`;
+}
+
+function plural(n: number, word: string) {
+  return `${n} ${word}${n > 1 ? "s" : ""}`;
+}
+
+function chapterLabel(course: RecentCourse) {
+  const index = Math.min(
+    course.currentChapterIndex ?? 0,
+    Math.max(course.chapterCount - 1, 0),
+  );
+  return `Chapitre ${index + 1} sur ${course.chapterCount}`;
+}
+
+function SectionHeader({
+  title,
+  meta,
+  action,
+}: {
+  title: string;
+  meta?: string;
+  action?: ReactNode;
+}) {
+  return (
+    <div className="flex items-baseline justify-between gap-3">
+      <div className="flex items-baseline gap-2">
+        <h2 className="text-[15px] font-semibold text-foreground">{title}</h2>
+        {meta && <span className="text-xs text-foreground-muted">{meta}</span>}
+      </div>
+      {action}
+    </div>
+  );
+}
+
+function Kpi({
+  label,
+  value,
+  detail,
+  trend,
+  spark,
+}: {
+  label: string;
+  value: string;
+  detail: string;
+  trend?: { up: boolean; text: string } | null;
+  spark?: number[];
+}) {
+  return (
+    <div className="flex flex-col justify-between gap-3 p-4 sm:p-5">
+      <p className="text-xs text-foreground-muted">{label}</p>
+      <div className="flex items-end justify-between gap-2">
+        <p className="text-2xl font-semibold tabular-nums tracking-tight text-foreground">
+          {value}
+        </p>
+        {spark && spark.length >= 2 && (
+          <Sparkline data={spark} className="mb-1 hidden shrink-0 sm:block" />
+        )}
+      </div>
+      <p className="truncate text-xs text-foreground-muted">
+        {trend && (
+          <span
+            className={`mr-1.5 font-medium ${trend.up ? "text-success-light" : "text-danger-light"}`}
+          >
+            {trend.up ? "↑" : "↓"} {trend.text}
+          </span>
+        )}
+        {detail}
+      </p>
+    </div>
+  );
 }
 
 export function DashboardOverview({
@@ -49,237 +134,338 @@ export function DashboardOverview({
     (course) => computeCourseProgress(course).status === "in_progress",
   );
   const resumeChapter = resumeCourse?.currentChapterIndex ?? 0;
+  const activityTotal = stats.activityByDay.reduce(
+    (sum, d) => sum + d.count,
+    0,
+  );
+  const activeDays = stats.activityByDay.filter((d) => d.count > 0).length;
+  const todayRaw = new Date().toLocaleDateString("fr-FR", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  });
+  const today = todayRaw.charAt(0).toUpperCase() + todayRaw.slice(1);
+
+  const summaryParts = [
+    stats.inProgressCourses > 0
+      ? plural(stats.inProgressCourses, "formation") + " en cours"
+      : null,
+    stats.activeDayStreak > 0
+      ? `série de ${plural(stats.activeDayStreak, "jour")}`
+      : null,
+  ].filter(Boolean);
 
   return (
-    <div className="mx-auto w-full max-w-5xl">
-      <section className="rise relative overflow-hidden rounded-3xl border border-border-subtle bg-background-card px-6 py-7 sm:px-8 sm:py-8">
-        <div aria-hidden className="absolute right-8 top-1/2 hidden -translate-y-1/2 lg:block">
-          <div className="float-y flex h-28 w-28 rotate-6 items-center justify-center rounded-[28px] border border-border-subtle bg-overlay/[0.04]">
-            <BrandMark size={76} />
-          </div>
-        </div>
-
-        <div className="relative max-w-2xl lg:pr-36">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-foreground-muted">
-            Ton espace d&apos;apprentissage
-          </p>
-          <h1 className="mt-2 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-            Bonjour{firstName ? `, ${firstName}` : ""} 👋
+    <div className="mx-auto w-full max-w-6xl">
+      {/* En-tête */}
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p className="text-[13px] text-foreground-muted">{today}</p>
+          <h1 className="mt-1 text-2xl text-foreground sm:text-[28px]">
+            Bonjour{firstName ? `, ${firstName}` : ""}
           </h1>
-          <p className="mt-2 text-sm text-foreground-muted">
-            {resumeCourse
-              ? `Reprends « ${resumeCourse.title} » là où tu t'es arrêté.`
-              : "Décris un sujet, Tavyra en fait une vraie formation structurée."}
+          <p className="mt-1 text-sm text-foreground-muted">
+            {summaryParts.length > 0
+              ? summaryParts.join(" · ")
+              : "Décris un sujet : Tavyra en fait une vraie formation structurée."}
           </p>
-          <div className="mt-6 flex flex-wrap gap-3">
-            {resumeCourse ? (
-              <Link
-                href={`/dashboard/formations/${resumeCourse.id}#chapitre-${resumeChapter}`}
-                className="btn-brand inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold text-white"
-              >
-                Continuer · chapitre {Math.min(resumeChapter, Math.max(resumeCourse.chapterCount - 1, 0)) + 1}/
-                {resumeCourse.chapterCount}
-              </Link>
-            ) : null}
-            <Link
-              href="/dashboard/creer"
-              className={
-                resumeCourse
-                  ? "inline-flex items-center gap-2 rounded-full border border-border-subtle bg-overlay/[0.04] px-5 py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-overlay/[0.08]"
-                  : "btn-brand inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold text-white"
-              }
-            >
-              + Nouvelle formation
-            </Link>
-            <Link
-              href="/dashboard/formations"
-              className="hidden items-center gap-2 rounded-full border border-border-subtle bg-overlay/[0.04] px-5 py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-overlay/[0.08] sm:inline-flex"
-            >
-              <IconLibrary width={15} height={15} />
-              Bibliothèque
-            </Link>
-          </div>
         </div>
-      </section>
+        <div className="flex gap-2">
+          <Button href="/dashboard/formations" variant="secondary" size="sm">
+            <IconLibrary width={14} height={14} />
+            Bibliothèque
+          </Button>
+        </div>
+      </header>
 
-      {recentCourses.length === 0 && (
-        <TopicSuggestions className="rise mt-5" />
-      )}
+      {/* Reprendre */}
+      {resumeCourse ? (
+        <Card padding="sm" className="mt-6">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+            <div className="flex min-w-0 flex-1 items-center gap-4">
+              <CourseCover
+                seed={resumeCourse.id}
+                icon={<IconGraduationCap width={18} height={18} />}
+                className="h-12 w-12 shrink-0"
+              />
+              <div className="min-w-0 flex-1">
+                <p className="text-xs text-foreground-muted">
+                  Reprendre là où tu t&apos;es arrêté
+                </p>
+                <p className="mt-0.5 truncate text-[15px] font-medium text-foreground">
+                  {resumeCourse.title}
+                </p>
+                <div className="mt-2 flex items-center gap-3">
+                  <ProgressBar
+                    percent={computeCourseProgress(resumeCourse).percent}
+                    className="max-w-xs flex-1"
+                  />
+                  <span className="shrink-0 text-xs tabular-nums text-foreground-muted">
+                    <span className="hidden sm:inline">
+                      {chapterLabel(resumeCourse)} ·{" "}
+                    </span>
+                    {computeCourseProgress(resumeCourse).percent} %
+                  </span>
+                </div>
+              </div>
+            </div>
+            <Button
+              href={`/dashboard/formations/${resumeCourse.id}#chapitre-${resumeChapter}`}
+              size="sm"
+              className="shrink-0"
+            >
+              Reprendre
+            </Button>
+          </div>
+        </Card>
+      ) : recentCourses.length === 0 ? (
+        <Card padding="sm" className="mt-6">
+          <p className="text-[15px] font-medium text-foreground">
+            Crée ta première formation
+          </p>
+          <p className="mt-1 text-sm text-foreground-muted">
+            Choisis un sujet, réponds au diagnostic, valide le programme : ta
+            formation est prête en quelques minutes.
+          </p>
+          <TopicSuggestions className="mt-4" />
+        </Card>
+      ) : null}
 
-      <div className="mt-6">
-        <QuickActions locked={locked} />
-      </div>
-
-      <h2 className="mt-10 text-base font-semibold tracking-tight text-foreground">
-        Ta progression
-      </h2>
-      <section className="mt-4 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-        <div className="rise" style={{ ["--d" as string]: "80ms" }}>
-          <StatCard
-            icon={<IconGraduationCap width={20} height={20} />}
-            gradient="from-brand-via to-brand-via"
+      {/* Indicateurs */}
+      <div className="surface-card mt-4 overflow-hidden rounded-xl border border-border-subtle">
+        <div className="grid grid-cols-2 gap-px bg-border-subtle lg:grid-cols-4 [&>*]:bg-background-card">
+          <Kpi
             label="Formations"
             value={String(stats.totalCourses)}
-            sublabel={`${stats.completedCourses} terminée${stats.completedCourses > 1 ? "s" : ""}`}
+            detail={`${stats.completedCourses} terminée${stats.completedCourses > 1 ? "s" : ""}`}
             trend={
               stats.coursesCreatedThisWeek > 0
-                ? { direction: "up", text: `+${stats.coursesCreatedThisWeek} cette sem.` }
+                ? {
+                    up: true,
+                    text: `${stats.coursesCreatedThisWeek} cette sem.`,
+                  }
                 : null
             }
-            sparklineData={stats.courseCountSeries}
-            sparklineColor="var(--accent-blue-light)"
+            spark={stats.courseCountSeries}
           />
-        </div>
-        <div className="rise" style={{ ["--d" as string]: "150ms" }}>
-          <StatCard
-            icon={<IconTarget width={20} height={20} />}
-            gradient="from-success to-success"
-            label="Taux de réussite quiz"
-            value={stats.avgQuizScorePercent !== null ? `${stats.avgQuizScorePercent}%` : "—"}
-            sublabel={
+          <Kpi
+            label="Réussite aux quiz"
+            value={
+              stats.avgQuizScorePercent !== null
+                ? `${stats.avgQuizScorePercent} %`
+                : "—"
+            }
+            detail={
               stats.quizzesCompleted > 0
-                ? `${stats.quizzesCompleted} quiz complété${stats.quizzesCompleted > 1 ? "s" : ""}`
+                ? plural(stats.quizzesCompleted, "quiz") +
+                  " complété" +
+                  (stats.quizzesCompleted > 1 ? "s" : "")
                 : "Aucun quiz pour l'instant"
             }
             trend={
               stats.quizScoreTrend
                 ? {
-                    direction: stats.quizScoreTrend.deltaPoints >= 0 ? "up" : "down",
+                    up: stats.quizScoreTrend.deltaPoints >= 0,
                     text: `${Math.abs(stats.quizScoreTrend.deltaPoints)} pts`,
                   }
                 : null
             }
-            sparklineData={stats.quizScoreSeries}
-            sparklineColor="var(--success-light)"
+            spark={stats.quizScoreSeries}
           />
-        </div>
-        <div className="rise" style={{ ["--d" as string]: "220ms" }}>
-          <StatCard
-            icon={<IconChartLine width={20} height={20} />}
-            gradient="from-accent-violet to-accent-violet"
+          <Kpi
             label="Contenu disponible"
             value={formatReadingTime(stats.estimatedReadingMinutesTotal)}
-            sublabel="temps de lecture estimé"
+            detail="de lecture estimée"
           />
-        </div>
-        <div className="rise" style={{ ["--d" as string]: "290ms" }}>
-          <StatCard
-            icon={<IconFlame width={20} height={20} />}
-            gradient="from-warning to-warning"
+          <Kpi
             label="Série active"
-            value={`${stats.activeDayStreak} j`}
-            sublabel="jours consécutifs"
-            sparklineData={stats.activityByDay.slice(-7).map((d) => d.count)}
-            sparklineColor="var(--warning-light)"
+            value={plural(stats.activeDayStreak, "jour")}
+            detail="d'apprentissage d'affilée"
+            spark={stats.activityByDay.slice(-7).map((d) => d.count)}
           />
         </div>
-      </section>
+      </div>
 
-      <section className="rise mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2" style={{ ["--d" as string]: "380ms" }}>
-        <Card>
-          <h2 className="text-sm font-semibold text-foreground">Progression globale</h2>
-          <div className="mt-5">
-            <ProgressRing
-              percent={stats.avgProgressPercent}
-              label="Avancement moyen"
-              sublabel={
-                stats.totalCourses > 0
-                  ? `sur ${stats.totalCourses} formation${stats.totalCourses > 1 ? "s" : ""}`
-                  : "Aucune formation pour l'instant"
-              }
-            />
-          </div>
-        </Card>
-        <Card>
-          <h2 className="text-sm font-semibold text-foreground">
-            Activité des 14 derniers jours
-          </h2>
+      {/* Activité + progression */}
+      <section className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        <Card padding="sm">
+          <SectionHeader title="Activité" meta="14 derniers jours" />
           <div className="mt-5">
             <ActivityBarChart data={stats.activityByDay} />
           </div>
+          <p className="mt-4 border-t border-border-subtle pt-3 text-xs text-foreground-muted">
+            {activityTotal > 0
+              ? `${plural(activityTotal, "action")} sur ${plural(activeDays, "jour")} actif${activeDays > 1 ? "s" : ""} (chapitres, quiz, créations)`
+              : "Aucune activité sur cette période"}
+          </p>
+        </Card>
+
+        <Card padding="sm">
+          <SectionHeader
+            title="Progression"
+            meta={
+              stats.totalCourses > 0
+                ? `moyenne ${stats.avgProgressPercent} %`
+                : undefined
+            }
+          />
+          {recentCourses.length > 0 ? (
+            <ul className="mt-4 space-y-3.5">
+              {recentCourses.slice(0, 5).map((course) => {
+                const { percent } = computeCourseProgress(course);
+                return (
+                  <li key={course.id}>
+                    <Link
+                      href={`/dashboard/formations/${course.id}`}
+                      className="group block"
+                    >
+                      <div className="flex items-baseline justify-between gap-3">
+                        <span className="truncate text-[13px] text-foreground group-hover:underline group-hover:underline-offset-2">
+                          {course.title}
+                        </span>
+                        <span className="shrink-0 text-xs tabular-nums text-foreground-muted">
+                          {percent} %
+                        </span>
+                      </div>
+                      <ProgressBar percent={percent} className="mt-1.5" />
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <p className="mt-4 text-[13px] text-foreground-muted">
+              Ta progression s&apos;affichera ici.
+            </p>
+          )}
         </Card>
       </section>
 
-      <section
-        className="rise mt-10 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]"
-        style={{ ["--d" as string]: "460ms" }}
-      >
-        {/* min-w-0 : un long titre dans l'activité ne doit jamais élargir sa
-            colonne au point d'écraser les cartes de formation. */}
+      {/* Formations + activité récente */}
+      <section className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <div className="min-w-0">
-          <div className="flex items-baseline justify-between gap-3">
-            <h2 className="text-base font-semibold tracking-tight text-foreground">
-              Formations récentes
-            </h2>
-            <Link
-              href="/dashboard/formations"
-              className="text-xs font-medium text-accent-violet-light hover:text-accent-violet"
-            >
-              Voir tout →
-            </Link>
-          </div>
+          <SectionHeader
+            title="Formations récentes"
+            meta={
+              stats.totalCourses > 0
+                ? `${stats.totalCourses} au total`
+                : undefined
+            }
+            action={
+              <Link
+                href="/dashboard/formations"
+                className="text-xs font-medium text-foreground-muted hover:text-foreground"
+              >
+                Tout voir →
+              </Link>
+            }
+          />
           {recentCourses.length > 0 ? (
-            <ul className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
-              {recentCourses.map((course) => (
-                <CourseListItem key={course.id} course={course} />
-              ))}
-            </ul>
+            <Card padding="sm" className="mt-3 !p-0">
+              <ul className="divide-y divide-border-subtle">
+                {recentCourses.map((course) => {
+                  const { status, percent } = computeCourseProgress(course);
+                  return (
+                    <li key={course.id}>
+                      <Link
+                        href={`/dashboard/formations/${course.id}#chapitre-${course.currentChapterIndex ?? 0}`}
+                        className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-overlay/[0.03]"
+                      >
+                        <CourseCover
+                          seed={course.id}
+                          icon={<IconGraduationCap width={14} height={14} />}
+                          className="h-9 w-9 shrink-0 rounded-lg"
+                        />
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-[13px] font-medium text-foreground">
+                            {course.title}
+                          </p>
+                          <p className="truncate text-xs text-foreground-muted">
+                            {chapterLabel(course)}
+                            {course.quizScore !== null &&
+                            course.quizTotal !== null
+                              ? ` · quiz ${course.quizScore}/${course.quizTotal}`
+                              : ""}
+                          </p>
+                        </div>
+                        <div className="hidden w-28 shrink-0 items-center gap-2 sm:flex">
+                          <ProgressBar percent={percent} className="flex-1" />
+                          <span className="w-10 whitespace-nowrap text-right text-xs tabular-nums text-foreground-muted">
+                            {percent} %
+                          </span>
+                        </div>
+                        <Badge
+                          tone={STATUS_TONE[status]}
+                          className="hidden md:inline-flex"
+                        >
+                          {STATUS_LABELS[status]}
+                        </Badge>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </Card>
           ) : (
             <EmptyState
-              className="mt-4"
-              icon={<IconGraduationCap width={20} height={20} />}
-              title="0 formation générée pour l'instant"
-              description="Lance ta première génération — elle apparaîtra ici, prête à reprendre où tu veux."
-              action={<Button href="/dashboard/creer">Créer ma première formation</Button>}
+              className="mt-3"
+              icon={<IconGraduationCap width={18} height={18} />}
+              title="Aucune formation pour l'instant"
+              description="Ta première formation apparaîtra ici, prête à être reprise où tu veux."
+              action={
+                <Button href="/dashboard/creer" size="sm">
+                  Créer une formation
+                </Button>
+              }
             />
           )}
         </div>
 
         <div className="min-w-0">
-          <h2 className="text-base font-semibold tracking-tight text-foreground">
-            Activité récente
-          </h2>
-          <Card className="mt-4" padding="sm">
+          <SectionHeader title="Activité récente" />
+          <Card padding="sm" className="mt-3 !py-2">
             <ActivityFeed events={stats.recentActivity} />
           </Card>
         </div>
       </section>
 
       {locked && (
-        <section className="rise relative mt-10 overflow-hidden rounded-3xl border border-accent-violet/30 bg-background-card/80 p-6 sm:p-8">
-          <div className="relative grid gap-6 md:grid-cols-[1fr_auto] md:items-center">
+        <Card padding="md" className="mt-8">
+          <div className="grid gap-6 md:grid-cols-[1fr_auto] md:items-center">
             <div>
-              <span className="bg-brand inline-flex rounded-full px-3 py-1 text-[11px] font-semibold uppercase tracking-wide text-white">
-                Plan Pro
-              </span>
-              <h2 className="mt-3 text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
+              <p className="text-xs text-foreground-muted">Plan Pro</p>
+              <h2 className="mt-1 text-lg text-foreground">
                 Débloque tes formations complètes
               </h2>
-              <ul className="mt-4 grid gap-2.5 text-sm text-foreground sm:grid-cols-2">
+              <ul className="mt-4 grid gap-2 text-sm sm:grid-cols-2">
                 {PRO_PLAN_FEATURES.map((feature) => (
-                  <li key={feature} className="flex gap-2.5">
-                    <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-accent-violet/20 text-[11px] text-accent-violet-light">
-                      ✓
-                    </span>
-                    <span className="text-foreground-muted">{feature}</span>
+                  <li
+                    key={feature}
+                    className="flex gap-2 text-foreground-muted"
+                  >
+                    <span className="text-success-light">✓</span>
+                    <span>{feature}</span>
                   </li>
                 ))}
               </ul>
             </div>
-            <div className="flex flex-col items-start gap-2 md:items-center">
-              <p className="text-3xl font-semibold tracking-tight text-foreground">
+            <div className="flex flex-col items-start gap-2 md:items-end">
+              <p className="text-2xl font-semibold tabular-nums text-foreground">
                 {PRO_PLAN_PRICE_EUR.toFixed(2).replace(".", ",")} €
-                <span className="text-sm font-normal text-foreground-muted"> / mois</span>
+                <span className="text-sm font-normal text-foreground-muted">
+                  {" "}
+                  / mois
+                </span>
               </p>
-              <Button href="/checkout" className="w-full md:w-auto">
-                Passer au Pro →
+              <Button href="/checkout" size="sm">
+                Passer au Pro
               </Button>
               <p className="text-[11px] text-foreground-muted">
-                Paiement sécurisé via Stripe · Résiliation en un clic
+                Paiement Stripe · résiliable à tout moment
               </p>
             </div>
           </div>
-        </section>
+        </Card>
       )}
     </div>
   );

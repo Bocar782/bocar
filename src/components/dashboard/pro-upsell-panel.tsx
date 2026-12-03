@@ -23,9 +23,9 @@ function Check() {
 export function ProUpsellPanel() {
   const price = PRO_PLAN_PRICE_EUR.toFixed(2).replace(".", ",");
   return (
-    <section className="rise relative w-full overflow-hidden rounded-[28px] border border-accent-violet/25 bg-background-card/80 p-6 sm:p-8">
+    <section className="rise relative w-full overflow-hidden rounded-xl border border-accent-violet/25 bg-background-card/80 p-6 sm:p-8">
       <div className="relative text-center">
-        <span className="bg-brand inline-flex rounded-full px-3 py-1 text-[11px] font-semibold uppercase tracking-wide text-white">
+        <span className="bg-brand inline-flex rounded-lg px-3 py-1 text-[11px] font-semibold text-white">
           Plan Pro
         </span>
         <h2 className="mt-3 text-balance text-2xl font-semibold tracking-tight text-foreground">
@@ -38,8 +38,8 @@ export function ProUpsellPanel() {
       </div>
 
       <div className="relative mt-7 grid gap-4 md:grid-cols-2">
-        <div className="rounded-2xl border border-border-subtle bg-overlay/[0.02] p-5">
-          <p className="text-sm font-semibold uppercase tracking-wide text-foreground-muted">
+        <div className="rounded-xl border border-border-subtle bg-overlay/[0.02] p-5">
+          <p className="text-sm font-semibold text-foreground-muted">
             Gratuit
           </p>
           <ul className="mt-4 space-y-2.5 text-sm">
@@ -56,10 +56,10 @@ export function ProUpsellPanel() {
           </ul>
         </div>
 
-        <div className="spin-border rounded-2xl">
-          <div className="h-full rounded-2xl bg-background-elevated p-5">
+        <div className="spin-border rounded-xl">
+          <div className="h-full rounded-xl bg-background-elevated p-5">
             <div className="flex items-baseline justify-between gap-3">
-              <p className="text-sm font-semibold uppercase tracking-wide text-accent-violet-light">
+              <p className="text-sm font-semibold text-accent-violet-light">
                 Pro
               </p>
               <p className="text-lg font-semibold text-foreground">
@@ -82,7 +82,7 @@ export function ProUpsellPanel() {
         {QUOTED.map((t) => (
           <figure
             key={t.name}
-            className="flex gap-3 rounded-2xl border border-border-subtle bg-overlay/[0.02] p-4"
+            className="flex gap-3 rounded-xl border border-border-subtle bg-overlay/[0.02] p-4"
           >
             <Image
               src={t.photo}

@@ -153,7 +153,7 @@ export function DocumentsClient({
       <section className="min-w-0">
         {error && <p className="mb-3 rounded-xl border border-danger/30 bg-danger/10 px-3 py-2 text-sm text-danger-light">{error}</p>}
         {!selected ? (
-          <div className="rounded-2xl border border-dashed border-border-subtle bg-background-card p-8 text-center">
+          <div className="rounded-xl border border-dashed border-border-subtle bg-background-card p-8 text-center">
             <p className="text-sm font-medium text-foreground">Importe ton premier document</p>
             <p className="mt-1 text-sm text-foreground-muted">
               Cours, rapport, article, fiche technique… Tavyra l&apos;analyse, répond à tes questions et le transforme en quiz, exercices et parcours.
@@ -182,7 +182,7 @@ export function DocumentsClient({
               ))}
             </div>
 
-            <div className="rounded-2xl border border-border-subtle bg-background-card p-5 sm:p-6">
+            <div className="rounded-xl border border-border-subtle bg-background-card p-5 sm:p-6">
               {tab === "analyse" && selected.analysis && (
                 <div className="space-y-5">
                   <div>
@@ -213,7 +213,7 @@ export function DocumentsClient({
                   {selected.analysis && (
                     <div className="flex flex-wrap gap-2">
                       {selected.analysis.suggestedQuestions.map((q) => (
-                        <button key={q} type="button" onClick={() => void act("question", q)} className="rounded-full border border-border-subtle px-3 py-1 text-xs text-foreground-muted hover:border-accent-violet/40 hover:text-foreground">{q}</button>
+                        <button key={q} type="button" onClick={() => void act("question", q)} className="rounded-lg border border-border-subtle px-3 py-1 text-xs text-foreground-muted hover:border-accent-violet/40 hover:text-foreground">{q}</button>
                       ))}
                     </div>
                   )}
@@ -268,7 +268,7 @@ export function DocumentsClient({
                       <ol className="mt-3 space-y-3">
                         {latest("path")!.result.steps.map((s, i) => (
                           <li key={i} className="rounded-xl border border-border-subtle p-4">
-                            <p className="text-xs font-semibold uppercase tracking-wide text-foreground-muted">Étape {i + 1}</p>
+                            <p className="text-xs font-semibold text-foreground-muted">Étape {i + 1}</p>
                             <p className="mt-1 text-sm font-semibold text-foreground">{s.title}</p>
                             <p className="mt-1 text-xs text-accent-violet-light">{s.objective}</p>
                             <p className="mt-2 whitespace-pre-wrap text-sm text-foreground">{s.content}</p>

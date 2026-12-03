@@ -14,7 +14,7 @@ import { signOut } from "./actions";
 // la liste quand elle est vide, plutôt qu'un gros bloc occupant toute la
 // page.
 
-const RECENT_COURSES_LIMIT = 4;
+const RECENT_COURSES_LIMIT = 6;
 
 export default async function DashboardPage() {
   const supabase = await createClient();
@@ -56,7 +56,9 @@ export default async function DashboardPage() {
     .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
     .slice(0, RECENT_COURSES_LIMIT);
 
-  const firstName = user.email?.split("@")[0] ?? "";
+  const username =
+    typeof user.user_metadata?.username === "string" ? user.user_metadata.username.trim() : "";
+  const firstName = username || (user.email?.split("@")[0] ?? "");
 
   return (
     <DashboardShell userEmail={user.email ?? ""} isPro={!locked} isExpert={tier === "expert"} onSignOut={signOut}>

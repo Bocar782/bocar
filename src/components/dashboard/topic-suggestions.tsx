@@ -23,7 +23,7 @@ export function TopicSuggestions({ className = "" }: { className?: string }) {
           <Link
             key={topic}
             href={`/dashboard/creer?sujet=${encodeURIComponent(topic)}`}
-            className="group inline-flex items-center gap-1.5 rounded-full border border-border-subtle bg-background-card/80 px-3.5 py-1.5 text-sm text-foreground transition-all hover:-translate-y-0.5 hover:border-accent-violet/50 hover:shadow-[0_8px_20px_-12px_var(--glow)]"
+            className="group inline-flex items-center gap-1.5 rounded-lg border border-border-subtle bg-background-card/80 px-3.5 py-1.5 text-sm text-foreground transition-all hover:-translate-y-0.5 hover:border-accent-violet/50"
           >
             <span className="bg-brand h-1.5 w-1.5 rounded-full" />
             {topic}

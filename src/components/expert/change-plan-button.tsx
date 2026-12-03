@@ -49,7 +49,7 @@ export function ChangePlanButton({
 
   if (state === "done") {
     return (
-      <p className={`rounded-full border border-success/30 bg-success/10 px-5 py-2.5 text-center text-sm text-success-light ${className}`}>
+      <p className={`rounded-lg border border-success/30 bg-success/10 px-5 py-2.5 text-center text-sm text-success-light ${className}`}>
         {target === "expert" ? "Bienvenue dans Tavyra Expert !" : "Formule changée pour Pro."}
       </p>
     );

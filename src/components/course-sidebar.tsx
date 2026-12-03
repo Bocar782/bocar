@@ -41,7 +41,7 @@ function SidebarBody({
         </div>
         <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/[0.06]">
           <div
-            className="h-full rounded-full bg-gradient-to-r from-brand-from via-brand-via to-brand-to transition-all duration-500"
+            className="h-full rounded-full transition-all duration-500 bg-accent-violet"
             style={{ width: `${percent}%` }}
           />
         </div>
@@ -63,7 +63,7 @@ function SidebarBody({
               <button
                 type="button"
                 onClick={() => onToggleModule(module.position)}
-                className="flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-semibold uppercase tracking-wide text-foreground-muted transition-colors hover:bg-white/[0.05] hover:text-foreground"
+                className="flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-semibold text-foreground-muted transition-colors hover:bg-white/[0.05] hover:text-foreground"
               >
                 <span className="truncate">{module.title}</span>
                 <svg
@@ -200,7 +200,7 @@ export function CourseSidebar({
         <button
           type="button"
           onClick={() => setMobileOpen((v) => !v)}
-          className="flex w-full items-center justify-between rounded-2xl border border-border-subtle bg-white/[0.02] px-4 py-3 text-sm font-medium text-foreground"
+          className="flex w-full items-center justify-between rounded-xl border border-border-subtle bg-white/[0.02] px-4 py-3 text-sm font-medium text-foreground"
         >
           <span>Sommaire de la formation</span>
           <svg
@@ -220,7 +220,7 @@ export function CourseSidebar({
           </svg>
         </button>
         {mobileOpen && (
-          <div className="mt-2 rounded-2xl border border-border-subtle bg-background-elevated/95 p-4">
+          <div className="mt-2 rounded-xl border border-border-subtle bg-background-elevated/95 p-4">
             <SidebarBody {...sharedProps} />
           </div>
         )}

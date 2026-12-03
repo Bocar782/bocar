@@ -57,9 +57,9 @@ describe("MarkdownContent (vrai code) — compatibilité de l'ancien contenu", (
     );
 
     expect(html).toContain('class="mt-6 mb-2 text-lg font-semibold text-foreground first:mt-0"');
-    expect(html).toContain('class="mb-4 leading-relaxed text-foreground-muted last:mb-0"');
+    expect(html).toContain('class="mb-4 leading-relaxed text-foreground/85 last:mb-0"');
     expect(html).toContain('class="font-semibold text-foreground"');
-    expect(html).toContain('class="mb-4 ml-5 list-disc space-y-1.5 text-foreground-muted"');
+    expect(html).toContain('class="mb-4 ml-5 list-disc space-y-1.5 text-foreground/85 marker:text-foreground-muted"');
     expect(html).toContain('href="https://example.com"');
     expect(html).toContain('target="_blank"');
     expect(html).toContain("Titre");

@@ -1,6 +1,5 @@
 import { redirect } from "next/navigation";
 import { DashboardShell } from "@/components/dashboard/dashboard-shell";
-import { IconChat, IconGraduationCap, IconTarget } from "@/components/marketing/icons";
 import { getUsageStatuses, type UsageStatus } from "@/lib/courses/plan";
 import { createClient } from "@/lib/supabase/server";
 import { signOut } from "../actions";
@@ -14,35 +13,35 @@ function formatResetDate(iso: string | null): string | null {
   return new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "long" });
 }
 
-function UsagePill({ label, usage }: { label: string; usage: UsageStatus }) {
-  const resetLabel = formatResetDate(usage.resetsAt);
+function UsageMeter({ label, usage }: { label: string; usage: UsageStatus }) {
+  const percent = usage.limit > 0 ? Math.round((usage.remaining / usage.limit) * 100) : 0;
   return (
-    <div className="flex items-center gap-3 rounded-full border border-border-subtle bg-background-card/80 px-4 py-2 shadow-[0_8px_24px_-18px_var(--glow)]">
-      <span className="text-xs font-medium text-foreground-muted">{label}</span>
-      <span className="text-sm font-semibold text-foreground">
-        {usage.remaining}/{usage.limit}
-      </span>
-      {resetLabel && (
-        <span className="text-xs text-foreground-muted">renouvelé le {resetLabel}</span>
-      )}
+    <div className="min-w-0 flex-1">
+      <div className="flex items-baseline justify-between gap-2 text-xs">
+        <span className="text-foreground-muted">{label}</span>
+        <span className="tabular-nums text-foreground">
+          {usage.remaining}
+          <span className="text-foreground-muted"> / {usage.limit} restantes</span>
+        </span>
+      </div>
+      <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-overlay/[0.08]">
+        <div className="h-full rounded-full bg-accent-violet" style={{ width: `${percent}%` }} />
+      </div>
     </div>
   );
 }
 
 const HOW_IT_WORKS = [
   {
-    icon: <IconChat width={18} height={18} />,
-    title: "1. Diagnostic guidé",
+    title: "Diagnostic guidé",
     description: "Quelques questions adaptées à ton sujet pour cerner ton niveau réel.",
   },
   {
-    icon: <IconTarget width={18} height={18} />,
-    title: "2. Plan proposé",
+    title: "Plan proposé",
     description: "Un programme de modules et de chapitres que tu peux ajuster avant de valider.",
   },
   {
-    icon: <IconGraduationCap width={18} height={18} />,
-    title: "3. Formation générée",
+    title: "Formation générée",
     description: "Chapitres, exemples, exercices et quiz prêts à être lus dans la foulée.",
   },
 ];
@@ -75,64 +74,67 @@ export default async function CreateCoursePage(props: PageProps<"/dashboard/cree
 
   const onFreePlan = !usage.isPro;
 
+  const resetLabel = formatResetDate(usage.resetsAt);
+
   return (
     <DashboardShell userEmail={user.email ?? ""} isPro={!onFreePlan} isExpert={usage.isExpert === true} onSignOut={signOut}>
-      <div className="mx-auto flex w-full max-w-3xl flex-col items-center">
-        <span className="rise inline-flex items-center gap-2 rounded-full border border-accent-violet/30 bg-accent-violet/10 px-3.5 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-accent-violet-light">
-          <span className="bg-brand h-1.5 w-1.5 rounded-full" />
-          Nouvelle formation
-        </span>
-        <h1 className="mt-4 text-center text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
-          Que veux-tu apprendre aujourd&apos;hui ?
-        </h1>
-        <p className="mt-2 max-w-md text-center text-sm text-foreground-muted">
-          {onFreePlan
-            ? "Décris un sujet, réponds à un quiz de diagnostic gratuit et découvre le programme que Tavyra construirait pour toi."
-            : "Décris un sujet, Tavyra construit ta formation complète — adaptée à ton niveau et à tes objectifs."}
-        </p>
+      <div className="mx-auto w-full max-w-6xl">
+        <header>
+          <h1 className="text-2xl text-foreground sm:text-[28px]">Créer une formation</h1>
+          <p className="mt-1 max-w-xl text-sm text-foreground-muted">
+            {onFreePlan
+              ? "Décris un sujet, réponds au diagnostic gratuit et découvre le programme que Tavyra construirait pour toi."
+              : "Décris un sujet : Tavyra évalue ton niveau, te propose un programme, puis rédige la formation complète."}
+          </p>
+        </header>
 
-        <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
-          <UsagePill label="Formations" usage={usage} />
-          <UsagePill label="Analyses" usage={analysisUsage} />
-        </div>
+        <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_260px]">
+          <div className="min-w-0">
+            <GeneratorTabs
+              courseRemainingGenerations={usage.remaining}
+              courseLocked={onFreePlan}
+              analysisRemainingGenerations={analysisUsage.remaining}
+              analysisIsPro={analysisUsage.isPro}
+              initialTopic={initialTopic}
+            />
 
-        <div className="mt-10 w-full">
-          <GeneratorTabs
-            courseRemainingGenerations={usage.remaining}
-            courseLocked={onFreePlan}
-            analysisRemainingGenerations={analysisUsage.remaining}
-            analysisIsPro={analysisUsage.isPro}
-            initialTopic={initialTopic}
-          />
-        </div>
-
-        {onFreePlan && (
-          <div className="mt-14 w-full">
-            <ProUpsellPanel />
-          </div>
-        )}
-
-        <section className="mt-14 w-full border-t border-border-subtle pt-10">
-          <h2 className="text-center text-xs font-semibold uppercase tracking-wide text-foreground-muted">
-            Comment ça marche
-          </h2>
-          <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
-            {HOW_IT_WORKS.map((step) => (
-              <div
-                key={step.title}
-                className="lift rounded-2xl border border-border-subtle bg-background-card/80 p-5"
-              >
-                <span className="bg-brand flex h-9 w-9 items-center justify-center rounded-lg text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.3)]">
-                  {step.icon}
-                </span>
-                <p className="mt-3 text-sm font-semibold text-foreground">{step.title}</p>
-                <p className="mt-1.5 text-sm leading-relaxed text-foreground-muted">
-                  {step.description}
-                </p>
+            {onFreePlan && (
+              <div className="mt-12 w-full">
+                <ProUpsellPanel />
               </div>
-            ))}
+            )}
           </div>
-        </section>
+
+          <aside className="space-y-6 lg:border-l lg:border-border-subtle lg:pl-8">
+            <section>
+              <h2 className="text-[13px] font-semibold text-foreground">Ton quota</h2>
+              <div className="mt-3 space-y-3">
+                <UsageMeter label="Formations" usage={usage} />
+                <UsageMeter label="Analyses approfondies" usage={analysisUsage} />
+              </div>
+              {resetLabel && (
+                <p className="mt-2.5 text-xs text-foreground-muted">Renouvelé le {resetLabel}</p>
+              )}
+            </section>
+
+            <section className="border-t border-border-subtle pt-6">
+              <h2 className="text-[13px] font-semibold text-foreground">Comment ça marche</h2>
+              <ol className="mt-3 space-y-4">
+                {HOW_IT_WORKS.map((step, i) => (
+                  <li key={step.title} className="flex gap-3">
+                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-border-subtle text-[11px] font-semibold tabular-nums text-foreground-muted">
+                      {i + 1}
+                    </span>
+                    <div>
+                      <p className="text-[13px] font-medium text-foreground">{step.title}</p>
+                      <p className="mt-0.5 text-xs leading-relaxed text-foreground-muted">{step.description}</p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          </aside>
+        </div>
       </div>
     </DashboardShell>
   );

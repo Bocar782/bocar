@@ -75,19 +75,19 @@ export function LibraryBrowser({
     <div>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="relative w-full sm:max-w-sm">
-          <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-foreground-muted">
-            <IconSearch width={16} height={16} />
+          <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-foreground-muted">
+            <IconSearch width={15} height={15} />
           </span>
           <input
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Rechercher une formation ou une analyse…"
-            className="w-full rounded-full border border-border-subtle bg-overlay/[0.03] py-2.5 pl-10 pr-4 text-sm text-foreground placeholder:text-foreground-muted focus:border-accent-violet/50 focus:outline-none"
+            className="h-9 w-full rounded-lg border border-border-subtle bg-background-card pl-9 pr-3 text-sm text-foreground placeholder:text-foreground-muted focus:border-accent-violet/50 focus:outline-none"
           />
         </div>
 
-        <div className="inline-flex rounded-full border border-border-subtle bg-overlay/[0.02] p-1 text-xs">
+        <div className="inline-flex rounded-lg border border-border-subtle bg-overlay/[0.03] p-0.5 text-xs">
           {([
             ["all", "Tout"],
             ["courses", "Formations"],
@@ -97,9 +97,9 @@ export function LibraryBrowser({
               key={value}
               type="button"
               onClick={() => setFilter(value)}
-              className={`rounded-full px-3.5 py-1.5 font-medium transition-colors ${
+              className={`rounded-md px-3 py-1.5 font-medium transition-colors ${
                 filter === value
-                  ? "bg-gradient-to-r from-brand-from via-brand-via to-brand-to text-white"
+                  ? "bg-background-card text-foreground shadow-sm ring-1 ring-border-subtle"
                   : "text-foreground-muted hover:text-foreground"
               }`}
             >
@@ -126,9 +126,9 @@ export function LibraryBrowser({
 
       {filteredCourses.length > 0 && (
         <section className="mt-8">
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground-muted">
+          <h2 className="text-[15px] font-semibold text-foreground">
             Formations
-            <span className="ml-2 text-foreground-muted/70">{filteredCourses.length}</span>
+            <span className="ml-2 text-xs font-normal text-foreground-muted">{filteredCourses.length}</span>
           </h2>
           <ul className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {filteredCourses.map((course) => (
@@ -140,9 +140,9 @@ export function LibraryBrowser({
 
       {filteredAnalyses.length > 0 && (
         <section className="mt-10">
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground-muted">
+          <h2 className="text-[15px] font-semibold text-foreground">
             Analyses approfondies
-            <span className="ml-2 text-foreground-muted/70">{filteredAnalyses.length}</span>
+            <span className="ml-2 text-xs font-normal text-foreground-muted">{filteredAnalyses.length}</span>
           </h2>
           <ul className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {filteredAnalyses.map((analysis) => (

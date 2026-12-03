@@ -27,7 +27,7 @@ export function Callout({
   return (
     <p
       role={role}
-      className={`rounded-xl border px-4 py-2.5 text-sm leading-relaxed ${TONE_CLASSES[tone]} ${className}`}
+      className={`rounded-lg border px-3.5 py-2.5 text-sm leading-relaxed ${TONE_CLASSES[tone]} ${className}`}
     >
       {children}
     </p>

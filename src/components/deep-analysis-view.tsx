@@ -33,7 +33,7 @@ function SectionCard({ section }: { section: GeneratedDeepAnalysis["sections"][n
       </div>
 
       <Card variant="accent-violet" className="mt-4">
-        <span className="text-xs font-semibold uppercase tracking-wide text-accent-violet-light">
+        <span className="text-xs font-semibold text-accent-violet-light">
           Enseignements
         </span>
         <ul className="mt-2 space-y-1.5">
@@ -62,10 +62,10 @@ export function DeepAnalysisView({ analysis }: { analysis: GeneratedDeepAnalysis
   return (
     <div className="w-full max-w-3xl">
       <div className="flex flex-wrap items-center gap-2 text-xs text-foreground-muted">
-        <span className="rounded-full border border-border-subtle bg-white/[0.03] px-3 py-1">
+        <span className="rounded-lg border border-border-subtle bg-white/[0.03] px-3 py-1">
           {analysis.domain}
         </span>
-        <span className="rounded-full border border-accent-violet/30 bg-accent-violet/10 px-3 py-1 text-accent-violet-light">
+        <span className="rounded-lg border border-accent-violet/30 bg-accent-violet/10 px-3 py-1 text-accent-violet-light">
           Analyse approfondie
         </span>
       </div>
@@ -82,9 +82,9 @@ export function DeepAnalysisView({ analysis }: { analysis: GeneratedDeepAnalysis
           dépasse 2-3 cas (jusqu'à 7 d'après le pipeline de génération). */}
       <nav
         aria-label="Cas analysés"
-        className="mt-8 rounded-2xl border border-border-subtle bg-white/[0.02] p-4"
+        className="mt-8 rounded-xl border border-border-subtle bg-white/[0.02] p-4"
       >
-        <span className="text-xs font-semibold uppercase tracking-wide text-foreground-muted">
+        <span className="text-xs font-semibold text-foreground-muted">
           {analysis.sections.length} cas analysé{analysis.sections.length > 1 ? "s" : ""}
         </span>
         <ol className="mt-3 flex flex-wrap gap-2">
@@ -92,7 +92,7 @@ export function DeepAnalysisView({ analysis }: { analysis: GeneratedDeepAnalysis
             <li key={i}>
               <a
                 href={`#cas-${i}`}
-                className="flex items-center gap-1.5 rounded-full border border-border-subtle bg-white/[0.02] px-3 py-1.5 text-xs text-foreground-muted transition-colors hover:border-white/20 hover:text-foreground"
+                className="flex items-center gap-1.5 rounded-lg border border-border-subtle bg-white/[0.02] px-3 py-1.5 text-xs text-foreground-muted transition-colors hover:border-white/20 hover:text-foreground"
               >
                 <span
                   aria-hidden
@@ -130,8 +130,8 @@ export function DeepAnalysisView({ analysis }: { analysis: GeneratedDeepAnalysis
         </Card>
       </section>
 
-      <section className="mt-8 rounded-2xl border border-border-subtle bg-white/[0.02] p-6">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground-muted">
+      <section className="mt-8 rounded-xl border border-border-subtle bg-white/[0.02] p-6">
+        <h2 className="text-sm font-semibold text-foreground-muted">
           Sources
         </h2>
         <ol className="mt-3 space-y-2">

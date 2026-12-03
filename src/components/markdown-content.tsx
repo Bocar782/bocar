@@ -22,17 +22,17 @@ export function MarkdownContent({ content }: { content: string }) {
           </h4>
         ),
         p: ({ children }) => (
-          <p className="mb-4 leading-relaxed text-foreground-muted last:mb-0">
+          <p className="mb-4 leading-relaxed text-foreground/85 last:mb-0">
             {children}
           </p>
         ),
         ul: ({ children }) => (
-          <ul className="mb-4 ml-5 list-disc space-y-1.5 text-foreground-muted">
+          <ul className="mb-4 ml-5 list-disc space-y-1.5 text-foreground/85 marker:text-foreground-muted">
             {children}
           </ul>
         ),
         ol: ({ children }) => (
-          <ol className="mb-4 ml-5 list-decimal space-y-1.5 text-foreground-muted">
+          <ol className="mb-4 ml-5 list-decimal space-y-1.5 text-foreground/85 marker:text-foreground-muted">
             {children}
           </ol>
         ),
@@ -67,12 +67,12 @@ export function MarkdownContent({ content }: { content: string }) {
         ),
         tr: ({ children }) => <tr>{children}</tr>,
         th: ({ children }) => (
-          <th className="whitespace-nowrap px-3 py-2 text-xs font-semibold uppercase tracking-wide text-foreground-muted">
+          <th className="whitespace-nowrap px-3 py-2 text-xs font-semibold text-foreground-muted">
             {children}
           </th>
         ),
         td: ({ children }) => (
-          <td className="px-3 py-2 align-top leading-relaxed text-foreground-muted">
+          <td className="px-3 py-2 align-top leading-relaxed text-foreground/85">
             {children}
           </td>
         ),

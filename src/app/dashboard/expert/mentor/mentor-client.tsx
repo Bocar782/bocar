@@ -79,7 +79,7 @@ export function MentorClient({
 
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_18rem]">
-      <div className="flex min-h-[32rem] flex-col rounded-2xl border border-border-subtle bg-background-card">
+      <div className="flex min-h-[32rem] flex-col rounded-xl border border-border-subtle bg-background-card">
         <div className="flex-1 space-y-4 overflow-y-auto p-4 sm:p-6" style={{ maxHeight: "60vh" }}>
           {messages.length === 0 && !sending && (
             <div className="py-6 text-center">
@@ -93,7 +93,7 @@ export function MentorClient({
                     key={s}
                     type="button"
                     onClick={() => send(s)}
-                    className="rounded-full border border-border-subtle bg-overlay/[0.03] px-3 py-1.5 text-xs text-foreground-muted transition-colors hover:border-accent-violet/40 hover:text-foreground"
+                    className="rounded-lg border border-border-subtle bg-overlay/[0.03] px-3 py-1.5 text-xs text-foreground-muted transition-colors hover:border-accent-violet/40 hover:text-foreground"
                   >
                     {s}
                   </button>
@@ -104,19 +104,19 @@ export function MentorClient({
           {messages.map((m) =>
             m.role === "user" ? (
               <div key={m.id} className="flex justify-end">
-                <p className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-tr-sm bg-brand-via px-3.5 py-2 text-sm text-white">
+                <p className="max-w-[85%] whitespace-pre-wrap rounded-xl rounded-tr-sm bg-brand-via px-3.5 py-2 text-sm text-white">
                   {m.channel === "voice" && <span className="mr-1 opacity-70">🎙</span>}
                   {m.content}
                 </p>
               </div>
             ) : (
-              <div key={m.id} className="max-w-[92%] rounded-2xl rounded-tl-sm bg-overlay/[0.04] px-4 py-3 text-sm text-foreground">
+              <div key={m.id} className="max-w-[92%] rounded-xl rounded-tl-sm bg-overlay/[0.04] px-4 py-3 text-sm text-foreground">
                 <MarkdownContent content={m.content} />
               </div>
             ),
           )}
           {sending && (
-            <div className="w-fit rounded-2xl bg-overlay/[0.04] px-4 py-3 text-sm text-foreground-muted">
+            <div className="w-fit rounded-xl bg-overlay/[0.04] px-4 py-3 text-sm text-foreground-muted">
               Ton mentor réfléchit…
             </div>
           )}
@@ -150,7 +150,7 @@ export function MentorClient({
       </div>
 
       <aside className="space-y-4">
-        <div className="rounded-2xl border border-border-subtle bg-background-card p-4">
+        <div className="rounded-xl border border-border-subtle bg-background-card p-4">
           <button
             type="button"
             onClick={() => setProfileOpen((v) => !v)}

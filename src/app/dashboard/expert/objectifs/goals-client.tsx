@@ -136,7 +136,7 @@ export function GoalsClient({ initialGoals }: { initialGoals: Goal[] }) {
               e.preventDefault();
               void create();
             }}
-            className="rounded-2xl border border-border-subtle bg-background-card p-5 sm:p-6"
+            className="rounded-xl border border-border-subtle bg-background-card p-5 sm:p-6"
           >
             <h2 className="text-base font-semibold text-foreground">Définis ton objectif</h2>
             <p className="mt-1 text-sm text-foreground-muted">
@@ -189,7 +189,7 @@ export function GoalsClient({ initialGoals }: { initialGoals: Goal[] }) {
           </form>
         ) : (
           <div className="space-y-4">
-            <div className="rounded-2xl border border-border-subtle bg-background-card p-5 sm:p-6">
+            <div className="rounded-xl border border-border-subtle bg-background-card p-5 sm:p-6">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
                   <h2 className="text-lg font-semibold text-foreground">{selected.title}</h2>
@@ -207,8 +207,8 @@ export function GoalsClient({ initialGoals }: { initialGoals: Goal[] }) {
             </div>
 
             {selected.program.steps.map((step, si) => (
-              <div key={`${step.title}-${si}`} className="rounded-2xl border border-border-subtle bg-background-card p-5">
-                <p className="text-xs font-semibold uppercase tracking-wide text-foreground-muted">
+              <div key={`${step.title}-${si}`} className="rounded-xl border border-border-subtle bg-background-card p-5">
+                <p className="text-xs font-semibold text-foreground-muted">
                   Étape {si + 1} {stepDone(step) && <span className="text-success-light">· validée</span>}
                 </p>
                 <h3 className="mt-1 text-sm font-semibold text-foreground">{step.title}</h3>
@@ -225,7 +225,7 @@ export function GoalsClient({ initialGoals }: { initialGoals: Goal[] }) {
                         />
                         <span className="flex-1 text-sm text-foreground">
                           <span className={action.done ? "text-foreground-muted line-through" : ""}>{action.label}</span>
-                          <span className="ml-2 rounded-full bg-overlay/[0.06] px-2 py-0.5 text-[10px] text-foreground-muted">
+                          <span className="ml-2 rounded-md bg-overlay/[0.06] px-2 py-0.5 text-[10px] text-foreground-muted">
                             {FREQ_LABEL[action.frequency]}
                           </span>
                         </span>
@@ -236,7 +236,7 @@ export function GoalsClient({ initialGoals }: { initialGoals: Goal[] }) {
               </div>
             ))}
 
-            <div className="rounded-2xl border border-border-subtle bg-background-card p-5">
+            <div className="rounded-xl border border-border-subtle bg-background-card p-5">
               <h3 className="text-sm font-semibold text-foreground">Adapter mon programme</h3>
               <p className="mt-1 text-xs text-foreground-muted">
                 Tavyra ajuste la suite selon tes actions réalisées et ton ressenti. Les actions déjà faites restent cochées.

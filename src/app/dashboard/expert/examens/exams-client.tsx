@@ -139,7 +139,7 @@ export function ExamsClient({
         <Button fullWidth onClick={() => setView({ mode: "new" })}>+ Nouvel examen</Button>
         {certificates.length > 0 && (
           <div>
-            <p className="px-1 text-xs font-semibold uppercase tracking-wide text-foreground-muted">Mes certificats</p>
+            <p className="px-1 text-xs font-semibold text-foreground-muted">Mes certificats</p>
             <div className="mt-2 space-y-2">
               {certificates.map((c) => (
                 <Link key={c.id} href={`/dashboard/expert/examens/certificat/${c.id}`} className="block rounded-xl border border-success/30 bg-success/[0.06] p-3">
@@ -151,7 +151,7 @@ export function ExamsClient({
           </div>
         )}
         <div>
-          <p className="px-1 text-xs font-semibold uppercase tracking-wide text-foreground-muted">Mes examens</p>
+          <p className="px-1 text-xs font-semibold text-foreground-muted">Mes examens</p>
           <div className="mt-2 space-y-2">
             {exams.map((e) => (
               <button key={e.id} type="button" onClick={() => setView({ mode: "exam", id: e.id })} className={`w-full rounded-xl border p-3 text-left ${view.mode === "exam" && view.id === e.id ? "border-accent-violet/40 bg-accent-violet/10" : "border-border-subtle bg-background-card hover:border-overlay/20"}`}>
@@ -169,14 +169,14 @@ export function ExamsClient({
       <section className="min-w-0">
         {error && <p className="mb-3 rounded-xl border border-danger/30 bg-danger/10 px-3 py-2 text-sm text-danger-light">{error}</p>}
         {lastCert && (
-          <div className="mb-4 rounded-2xl border border-success/40 bg-success/10 p-4 text-sm text-foreground">
+          <div className="mb-4 rounded-xl border border-success/40 bg-success/10 p-4 text-sm text-foreground">
             🎉 Examen réussi ! Ton certificat est disponible.{" "}
             <Link className="font-semibold underline" href={`/dashboard/expert/examens/certificat/${lastCert.id}`}>Voir mon certificat</Link>
           </div>
         )}
 
         {view.mode === "new" || !current ? (
-          <form onSubmit={(e) => { e.preventDefault(); void create(); }} className="rounded-2xl border border-border-subtle bg-background-card p-5 sm:p-6">
+          <form onSubmit={(e) => { e.preventDefault(); void create(); }} className="rounded-xl border border-border-subtle bg-background-card p-5 sm:p-6">
             <h2 className="text-base font-semibold text-foreground">Passer un examen</h2>
             <p className="mt-1 text-sm text-foreground-muted">
               12 questions à choix multiple + 3 questions ouvertes, corrigées automatiquement. Certificat Tavyra à partir de {EXAM_PASS_PERCENT} %.
@@ -215,7 +215,7 @@ export function ExamsClient({
           </form>
         ) : current.submittedAt ? (
           <div className="space-y-4">
-            <div className="rounded-2xl border border-border-subtle bg-background-card p-5 sm:p-6">
+            <div className="rounded-xl border border-border-subtle bg-background-card p-5 sm:p-6">
               <h2 className="text-lg font-semibold text-foreground">{current.title}</h2>
               <p className={`mt-2 text-3xl font-semibold ${current.passed ? "text-success-light" : "text-warning-light"}`}>
                 {current.score} / {current.total}
@@ -228,7 +228,7 @@ export function ExamsClient({
           </div>
         ) : current.publicQuestions ? (
           <form onSubmit={(e) => { e.preventDefault(); void submit(current); }} className="space-y-4">
-            <div className="rounded-2xl border border-border-subtle bg-background-card p-5">
+            <div className="rounded-xl border border-border-subtle bg-background-card p-5">
               <h2 className="text-lg font-semibold text-foreground">{current.title}</h2>
               <p className="mt-1 text-xs text-foreground-muted">{answeredCount} / {current.publicQuestions.mcq.length} QCM répondus · une seule soumission possible</p>
             </div>

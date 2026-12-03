@@ -757,7 +757,7 @@ export function CourseGenerator({
     return (
       <div className="flex w-full flex-col items-center py-16">
         <Card variant="panel" padding="md" className="mx-auto w-full max-w-md text-center">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-brand text-xl text-white">✓</div>
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full text-xl border border-border-subtle bg-overlay/[0.03] text-foreground-muted">✓</div>
           <h2 className="mt-4 text-xl font-semibold text-foreground">Ta formation est prête 🎉</h2>
           <p className="mt-2 text-sm leading-relaxed text-foreground-muted">
             {courseId
@@ -823,12 +823,12 @@ export function CourseGenerator({
   if (status === "free_ready") {
     return (
       <div className="rise w-full max-w-2xl">
-        <div className="relative overflow-hidden rounded-[28px] border border-accent-violet/30 bg-background-card/90 shadow-[0_30px_80px_-40px_var(--glow)]">
+        <div className="relative overflow-hidden rounded-xl border border-accent-violet/30 bg-background-card/90">
           <div className="relative px-6 pb-6 pt-8 text-center sm:px-10">
-            <span className="bg-brand mx-auto flex h-14 w-14 items-center justify-center rounded-2xl text-2xl text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_12px_30px_-10px_var(--glow)]">
+            <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-xl text-2xl border border-border-subtle bg-overlay/[0.03] text-foreground-muted">
               ✦
             </span>
-            <p className="mt-5 text-xs font-semibold uppercase tracking-[0.18em] text-accent-violet-light">
+            <p className="mt-5 text-xs font-semibold text-accent-violet-light">
               Diagnostic terminé
             </p>
             <h2 className="mt-2 text-balance text-2xl font-semibold tracking-tight text-foreground">
@@ -848,7 +848,7 @@ export function CourseGenerator({
                 {diagnosticAnswers.slice(0, 4).map((a) => (
                   <span
                     key={a.questionId}
-                    className="max-w-[14rem] truncate rounded-full border border-border-subtle bg-overlay/[0.04] px-3 py-1 text-xs text-foreground-muted"
+                    className="max-w-[14rem] truncate rounded-lg border border-border-subtle bg-overlay/[0.04] px-3 py-1 text-xs text-foreground-muted"
                   >
                     ✓ {a.answer}
                   </span>
@@ -957,14 +957,14 @@ export function CourseGenerator({
 
         <div
           key={currentQuestion.id}
-          className="rise relative overflow-hidden rounded-[28px] border border-border-subtle bg-background-card/90 p-6 shadow-[0_30px_80px_-40px_var(--glow)] sm:p-8"
+          className="rise relative overflow-hidden rounded-xl border border-border-subtle bg-background-card/90 p-6 sm:p-8"
         >
           <div className="relative flex items-center gap-3">
-            <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-white shadow-[0_8px_20px_-10px_var(--glow)]">
+            <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-white">
               <BrandMark size={28} />
             </span>
             <div className="min-w-0">
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-accent-violet-light">
+              <p className="text-xs font-semibold text-accent-violet-light">
                 Diagnostic Tavyra · Question {diagnosticAnswers.length + 1}
               </p>
               <p className="text-xs text-foreground-muted">
@@ -987,9 +987,9 @@ export function CourseGenerator({
                     type="button"
                     onClick={() => setDiagnosticChoice(choice)}
                     aria-pressed={active}
-                    className={`group flex w-full items-center gap-3.5 rounded-2xl border px-4 py-3.5 text-left text-sm transition-all duration-200 active:scale-[0.99] ${
+                    className={`group flex w-full items-center gap-3.5 rounded-xl border px-4 py-3.5 text-left text-sm transition-all duration-200 active:scale-[0.99] ${
                       active
-                        ? "border-accent-violet/70 bg-accent-violet/[0.12] text-foreground shadow-[0_10px_30px_-16px_var(--glow)]"
+                        ? "border-accent-violet/70 bg-accent-violet/[0.12] text-foreground"
                         : "border-border-subtle bg-overlay/[0.03] text-foreground hover:-translate-y-0.5 hover:border-accent-violet/40 hover:bg-overlay/[0.06]"
                     }`}
                   >
@@ -998,7 +998,7 @@ export function CourseGenerator({
                       data-mark={active ? "✓" : String.fromCharCode(65 + index)}
                       className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-xs font-bold transition-all before:content-[attr(data-mark)] ${
                         active
-                          ? "bg-brand text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.3)]"
+                          ? "bg-brand text-white"
                           : "bg-overlay/[0.06] text-foreground-muted group-hover:text-foreground"
                       }`}
                     />
@@ -1015,7 +1015,7 @@ export function CourseGenerator({
                 maxLength={MAX_ANSWER_LENGTH}
                 rows={3}
                 placeholder="Ta réponse…"
-                className="w-full resize-none rounded-2xl border border-border-subtle bg-overlay/[0.03] px-4 py-3.5 text-sm text-foreground placeholder:text-foreground-muted/60 focus:border-accent-violet/60 focus:outline-none focus:ring-4 focus:ring-accent-violet/10"
+                className="w-full resize-none rounded-xl border border-border-subtle bg-overlay/[0.03] px-4 py-3.5 text-sm text-foreground placeholder:text-foreground-muted/60 focus:border-accent-violet/60 focus:outline-none focus:ring-4 focus:ring-accent-violet/10"
               />
             </div>
           )}
@@ -1056,7 +1056,7 @@ export function CourseGenerator({
         <Card variant="panel">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <h2 className="text-xl font-semibold tracking-tight text-foreground">Plan proposé</h2>
-            <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-accent-violet/25 bg-accent-violet/[0.08] px-3 py-1 text-xs font-medium text-accent-violet-light">
+            <span className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-accent-violet/25 bg-accent-violet/[0.08] px-3 py-1 text-xs font-medium text-accent-violet-light">
               ~{Math.round(plan.estimatedMinutes / 10) * 10} min
             </span>
           </div>
@@ -1071,26 +1071,26 @@ export function CourseGenerator({
             ))}
           </ul>
 
-          <p className="mt-8 text-xs font-medium uppercase tracking-wide text-foreground-muted">
+          <p className="mt-8 text-xs font-medium text-foreground-muted">
             Modifie librement chaque module avant de lancer la génération
           </p>
           <div className="mt-3 space-y-5">
             {programme.modules.map((module, moduleIndex) => (
               <div
                 key={moduleIndex}
-                className="overflow-hidden rounded-2xl border border-border-subtle bg-overlay/[0.02]"
+                className="overflow-hidden rounded-xl border border-border-subtle bg-overlay/[0.02]"
               >
                 <div className="flex items-center gap-3 border-b border-border-subtle bg-overlay/[0.02] px-4 py-3">
-                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand-from via-brand-via to-brand-to text-[11px] font-semibold text-white">
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold text-white bg-accent-violet">
                     {moduleIndex + 1}
                   </span>
-                  <span className="text-xs font-medium uppercase tracking-wide text-foreground-muted">
+                  <span className="text-xs font-medium text-foreground-muted">
                     Module {moduleIndex + 1}
                   </span>
                 </div>
                 <div className="p-4">
                   <label className="block">
-                    <span className="text-xs font-medium uppercase tracking-wide text-foreground-muted">
+                    <span className="text-xs font-medium text-foreground-muted">
                       Titre
                     </span>
                     <input
@@ -1100,7 +1100,7 @@ export function CourseGenerator({
                     />
                   </label>
                   <label className="mt-3 block">
-                    <span className="text-xs font-medium uppercase tracking-wide text-foreground-muted">
+                    <span className="text-xs font-medium text-foreground-muted">
                       Objectif pédagogique
                     </span>
                     <input
@@ -1191,12 +1191,12 @@ export function CourseGenerator({
         </Callout>
       )}
       {error && <Callout tone="error" className="mb-4">{error}</Callout>}
-      <form onSubmit={handleFormSubmit} className="group relative rounded-[28px] p-px">
+      <form onSubmit={handleFormSubmit} className="group relative rounded-xl p-px">
         <div
           aria-hidden
-          className="absolute inset-0 rounded-[28px] bg-accent-violet/40 opacity-60 transition-opacity duration-500 group-focus-within:opacity-100"
+          className="absolute inset-0 rounded-xl bg-overlay/[0.1] transition-colors duration-200 group-focus-within:bg-accent-violet/60"
         />
-        <div className="relative rounded-[28px] bg-background-elevated/80 p-3 sm:p-4">
+        <div className="relative rounded-[11px] bg-background-card p-3 sm:p-4">
           <textarea
             ref={textareaRef}
             value={topic}
@@ -1230,7 +1230,7 @@ export function CourseGenerator({
             key={example}
             type="button"
             onClick={() => applyExampleTopic(example)}
-            className="rounded-full border border-border-subtle bg-overlay/[0.02] px-3 py-1.5 text-xs text-foreground-muted transition-colors hover:border-accent-violet/40 hover:text-foreground"
+            className="rounded-lg border border-border-subtle bg-overlay/[0.02] px-3 py-1.5 text-xs text-foreground-muted transition-colors hover:border-accent-violet/40 hover:text-foreground"
           >
             {example}
           </button>

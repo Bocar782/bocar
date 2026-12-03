@@ -72,13 +72,12 @@ function render(course: GeneratedCourse) {
 }
 
 describe("CourseView — image de garde et bouton de reprise (Prompt 06.8)", () => {
-  it("affiche une image de garde (CourseCover) en haut de la formation", () => {
+  it("affiche la fiche de la formation (chapitres, modules, lecture, quiz) en haut de la page", () => {
     render(makeCourse([false, false, false]));
-    // CourseCover rend un dégradé de fond sur un conteneur de grande
-    // hauteur, sans texte propre — on vérifie sa présence via la classe
-    // qui le distingue des autres blocs (rounded-[28px] + h-48, uniques à
-    // ce composant sur cette page).
-    expect(container.querySelector(".h-48")).not.toBeNull();
+    const facts = container.querySelector(".course-facts");
+    expect(facts).not.toBeNull();
+    expect(facts?.textContent).toContain("Chapitres");
+    expect(facts?.textContent).toContain("Lecture estimée");
   });
 
   it("propose « Commencer cette formation » quand rien n'est terminé", () => {

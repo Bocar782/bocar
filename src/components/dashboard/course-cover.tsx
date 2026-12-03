@@ -1,17 +1,15 @@
 import type { ReactNode } from "react";
 
-// Prompt 06.3 : vignette de formation — un dégradé abstrait déterministe
-// (dérivé de l'id réel de la formation, jamais aléatoire ni une photo
-// inventée) + une icône. Purement décoratif, ne prétend jamais être une
-// vraie image du contenu — contrairement à une maquette qui afficherait
-// une photo stock sans rapport avec la formation.
-const GRADIENTS = [
-  "from-[#7c3aed] to-[#6d28d9]",
-  "from-[#6d28d9] to-[#5b21b6]",
-  "from-[#4f46e5] to-[#4338ca]",
-  "from-[#0f766e] to-[#115e59]",
-  "from-[#b45309] to-[#92400e]",
-  "from-[#334155] to-[#1e293b]",
+// Vignette de formation : une teinte douce déterministe (dérivée de l'id
+// réel de la formation, jamais aléatoire ni une photo inventée) + une
+// icône. Purement décoratif.
+const TINTS = [
+  { bg: "rgba(139, 92, 246, 0.14)", fg: "#a78bfa" },
+  { bg: "rgba(99, 102, 241, 0.14)", fg: "#818cf8" },
+  { bg: "rgba(20, 184, 166, 0.14)", fg: "#2dd4bf" },
+  { bg: "rgba(245, 158, 11, 0.14)", fg: "#f59e0b" },
+  { bg: "rgba(236, 72, 153, 0.13)", fg: "#f472b6" },
+  { bg: "rgba(100, 116, 139, 0.16)", fg: "#94a3b8" },
 ];
 
 function hashSeed(seed: string): number {
@@ -31,13 +29,13 @@ export function CourseCover({
   icon: ReactNode;
   className?: string;
 }) {
-  const gradient = GRADIENTS[hashSeed(seed) % GRADIENTS.length];
+  const tint = TINTS[hashSeed(seed) % TINTS.length];
   return (
     <div
-      className={`relative flex items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br text-white/90 ${gradient} ${className}`}
+      className={`flex items-center justify-center rounded-lg ${className}`}
+      style={{ background: tint.bg, color: tint.fg }}
     >
-      <div aria-hidden className="absolute inset-0 bg-black/10" />
-      <span className="relative">{icon}</span>
+      {icon}
     </div>
   );
 }

@@ -4,17 +4,17 @@
    alignée sur le logo (lavande clair → violet profond). --accent-blue reste
    disponible pour les graphiques uniquement, jamais comme couleur de marque. */
 :root {
-  --background: #0e0b1d;
-  --background-elevated: #151229;
-  --background-card: #1a1631;
-  --foreground: #f5f3ff;
-  --foreground-muted: #a9a3c7;
-  --border-subtle: rgba(196, 181, 253, 0.11);
+  --background: #0e0d14;
+  --background-elevated: #13121a;
+  --background-card: #18171f;
+  --foreground: #ededf2;
+  --foreground-muted: #908c9f;
+  --border-subtle: rgba(255, 255, 255, 0.075);
   --accent-violet: #8b5cf6;
-  --accent-violet-light: #c4b5fd;
+  --accent-violet-light: #b9a9fb;
   --accent-blue: #6d7cf6;
   --accent-blue-light: #a5b4fc;
-  --accent-violet-tint: rgba(139, 92, 246, 0.14);
+  --accent-violet-tint: rgba(139, 92, 246, 0.12);
   --success: #10b981;
   --success-light: #6ee7b7;
   --warning: #f59e0b;
@@ -93,14 +93,14 @@ body {
 }
 
 .theme-dark-accent {
-  --background: #0e0b1d;
-  --background-elevated: #151229;
-  --background-card: #1a1631;
-  --foreground: #f5f3ff;
-  --foreground-muted: #a9a3c7;
-  --border-subtle: rgba(196, 181, 253, 0.11);
+  --background: #0e0d14;
+  --background-elevated: #13121a;
+  --background-card: #18171f;
+  --foreground: #ededf2;
+  --foreground-muted: #908c9f;
+  --border-subtle: rgba(255, 255, 255, 0.075);
   --accent-violet: #8b5cf6;
-  --accent-violet-light: #c4b5fd;
+  --accent-violet-light: #b9a9fb;
   --accent-violet-tint: rgba(139, 92, 246, 0.14);
 }
 
@@ -109,13 +109,13 @@ body {
    couleurs de statut "-light" (utilisées comme couleur de TEXTE) sont
    assombries pour rester lisibles sur fond clair. */
 [data-theme="light"] {
-  --background: #f6f5fc;
-  --background-elevated: #fbfaff;
+  --background: #f7f7f9;
+  --background-elevated: #fbfbfc;
   --background-card: #ffffff;
-  --foreground: #17142b;
-  --foreground-muted: #696482;
-  --border-subtle: rgba(64, 37, 140, 0.1);
-  --accent-violet-light: #7c3aed;
+  --foreground: #16151d;
+  --foreground-muted: #6b6878;
+  --border-subtle: rgba(20, 18, 32, 0.09);
+  --accent-violet-light: #6d3fe0;
   --accent-blue-light: #4f46e5;
   --accent-violet-tint: rgba(124, 58, 237, 0.1);
   --success-light: #047857;
@@ -617,6 +617,76 @@ button,
 @media (prefers-reduced-motion: reduce) {
   .generation-shimmer,
   .generation-tip {
+    animation: none;
+  }
+}
+
+
+/* ---------------------------------------------------------------------
+   Intérieur de l'app (.app-ui, posé par DashboardShell) : outil de travail
+   sobre — titres moins « affiche », boutons plus discrets, survols sans
+   rebond. N'affecte jamais la landing.
+   --------------------------------------------------------------------- */
+.app-ui h1 {
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.app-ui h2 {
+  font-weight: 600;
+  letter-spacing: -0.012em;
+}
+
+.app-ui button,
+.app-ui [role="button"] {
+  font-weight: 500;
+}
+
+.app-ui .lift:hover {
+  transform: none;
+  box-shadow: none;
+  border-color: color-mix(in srgb, var(--foreground) 18%, transparent);
+}
+
+[data-theme="light"].app-ui .lift:hover,
+[data-theme="light"] .app-ui .lift:hover {
+  box-shadow: 0 1px 3px rgba(16, 12, 40, 0.06);
+}
+
+/* Raccourci clavier affiché à côté d'un champ ou d'une action. */
+.kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  padding: 0 0.3rem;
+  border-radius: 0.3rem;
+  border: 1px solid var(--border-subtle);
+  background: color-mix(in srgb, var(--foreground) 4%, transparent);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--foreground-muted);
+  font-family: var(--font-body), system-ui, sans-serif;
+}
+
+/* Ombre très légère des cartes en thème clair (en sombre, la bordure suffit). */
+[data-theme="light"] .surface-card {
+  box-shadow: 0 1px 2px rgba(16, 12, 40, 0.04);
+}
+
+/* Entrée de page de l'app : simple fondu court (pas de flou ni de glissement). */
+.app-ui .page-enter {
+  animation: app-fade 0.2s ease-out both;
+}
+@keyframes app-fade {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-ui .page-enter {
     animation: none;
   }
 }

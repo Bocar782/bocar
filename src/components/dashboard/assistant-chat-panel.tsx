@@ -111,7 +111,7 @@ export function AssistantChatPanel({
   }
 
   return (
-    <div className="flex h-[calc(100vh-14rem)] min-h-[32rem] flex-col overflow-hidden rounded-2xl border border-border-subtle bg-background-card">
+    <div className="flex h-[calc(100vh-14rem)] min-h-[32rem] flex-col overflow-hidden rounded-xl border border-border-subtle bg-background-card">
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle px-5 py-4">
         <div className="flex min-w-0 items-center gap-2.5">
           <BrandMark size={28} />
@@ -123,7 +123,7 @@ export function AssistantChatPanel({
         <select
           value={chapterIndex}
           onChange={(e) => setChapterIndex(Number(e.target.value))}
-          className="max-w-[60%] rounded-full border border-border-subtle bg-overlay/[0.03] px-3 py-1.5 text-xs text-foreground focus:border-accent-violet/50 focus:outline-none"
+          className="max-w-[60%] rounded-lg border border-border-subtle bg-overlay/[0.03] px-3 py-1.5 text-xs text-foreground focus:border-accent-violet/50 focus:outline-none"
         >
           {chapters.map((chapter) => (
             <option key={chapter.position} value={chapter.position} disabled={chapter.locked}>
@@ -149,7 +149,7 @@ export function AssistantChatPanel({
                   key={suggestion}
                   type="button"
                   onClick={() => sendMessage(suggestion)}
-                  className="rounded-full border border-border-subtle bg-overlay/[0.03] px-3 py-1.5 text-xs text-foreground-muted transition-colors hover:border-overlay/20 hover:bg-overlay/[0.06] hover:text-foreground"
+                  className="rounded-lg border border-border-subtle bg-overlay/[0.03] px-3 py-1.5 text-xs text-foreground-muted transition-colors hover:border-overlay/20 hover:bg-overlay/[0.06] hover:text-foreground"
                 >
                   {suggestion}
                 </button>
@@ -161,15 +161,15 @@ export function AssistantChatPanel({
         {messages.map((message, i) => (
           <div key={i} className={message.role === "user" ? "flex justify-end" : "flex justify-start"}>
             {message.role === "user" ? (
-              <p className="max-w-[85%] rounded-2xl rounded-tr-sm bg-gradient-to-r from-brand-from via-brand-via to-brand-to px-3.5 py-2 text-sm text-white shadow-[0_4px_16px_-6px_var(--accent-violet)]">
+              <p className="max-w-[85%] rounded-xl rounded-tr-sm px-3.5 py-2 text-sm bg-background-card text-foreground shadow-sm ring-1 ring-border-subtle">
                 {message.content}
               </p>
             ) : message.content ? (
-              <div className="max-w-[85%] rounded-2xl rounded-tl-sm border border-border-subtle bg-overlay/[0.04] px-3.5 py-2 text-sm text-foreground">
+              <div className="max-w-[85%] rounded-xl rounded-tl-sm border border-border-subtle bg-overlay/[0.04] px-3.5 py-2 text-sm text-foreground">
                 <MarkdownContent content={message.content} />
               </div>
             ) : (
-              <div className="flex gap-1 rounded-2xl rounded-tl-sm border border-border-subtle bg-overlay/[0.04] px-3.5 py-3">
+              <div className="flex gap-1 rounded-xl rounded-tl-sm border border-border-subtle bg-overlay/[0.04] px-3.5 py-3">
                 <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-accent-violet-light" />
                 <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-accent-violet-light [animation-delay:150ms]" />
                 <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-accent-violet-light [animation-delay:300ms]" />
@@ -196,7 +196,7 @@ export function AssistantChatPanel({
         <button
           type="submit"
           disabled={isStreaming || !input.trim()}
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-r from-brand-from via-brand-via to-brand-to text-white transition-all hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:brightness-100"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white transition-all hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:brightness-100 bg-accent-violet"
           aria-label="Envoyer"
         >
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none">

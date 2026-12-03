@@ -112,7 +112,7 @@ export function ChapterChat({
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-label={open ? "Fermer le chat avec Tavyra" : "Ouvrir le chat avec Tavyra"}
-        className="fixed bottom-4 right-4 z-50 flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-brand-from via-brand-via to-brand-to text-white shadow-[0_8px_30px_-8px_var(--accent-violet)] transition-all hover:scale-105 hover:shadow-[0_10px_40px_-6px_var(--accent-violet)] sm:bottom-6 sm:right-6 sm:h-14 sm:w-14"
+        className="fixed bottom-4 right-4 z-50 flex h-12 w-12 items-center justify-center rounded-full text-white transition-all hover:scale-105 sm:bottom-6 sm:right-6 sm:h-14 sm:w-14 bg-accent-violet"
       >
         {open ? (
           <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
@@ -136,7 +136,7 @@ export function ChapterChat({
       </button>
 
       {open && (
-        <div className="fixed bottom-20 right-4 z-50 flex h-[32rem] max-h-[70vh] w-[23rem] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-3xl border border-border-subtle bg-background-elevated/95 shadow-2xl backdrop-blur-xl sm:bottom-24 sm:right-6">
+        <div className="fixed bottom-20 right-4 z-50 flex h-[32rem] max-h-[70vh] w-[23rem] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-xl border border-border-subtle bg-background-elevated/95 shadow-2xl sm:bottom-24 sm:right-6">
             <div
               aria-hidden
               className="h-px w-full shrink-0 bg-border-subtle"
@@ -168,7 +168,7 @@ export function ChapterChat({
                         key={suggestion}
                         type="button"
                         onClick={() => sendMessage(suggestion)}
-                        className="rounded-full border border-border-subtle bg-white/[0.03] px-3 py-1.5 text-xs text-foreground-muted transition-colors hover:border-white/20 hover:bg-white/[0.06] hover:text-foreground"
+                        className="rounded-lg border border-border-subtle bg-white/[0.03] px-3 py-1.5 text-xs text-foreground-muted transition-colors hover:border-white/20 hover:bg-white/[0.06] hover:text-foreground"
                       >
                         {suggestion}
                       </button>
@@ -183,15 +183,15 @@ export function ChapterChat({
                   className={message.role === "user" ? "flex justify-end" : "flex justify-start"}
                 >
                   {message.role === "user" ? (
-                    <p className="max-w-[85%] rounded-2xl rounded-tr-sm bg-gradient-to-r from-brand-from via-brand-via to-brand-to px-3.5 py-2 text-sm text-white shadow-[0_4px_16px_-6px_var(--accent-violet)]">
+                    <p className="max-w-[85%] rounded-xl rounded-tr-sm px-3.5 py-2 text-sm bg-background-card text-foreground shadow-sm ring-1 ring-border-subtle">
                       {message.content}
                     </p>
                   ) : message.content ? (
-                    <div className="max-w-[85%] rounded-2xl rounded-tl-sm border border-border-subtle bg-white/[0.04] px-3.5 py-2 text-sm text-foreground">
+                    <div className="max-w-[85%] rounded-xl rounded-tl-sm border border-border-subtle bg-white/[0.04] px-3.5 py-2 text-sm text-foreground">
                       <MarkdownContent content={message.content} />
                     </div>
                   ) : (
-                    <div className="flex gap-1 rounded-2xl rounded-tl-sm border border-border-subtle bg-white/[0.04] px-3.5 py-3">
+                    <div className="flex gap-1 rounded-xl rounded-tl-sm border border-border-subtle bg-white/[0.04] px-3.5 py-3">
                       <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-accent-violet-light" />
                       <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-accent-violet-light [animation-delay:150ms]" />
                       <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-accent-violet-light [animation-delay:300ms]" />
@@ -218,7 +218,7 @@ export function ChapterChat({
               <button
                 type="submit"
                 disabled={isStreaming || !input.trim()}
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-r from-brand-from via-brand-via to-brand-to text-white transition-all hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:brightness-100"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white transition-all hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:brightness-100 bg-accent-violet"
                 aria-label="Envoyer"
               >
                 <svg width="15" height="15" viewBox="0 0 16 16" fill="none">

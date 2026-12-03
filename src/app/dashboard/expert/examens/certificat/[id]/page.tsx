@@ -25,12 +25,12 @@ export default async function CertificatePage(props: PageProps<"/dashboard/exper
           <a href="/dashboard/expert/examens" className="text-sm text-foreground-muted hover:text-foreground">← Retour aux examens</a>
           <PrintButton />
         </div>
-        <div className="rounded-3xl border-2 border-accent-violet/30 bg-background-card p-8 text-center sm:p-14">
+        <div className="rounded-xl border-2 border-accent-violet/30 bg-background-card p-8 text-center sm:p-14">
           <div className="flex items-center justify-center gap-2">
             <BrandMark size={36} />
             <span className="text-xl font-semibold tracking-tight text-foreground">Tavyra</span>
           </div>
-          <p className="mt-10 text-xs font-semibold uppercase tracking-[0.25em] text-foreground-muted">Certificat de réussite</p>
+          <p className="mt-10 text-xs font-semibold text-foreground-muted">Certificat de réussite</p>
           <p className="mt-6 text-sm text-foreground-muted">Ce certificat atteste que</p>
           <p className="mt-2 text-2xl font-semibold text-foreground sm:text-3xl">{holder}</p>
           <p className="mt-6 text-sm text-foreground-muted">a réussi l&apos;examen</p>

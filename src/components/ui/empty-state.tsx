@@ -25,10 +25,10 @@ export function EmptyState({
 }) {
   return (
     <div
-      className={`rounded-2xl border border-dashed border-border-subtle bg-overlay/[0.015] px-6 py-10 text-center ${className}`}
+      className={`rounded-xl border border-dashed border-border-subtle px-6 py-10 text-center ${className}`}
     >
       {icon && (
-        <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-accent-violet/12 text-accent-violet-light">
+        <span className="mx-auto flex h-10 w-10 items-center justify-center rounded-lg border border-border-subtle bg-background-card text-foreground-muted">
           {icon}
         </span>
       )}

@@ -8,7 +8,7 @@ import { signOut } from "../../actions";
 
 function Stat({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
-    <div className="rounded-2xl border border-border-subtle bg-background-card p-4">
+    <div className="rounded-xl border border-border-subtle bg-background-card p-4">
       <p className="text-xs text-foreground-muted">{label}</p>
       <p className="mt-1 text-2xl font-semibold text-foreground">{value}</p>
       {sub && <p className="mt-0.5 text-xs text-foreground-muted">{sub}</p>}
@@ -73,7 +73,7 @@ export default async function AnalyticsPage() {
         <p className="mt-1 text-sm text-foreground-muted">Tout est calculé à partir de tes activités réelles sur Tavyra.</p>
 
         {empty ? (
-          <div className="mt-8 rounded-2xl border border-dashed border-border-subtle bg-background-card p-8 text-center">
+          <div className="mt-8 rounded-xl border border-dashed border-border-subtle bg-background-card p-8 text-center">
             <p className="text-sm font-medium text-foreground">Pas encore assez d&apos;activité à analyser.</p>
             <p className="mt-1 text-sm text-foreground-muted">Termine une formation, passe un examen ou lance une mission : tes statistiques apparaîtront ici.</p>
           </div>
@@ -88,13 +88,13 @@ export default async function AnalyticsPage() {
             </div>
 
             <div className="mt-4 grid gap-4 lg:grid-cols-[1.6fr_1fr]">
-              <div className="rounded-2xl border border-border-subtle bg-background-card p-5">
+              <div className="rounded-xl border border-border-subtle bg-background-card p-5">
                 <h2 className="text-sm font-semibold text-foreground">Évolution de tes résultats</h2>
                 <div className="mt-4">
                   {a.timeline.length > 0 ? <ScoreChart points={a.timeline} /> : <p className="text-sm text-foreground-muted">Tes notes d&apos;examens, de missions et de simulations s&apos;afficheront ici.</p>}
                 </div>
               </div>
-              <div className="rounded-2xl border border-border-subtle bg-background-card p-5">
+              <div className="rounded-xl border border-border-subtle bg-background-card p-5">
                 <h2 className="text-sm font-semibold text-foreground">Objectifs</h2>
                 <p className="mt-3 text-3xl font-semibold text-foreground">{a.goals.avgProgress} %</p>
                 <p className="text-xs text-foreground-muted">avancement moyen · {a.goals.active} actif{a.goals.active > 1 ? "s" : ""}, {a.goals.completed} atteint{a.goals.completed > 1 ? "s" : ""}</p>
@@ -106,17 +106,17 @@ export default async function AnalyticsPage() {
             </div>
 
             <div className="mt-4 grid gap-4 md:grid-cols-2">
-              <div className="rounded-2xl border border-border-subtle bg-background-card p-5">
+              <div className="rounded-xl border border-border-subtle bg-background-card p-5">
                 <h2 className="text-sm font-semibold text-foreground">Compétences acquises</h2>
                 {a.acquired.length > 0 ? (
                   <ul className="mt-3 flex flex-wrap gap-2">
-                    {a.acquired.map((s) => <li key={s} className="rounded-full bg-success/12 px-3 py-1 text-xs text-success-light">✓ {s}</li>)}
+                    {a.acquired.map((s) => <li key={s} className="rounded-lg bg-success/12 px-3 py-1 text-xs text-success-light">✓ {s}</li>)}
                   </ul>
                 ) : (
                   <p className="mt-2 text-sm text-foreground-muted">Réussis un examen, une mission ou une formation pour valider une compétence.</p>
                 )}
               </div>
-              <div className="rounded-2xl border border-border-subtle bg-background-card p-5">
+              <div className="rounded-xl border border-border-subtle bg-background-card p-5">
                 <h2 className="text-sm font-semibold text-foreground">À améliorer</h2>
                 {a.toImprove.length > 0 ? (
                   <ul className="mt-3 space-y-1.5 text-sm text-foreground-muted">{a.toImprove.map((s) => <li key={s}>• {s}</li>)}</ul>
@@ -127,7 +127,7 @@ export default async function AnalyticsPage() {
             </div>
 
             {a.recommendations.length > 0 && (
-              <div className="mt-4 rounded-2xl border border-border-subtle bg-background-card p-5">
+              <div className="mt-4 rounded-xl border border-border-subtle bg-background-card p-5">
                 <h2 className="text-sm font-semibold text-foreground">Recommandations pour toi</h2>
                 <ul className="mt-3 space-y-2">
                   {a.recommendations.map((r) => (

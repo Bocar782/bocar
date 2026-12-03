@@ -15,7 +15,7 @@ const EXAMPLES = ["E-commerce", "Marketing digital", "Vente B2B", "Gestion de pr
 function ScoreBadge({ score }: { score: number }) {
   const ok = score >= MISSION_PASS_SCORE;
   return (
-    <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${ok ? "bg-success/15 text-success-light" : "bg-warning/15 text-warning-light"}`}>
+    <span className={`rounded-md px-2 py-0.5 text-xs font-semibold ${ok ? "bg-success/15 text-success-light" : "bg-warning/15 text-warning-light"}`}>
       {score}/100
     </span>
   );
@@ -119,7 +119,7 @@ export function MissionsClient({
               e.preventDefault();
               void create();
             }}
-            className="rounded-2xl border border-border-subtle bg-background-card p-5 sm:p-6"
+            className="rounded-xl border border-border-subtle bg-background-card p-5 sm:p-6"
           >
             <h2 className="text-base font-semibold text-foreground">Quelle compétence veux-tu maîtriser ?</h2>
             <p className="mt-1 text-sm text-foreground-muted">
@@ -131,7 +131,7 @@ export function MissionsClient({
                   key={ex}
                   type="button"
                   onClick={() => setForm({ ...form, skill: ex })}
-                  className="rounded-full border border-border-subtle px-3 py-1 text-xs text-foreground-muted hover:border-accent-violet/40 hover:text-foreground"
+                  className="rounded-lg border border-border-subtle px-3 py-1 text-xs text-foreground-muted hover:border-accent-violet/40 hover:text-foreground"
                 >
                   {ex}
                 </button>
@@ -162,8 +162,8 @@ export function MissionsClient({
           </form>
         ) : (
           <div className="space-y-4">
-            <div className="rounded-2xl border border-border-subtle bg-background-card p-5 sm:p-6">
-              <p className="text-xs font-semibold uppercase tracking-wide text-accent-violet-light">{selected.skill}</p>
+            <div className="rounded-xl border border-border-subtle bg-background-card p-5 sm:p-6">
+              <p className="text-xs font-semibold text-accent-violet-light">{selected.skill}</p>
               <h2 className="mt-1 text-lg font-semibold text-foreground">{selected.title}</h2>
               <p className="mt-2 text-sm text-foreground-muted">{selected.objective}</p>
               <div className="mt-4 flex items-center gap-3">
@@ -179,7 +179,7 @@ export function MissionsClient({
               const isOpen = openStep === i;
               const history = (submissions[selected.id] ?? []).filter((s) => s.stepIndex === i);
               return (
-                <div key={key} className={`rounded-2xl border bg-background-card ${step.status === "locked" ? "border-border-subtle opacity-60" : "border-border-subtle"}`}>
+                <div key={key} className={`rounded-xl border bg-background-card ${step.status === "locked" ? "border-border-subtle opacity-60" : "border-border-subtle"}`}>
                   <button
                     type="button"
                     disabled={step.status === "locked"}
@@ -187,7 +187,7 @@ export function MissionsClient({
                     className="flex w-full items-center justify-between gap-3 p-4 text-left sm:p-5"
                   >
                     <span className="min-w-0">
-                      <span className="block text-xs font-semibold uppercase tracking-wide text-foreground-muted">
+                      <span className="block text-xs font-semibold text-foreground-muted">
                         {step.isFinal ? "Mission finale" : `Mission ${i + 1}`}
                       </span>
                       <span className="mt-0.5 block text-sm font-semibold text-foreground">{step.title}</span>

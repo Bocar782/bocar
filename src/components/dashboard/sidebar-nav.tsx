@@ -17,7 +17,7 @@ import {
   IconSpark,
   IconUser,
 } from "./icons";
-import type { ComponentType, SVGProps } from "react";
+import type { ComponentType, ReactNode, SVGProps } from "react";
 
 type NavItem = {
   label: string;
@@ -25,22 +25,23 @@ type NavItem = {
   icon: ComponentType<SVGProps<SVGSVGElement>>;
 };
 
-// Prompt 06.1 : nav interne partagée par toutes les pages "app" (tableau de
-// bord, bibliothèque, création, assistant, profil) — la lecture de
+// Nav interne partagée par toutes les pages "app". La lecture de
 // formation/d'analyse (/dashboard/formations/[id], /dashboard/analyses/[id])
-// reste volontairement hors de ce shell : expérience de lecture immersive,
-// pas de sidebar.
+// reste volontairement hors de ce shell : expérience de lecture immersive.
 export const NAV_ITEMS: NavItem[] = [
   { label: "Tableau de bord", href: "/dashboard", icon: IconHome },
   { label: "Bibliothèque", href: "/dashboard/formations", icon: IconLibrary },
   { label: "Créer une formation", href: "/dashboard/creer", icon: IconPlusCircle },
   { label: "Assistant", href: "/dashboard/assistant", icon: IconChat },
+];
+
+export const ACCOUNT_NAV_ITEMS: NavItem[] = [
   { label: "Profil", href: "/dashboard/profil", icon: IconUser },
   { label: "Paramètres", href: "/dashboard/parametres", icon: IconSettings },
 ];
 
-// Plan Expert : toujours visibles (les non-Expert voient une page de
-// présentation verrouillée en cliquant — voir components/expert/expert-locked.tsx).
+// Plan Expert : toujours visibles. Sans abonnement Expert, chaque entrée
+// mène directement aux offres (le serveur redirige aussi).
 export const EXPERT_NAV_ITEMS: NavItem[] = [
   { label: "Espace Expert", href: "/dashboard/expert", icon: IconSpark },
   { label: "Mentor IA", href: "/dashboard/expert/mentor", icon: IconBrain },
@@ -53,7 +54,7 @@ export const EXPERT_NAV_ITEMS: NavItem[] = [
   { label: "Tableau intelligent", href: "/dashboard/expert/analytique", icon: IconChartLine },
 ];
 
-function isActive(pathname: string, href: string) {
+export function isNavItemActive(pathname: string, href: string) {
   if (href === "/dashboard") return pathname === "/dashboard";
   if (href === "/dashboard/expert") return pathname === "/dashboard/expert";
   return pathname === href || pathname.startsWith(`${href}/`);
@@ -76,30 +77,30 @@ function NavLink({
       href={item.href}
       onClick={onNavigate}
       aria-current={active ? "page" : undefined}
-      className={`group relative flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-all duration-200 ${
+      className={`group flex h-8 items-center gap-2.5 rounded-md px-2 text-[13px] transition-colors ${
         active
-          ? "bg-accent-violet/[0.12] text-foreground shadow-[inset_0_0_0_1px_rgba(167,139,250,0.18)]"
-          : "text-foreground-muted hover:translate-x-0.5 hover:bg-overlay/[0.05] hover:text-foreground"
+          ? "bg-overlay/[0.07] font-medium text-foreground"
+          : "text-foreground-muted hover:bg-overlay/[0.04] hover:text-foreground"
       }`}
     >
-      {active && (
-        <span
-          aria-hidden
-          className="bg-brand absolute -left-4 top-1/2 h-6 w-1 -translate-y-1/2 rounded-r-full"
-        />
+      <Icon
+        width={16}
+        height={16}
+        className={`shrink-0 ${active ? "text-accent-violet-light" : "text-foreground-muted group-hover:text-foreground"}`}
+      />
+      <span className="truncate">{item.label}</span>
+      {locked && (
+        <IconLock width={12} height={12} className="ml-auto shrink-0 opacity-50" aria-label="Réservé au plan Expert" />
       )}
-      <span
-        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-colors ${
-          active
-            ? "bg-brand text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_6px_16px_-8px_var(--glow)]"
-            : "text-foreground-muted group-hover:text-foreground"
-        }`}
-      >
-        <Icon width={18} height={18} />
-      </span>
-      {item.label}
-      {locked && <IconLock width={13} height={13} className="ml-auto opacity-60" aria-label="Réservé au plan Expert" />}
     </Link>
+  );
+}
+
+function SectionTitle({ children }: { children: ReactNode }) {
+  return (
+    <p className="mb-1 mt-6 flex items-center justify-between px-2 text-[11px] font-medium text-foreground-muted/80">
+      {children}
+    </p>
   );
 }
 
@@ -107,30 +108,40 @@ export function SidebarNav({ onNavigate, isExpert = false }: { onNavigate?: () =
   const pathname = usePathname();
 
   return (
-    <nav className="flex flex-col gap-1">
+    <nav className="flex flex-col gap-0.5" aria-label="Navigation principale">
       {NAV_ITEMS.map((item) => (
-        <NavLink key={item.href} item={item} active={isActive(pathname, item.href)} onNavigate={onNavigate} />
+        <NavLink key={item.href} item={item} active={isNavItemActive(pathname, item.href)} onNavigate={onNavigate} />
       ))}
-      <p className="mb-1 mt-5 flex items-center gap-2 px-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-foreground-muted">
-        Expert
-        {!isExpert && (
-          <span className="rounded-full bg-accent-violet/15 px-1.5 py-0.5 text-[10px] tracking-normal text-accent-violet-light">
-            24,99 €
-          </span>
-        )}
-      </p>
+
+      <SectionTitle>
+        <span>Expert</span>
+        {!isExpert && <span className="text-foreground-muted/70">24,99 €/mois</span>}
+      </SectionTitle>
       {EXPERT_NAV_ITEMS.map((item) => (
         <NavLink
           key={item.href}
-          // Sans abonnement Expert, chaque section mène directement aux
-          // offres (le serveur redirige aussi, au cas où le lien serait
-          // ouvert directement).
           item={isExpert ? item : { ...item, href: "/pricing" }}
-          active={isExpert && isActive(pathname, item.href)}
+          active={isExpert && isNavItemActive(pathname, item.href)}
           onNavigate={onNavigate}
           locked={!isExpert}
         />
       ))}
+
+      <SectionTitle>Compte</SectionTitle>
+      {ACCOUNT_NAV_ITEMS.map((item) => (
+        <NavLink key={item.href} item={item} active={isNavItemActive(pathname, item.href)} onNavigate={onNavigate} />
+      ))}
     </nav>
   );
+}
+
+/** Libellé de la page courante (fil d'Ariane de la barre du haut). */
+export function pageTrail(pathname: string): string[] {
+  if (pathname.startsWith("/dashboard/expert")) {
+    const item = EXPERT_NAV_ITEMS.find((i) => i.href !== "/dashboard/expert" && isNavItemActive(pathname, i.href));
+    return item ? ["Expert", item.label] : ["Expert"];
+  }
+  const all = [...NAV_ITEMS, ...ACCOUNT_NAV_ITEMS];
+  const item = all.find((i) => isNavItemActive(pathname, i.href));
+  return [item?.label ?? "Tableau de bord"];
 }

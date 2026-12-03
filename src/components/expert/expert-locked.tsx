@@ -22,8 +22,8 @@ export function ExpertLocked({
   return (
     <DashboardShell userEmail={userEmail} isPro={tier !== "free"} onSignOut={signOut}>
       <div className="mx-auto w-full max-w-2xl">
-        <div className="rounded-3xl border border-border-subtle bg-background-card p-6 sm:p-10">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-accent-violet/12 px-3 py-1 text-xs font-semibold text-accent-violet-light">
+        <div className="rounded-xl border border-border-subtle bg-background-card p-6 sm:p-10">
+          <span className="inline-flex items-center gap-1.5 rounded-lg bg-accent-violet/12 px-3 py-1 text-xs font-semibold text-accent-violet-light">
             <IconLock width={13} height={13} />
             Réservé au plan Expert
           </span>

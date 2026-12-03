@@ -20,14 +20,14 @@ export function GeneratorTabs({
   const [tab, setTab] = useState<"course" | "analysis">("course");
 
   return (
-    <div className="flex w-full flex-col items-center">
-      <div className="mb-8 inline-flex rounded-full border border-border-subtle bg-overlay/[0.02] p-1">
+    <div className="flex w-full flex-col items-start">
+      <div className="mb-6 inline-flex rounded-lg border border-border-subtle bg-overlay/[0.03] p-0.5">
         <button
           type="button"
           onClick={() => setTab("course")}
-          className={`rounded-full px-4 py-2 text-sm font-medium transition-colors ${
+          className={`rounded-md px-3.5 py-1.5 text-sm font-medium transition-colors ${
             tab === "course"
-              ? "bg-gradient-to-r from-brand-from via-brand-via to-brand-to text-white"
+              ? "bg-background-card text-foreground shadow-sm ring-1 ring-border-subtle"
               : "text-foreground-muted hover:text-foreground"
           }`}
         >
@@ -36,9 +36,9 @@ export function GeneratorTabs({
         <button
           type="button"
           onClick={() => setTab("analysis")}
-          className={`rounded-full px-4 py-2 text-sm font-medium transition-colors ${
+          className={`rounded-md px-3.5 py-1.5 text-sm font-medium transition-colors ${
             tab === "analysis"
-              ? "bg-gradient-to-r from-brand-from via-brand-via to-brand-to text-white"
+              ? "bg-background-card text-foreground shadow-sm ring-1 ring-border-subtle"
               : "text-foreground-muted hover:text-foreground"
           }`}
         >

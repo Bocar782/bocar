@@ -4,30 +4,30 @@ import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode } from "reac
 export type ButtonVariant = "primary" | "secondary" | "ghost";
 export type ButtonSize = "sm" | "md";
 
-// - primary : pilule au dégradé de marque, reflet qui balaie au survol
-//   (voir .btn-brand dans globals.css).
-// - secondary : pilule à bordure translucide (action secondaire).
+// - primary : aplat de la couleur de marque (voir .btn-brand dans globals.css).
+// - secondary : surface neutre bordée (action secondaire).
 // - ghost : texte seul, sans fond ni bordure (action discrète).
+// Angles légèrement arrondis (rounded-lg) plutôt qu'en pilule : rendu
+// d'outil de travail, plus sobre.
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary: "btn-brand text-white",
   secondary:
-    "border border-border-subtle bg-overlay/[0.04] text-foreground backdrop-blur hover:border-accent-violet/40 hover:bg-overlay/[0.08]",
-  ghost: "text-foreground-muted hover:text-foreground",
+    "border border-border-subtle bg-background-card text-foreground hover:border-overlay/[0.18] hover:bg-overlay/[0.04]",
+  ghost: "text-foreground-muted hover:bg-overlay/[0.05] hover:text-foreground",
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
-  sm: "px-4 py-2 text-xs",
-  md: "px-6 py-2.5 text-sm",
+  sm: "h-8 px-3 text-xs",
+  md: "h-10 px-4 text-sm",
 };
 
 const BASE =
-  "inline-flex items-center justify-center gap-2 rounded-full font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-violet/60 focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-40";
+  "inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-violet/60 focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-40";
 
 function buttonClassName(variant: ButtonVariant, size: ButtonSize, fullWidth?: boolean, className = "") {
   return [
     BASE,
     VARIANT_CLASSES[variant],
-    variant === "primary" ? "font-semibold" : "",
     SIZE_CLASSES[size],
     fullWidth ? "w-full" : "",
     className,

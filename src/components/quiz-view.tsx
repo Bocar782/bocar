@@ -161,7 +161,7 @@ export function QuizView({
         <Card variant="elevated">
           {phase === "intro" && (
             <div className="flex flex-col items-center py-6 text-center">
-              <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-accent-violet/12 text-accent-violet-light">
+              <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-accent-violet/12 text-accent-violet-light">
                 <svg aria-hidden width="22" height="22" viewBox="0 0 24 24" fill="none">
                   <path
                     d="M9 11l2.5 2.5L16 9"
@@ -187,7 +187,7 @@ export function QuizView({
             <div>
               <div className="h-1 w-full overflow-hidden rounded-full bg-white/[0.06]">
                 <div
-                  className="h-full rounded-full bg-gradient-to-r from-brand-from via-brand-via to-brand-to transition-[width] duration-500 ease-out"
+                  className="h-full rounded-full transition-[width] duration-500 ease-out bg-accent-violet"
                   style={{ width: `${((currentIndex + 1) / quiz.length) * 100}%` }}
                 />
               </div>
@@ -240,7 +240,7 @@ export function QuizView({
                 <button
                   type="button"
                   onClick={() => setReviewFilter("all")}
-                  className={`rounded-full border px-3.5 py-1.5 text-xs transition-colors ${
+                  className={`rounded-lg border px-3.5 py-1.5 text-xs transition-colors ${
                     reviewFilter === "all"
                       ? "border-accent-violet/40 bg-accent-violet/10 text-foreground"
                       : "border-border-subtle bg-white/[0.03] text-foreground-muted hover:bg-white/[0.06]"
@@ -251,7 +251,7 @@ export function QuizView({
                 <button
                   type="button"
                   onClick={() => setReviewFilter("mistakes")}
-                  className={`rounded-full border px-3.5 py-1.5 text-xs transition-colors ${
+                  className={`rounded-lg border px-3.5 py-1.5 text-xs transition-colors ${
                     reviewFilter === "mistakes"
                       ? "border-accent-violet/40 bg-accent-violet/10 text-foreground"
                       : "border-border-subtle bg-white/[0.03] text-foreground-muted hover:bg-white/[0.06]"
@@ -317,7 +317,7 @@ function QuestionCard({
   return (
     <div key={index} className="rise">
       <div className="flex items-center justify-between gap-3">
-        <span className="text-xs font-semibold uppercase tracking-[0.16em] text-accent-violet-light">
+        <span className="text-xs font-semibold text-accent-violet-light">
           Question {index + 1}/{total}
         </span>
         <span className="text-xs text-foreground-muted">{progress}%</span>
@@ -332,7 +332,7 @@ function QuestionCard({
         {question.question}
       </h3>
       {multiple && (
-        <p className="mt-1.5 text-xs font-medium uppercase tracking-wide text-accent-blue-light">
+        <p className="mt-1.5 text-xs font-medium text-accent-blue-light">
           Plusieurs réponses possibles
         </p>
       )}
@@ -345,9 +345,9 @@ function QuestionCard({
               type="button"
               onClick={() => onToggle(i)}
               aria-pressed={selected.includes(i)}
-              className={`rounded-2xl border px-4 py-5 text-center text-sm font-semibold transition-all duration-200 active:scale-[0.98] ${
+              className={`rounded-xl border px-4 py-5 text-center text-sm font-semibold transition-all duration-200 active:scale-[0.98] ${
                 selected.includes(i)
-                  ? "border-accent-violet/70 bg-accent-violet/[0.12] text-foreground shadow-[0_10px_30px_-16px_var(--glow)]"
+                  ? "border-accent-violet/70 bg-accent-violet/[0.12] text-foreground"
                   : "border-border-subtle bg-overlay/[0.03] text-foreground-muted hover:-translate-y-0.5 hover:border-accent-violet/40 hover:text-foreground"
               }`}
             >
@@ -365,9 +365,9 @@ function QuestionCard({
                 type="button"
                 onClick={() => onToggle(i)}
                 aria-pressed={active}
-                className={`group flex w-full items-center gap-3.5 rounded-2xl border px-4 py-3.5 text-left text-sm transition-all duration-200 active:scale-[0.99] ${
+                className={`group flex w-full items-center gap-3.5 rounded-xl border px-4 py-3.5 text-left text-sm transition-all duration-200 active:scale-[0.99] ${
                   active
-                    ? "border-accent-violet/70 bg-accent-violet/[0.12] text-foreground shadow-[0_10px_30px_-16px_var(--glow)]"
+                    ? "border-accent-violet/70 bg-accent-violet/[0.12] text-foreground"
                     : "border-border-subtle bg-overlay/[0.03] text-foreground-muted hover:-translate-y-0.5 hover:border-accent-violet/40 hover:text-foreground"
                 }`}
               >
@@ -378,7 +378,7 @@ function QuestionCard({
                     multiple ? "rounded-md" : "rounded-lg"
                   } ${
                     active
-                      ? "bg-brand text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.3)]"
+                      ? "bg-brand text-white"
                       : "bg-overlay/[0.06] text-foreground-muted group-hover:text-foreground"
                   }`}
                 />
@@ -421,7 +421,7 @@ function ReviewQuestion({
           {index + 1}. {question.question}
         </p>
         <span
-          className={`flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium ${
+          className={`flex shrink-0 items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-medium ${
             isCorrect
               ? "bg-success/10 text-success-light"
               : "bg-danger/10 text-danger-light"

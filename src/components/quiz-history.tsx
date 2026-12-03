@@ -122,7 +122,7 @@ export function QuizHistory({
           <>
             <div className="mt-4 grid grid-cols-2 gap-3">
               <Card padding="sm">
-                <span className="text-xs font-medium uppercase tracking-wide text-foreground-muted">
+                <span className="text-xs font-medium text-foreground-muted">
                   Dernier résultat
                 </span>
                 <p className="mt-1 text-xl font-semibold text-foreground">
@@ -131,7 +131,7 @@ export function QuizHistory({
                 </p>
               </Card>
               <Card variant="accent-violet">
-                <span className="text-xs font-medium uppercase tracking-wide text-accent-violet-light">
+                <span className="text-xs font-medium text-accent-violet-light">
                   Meilleur score
                 </span>
                 <p className="mt-1 text-xl font-semibold text-foreground">

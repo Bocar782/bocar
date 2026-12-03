@@ -387,12 +387,12 @@ export function AnalysisGenerator({
         </p>
       </div>
       {error && <Callout tone="error" className="mb-4">{error}</Callout>}
-      <form onSubmit={handleSubmit} className="group relative rounded-[28px] p-px">
+      <form onSubmit={handleSubmit} className="group relative rounded-xl p-px">
         <div
           aria-hidden
-          className="absolute inset-0 rounded-[28px] bg-accent-violet/40 opacity-60 transition-opacity duration-500 group-focus-within:opacity-100"
+          className="absolute inset-0 rounded-xl bg-overlay/[0.1] transition-colors duration-200 group-focus-within:bg-accent-violet/60"
         />
-        <div className="relative rounded-[28px] bg-background-elevated/80 p-3 sm:p-4">
+        <div className="relative rounded-[11px] bg-background-card p-3 sm:p-4">
           <textarea
             ref={textareaRef}
             value={topic}

@@ -114,7 +114,7 @@ export function SimulatorClient({ initialSimulations }: { initialSimulations: Si
               e.preventDefault();
               void start();
             }}
-            className="rounded-2xl border border-border-subtle bg-background-card p-5 sm:p-6"
+            className="rounded-xl border border-border-subtle bg-background-card p-5 sm:p-6"
           >
             <h2 className="text-base font-semibold text-foreground">Prépare ta simulation</h2>
             <p className="mt-1 text-sm text-foreground-muted">
@@ -150,25 +150,25 @@ export function SimulatorClient({ initialSimulations }: { initialSimulations: Si
           </form>
         ) : (
           <div className="space-y-4">
-            <div className="rounded-2xl border border-border-subtle bg-background-card p-5">
-              <p className="text-xs font-semibold uppercase tracking-wide text-accent-violet-light">
+            <div className="rounded-xl border border-border-subtle bg-background-card p-5">
+              <p className="text-xs font-semibold text-accent-violet-light">
                 {selected.domain} · l&apos;IA joue : {selected.aiRole}
               </p>
               <h2 className="mt-1 text-lg font-semibold text-foreground">{selected.title}</h2>
               <p className="mt-2 text-sm leading-relaxed text-foreground-muted">{selected.context}</p>
             </div>
 
-            <div className="rounded-2xl border border-border-subtle bg-background-card">
+            <div className="rounded-xl border border-border-subtle bg-background-card">
               <div className="space-y-3 overflow-y-auto p-4 sm:p-5" style={{ maxHeight: "50vh" }}>
                 {selected.messages.map((m, i) =>
                   m.role === "user" ? (
                     <div key={i} className="flex justify-end">
-                      <p className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-tr-sm bg-brand-via px-3.5 py-2 text-sm text-white">{m.content}</p>
+                      <p className="max-w-[85%] whitespace-pre-wrap rounded-xl rounded-tr-sm bg-brand-via px-3.5 py-2 text-sm text-white">{m.content}</p>
                     </div>
                   ) : (
                     <div key={i}>
-                      <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-foreground-muted">{selected.aiRole}</p>
-                      <p className="max-w-[90%] whitespace-pre-wrap rounded-2xl rounded-tl-sm bg-overlay/[0.04] px-3.5 py-2 text-sm text-foreground">{m.content}</p>
+                      <p className="mb-1 text-[11px] font-semibold text-foreground-muted">{selected.aiRole}</p>
+                      <p className="max-w-[90%] whitespace-pre-wrap rounded-xl rounded-tl-sm bg-overlay/[0.04] px-3.5 py-2 text-sm text-foreground">{m.content}</p>
                     </div>
                   ),
                 )}
@@ -215,7 +215,7 @@ export function SimulatorClient({ initialSimulations }: { initialSimulations: Si
             </div>
 
             {selected.evaluation && (
-              <div className="rounded-2xl border border-border-subtle bg-background-card p-5 sm:p-6">
+              <div className="rounded-xl border border-border-subtle bg-background-card p-5 sm:p-6">
                 <div className="flex items-center justify-between gap-3">
                   <h3 className="text-base font-semibold text-foreground">Ton évaluation</h3>
                   <span className={`text-2xl font-semibold ${selected.evaluation.score >= 70 ? "text-success-light" : selected.evaluation.score >= 50 ? "text-warning-light" : "text-danger-light"}`}>

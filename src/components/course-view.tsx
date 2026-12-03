@@ -4,8 +4,6 @@ import { useState } from "react";
 import type { GeneratedCourse, GeneratedModule } from "@/lib/courses/schemas";
 import { FREE_PLAN_UNLOCKED_CHAPTERS } from "@/lib/courses/plan";
 import { setLessonCompletion } from "@/lib/courses/progress-actions";
-import { CourseCover } from "./dashboard/course-cover";
-import { IconGraduationCap } from "./marketing/icons";
 import { Button } from "./ui/button";
 import { Card } from "./ui/card";
 import { CourseSidebar } from "./course-sidebar";
@@ -50,17 +48,17 @@ function ChapterCard({
     <article
       id={`chapitre-${index}`}
       data-chapter-index={index}
-      className="scroll-mt-6 rounded-2xl border border-border-subtle bg-white/[0.02] p-6 sm:p-8"
+      className="scroll-mt-6 rounded-xl border border-border-subtle bg-white/[0.02] p-6 sm:p-8"
     >
       <div className="flex items-center justify-between gap-3">
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-accent-violet/12 px-3 py-1 text-xs font-semibold text-accent-violet-light">
+        <span className="inline-flex items-center gap-1.5 rounded-lg bg-accent-violet/12 px-3 py-1 text-xs font-semibold text-accent-violet-light">
           Chapitre {index + 1}
         </span>
         {chapter.id && onToggleComplete && (
           <button
             type="button"
             onClick={() => onToggleComplete(chapter.id as string, !completed)}
-            className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+            className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-3 py-1 text-xs font-medium transition-colors ${
               completed
                 ? "border-accent-blue/40 bg-accent-blue/10 text-accent-blue-light"
                 : "border-border-subtle bg-white/[0.03] text-foreground-muted hover:bg-white/[0.06] hover:text-foreground"
@@ -95,7 +93,7 @@ function ChapterCard({
 
       <Card variant="accent-blue" className="mt-2">
         <div className="flex items-center justify-between gap-3">
-          <span className="inline-flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-accent-blue-light">
+          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-accent-blue-light">
             <span aria-hidden>🔎</span>
             {chapter.example.isReal ? "Exemple concret" : "Exemple illustratif (fictif)"}
           </span>
@@ -116,7 +114,7 @@ function ChapterCard({
       </Card>
 
       <Card variant="accent-violet" className="mt-4">
-        <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-accent-violet-light">
+        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-accent-violet-light">
           <span aria-hidden>★</span>
           À retenir
         </span>
@@ -183,7 +181,7 @@ function SummarySection({ course }: { course: GeneratedCourse }) {
   return (
     <section id="resume-section" className="mt-8 scroll-mt-6">
       <Card variant="elevated">
-        <span className="text-xs font-semibold uppercase tracking-wide text-accent-blue-light">
+        <span className="text-xs font-semibold text-accent-blue-light">
           Formation terminée
         </span>
         <h2 className="mt-1.5 text-xl font-semibold tracking-tight text-foreground">
@@ -243,7 +241,7 @@ function LockedPreview({
         </div>
       </Card>
 
-      <div className="relative mt-6 max-h-[560px] overflow-hidden rounded-[28px]">
+      <div className="relative mt-6 max-h-[560px] overflow-hidden rounded-xl">
         <div
           inert
           aria-hidden
@@ -419,14 +417,14 @@ export function CourseView({
 
       <div className="mx-auto w-full max-w-3xl lg:mx-0 lg:min-w-0 lg:flex-1">
         <div id="formation-top" className="flex flex-wrap items-center gap-2 text-xs text-foreground-muted">
-          <span className="rounded-full border border-border-subtle bg-white/[0.03] px-3 py-1 font-medium text-foreground">
+          <span className="rounded-lg border border-border-subtle bg-white/[0.03] px-3 py-1 font-medium text-foreground">
             {course.domain}
           </span>
-          <span className="rounded-full border border-border-subtle bg-white/[0.03] px-3 py-1">
+          <span className="rounded-lg border border-border-subtle bg-white/[0.03] px-3 py-1">
             Niveau {course.level}
           </span>
           {isLockedForThisCourse && (
-            <span className="rounded-full border border-accent-violet/25 bg-accent-violet/[0.08] px-3 py-1 text-accent-violet-light">
+            <span className="rounded-lg border border-accent-violet/25 bg-accent-violet/[0.08] px-3 py-1 text-accent-violet-light">
               Formation gratuite
             </span>
           )}
@@ -446,18 +444,39 @@ export function CourseView({
           </Button>
         )}
 
-        {/* Image de garde de la formation (Prompt 06.8) : même dégradé
-            abstrait déterministe que les vignettes de la bibliothèque
-            (CourseCover, dérivé de l'id réel — jamais une photo stock sans
-            rapport avec le contenu), simplement en grand format ici. */}
-        <CourseCover
-          seed={courseId ?? course.title}
-          icon={<IconGraduationCap width={40} height={40} />}
-          className="mt-6 h-48 w-full rounded-[28px] sm:h-56"
-        />
+        {/* Fiche de la formation : données réelles (nombre de chapitres et de
+            modules, temps de lecture estimé à ~200 mots/minute, quiz). */}
+        <dl className="course-facts mt-7 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border-subtle bg-border-subtle sm:grid-cols-4 [&>div]:bg-background-card [&>div]:px-4 [&>div]:py-3">
+          <div>
+            <dt className="text-xs text-foreground-muted">Chapitres</dt>
+            <dd className="mt-0.5 text-sm font-medium tabular-nums text-foreground">{course.chapters.length}</dd>
+          </div>
+          <div>
+            <dt className="text-xs text-foreground-muted">Modules</dt>
+            <dd className="mt-0.5 text-sm font-medium tabular-nums text-foreground">{Math.max(course.modules?.length ?? 0, 1)}</dd>
+          </div>
+          <div>
+            <dt className="text-xs text-foreground-muted">Lecture estimée</dt>
+            <dd className="mt-0.5 text-sm font-medium tabular-nums text-foreground">
+              {Math.max(
+                1,
+                Math.round(
+                  course.chapters.reduce((sum, c) => sum + c.explanation.split(/\s+/).filter(Boolean).length, 0) / 200,
+                ),
+              )}{" "}
+              min
+            </dd>
+          </div>
+          <div>
+            <dt className="text-xs text-foreground-muted">Quiz final</dt>
+            <dd className="mt-0.5 text-sm font-medium tabular-nums text-foreground">
+              {course.quiz.length > 0 ? `${course.quiz.length} questions` : "—"}
+            </dd>
+          </div>
+        </dl>
 
-        <section className="mt-8 rounded-2xl border border-border-subtle bg-white/[0.02] p-6">
-          <h2 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-foreground-muted">
+        <section className="mt-8 rounded-xl border border-border-subtle bg-white/[0.02] p-6">
+          <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground-muted">
             <span aria-hidden className="text-accent-violet-light">
               ◆
             </span>

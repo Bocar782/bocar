@@ -14,16 +14,16 @@ export function ThemeToggle() {
   const { theme, setTheme } = useAppTheme();
 
   return (
-    <div className="inline-flex rounded-full border border-border-subtle bg-overlay/[0.02] p-1 text-sm">
+    <div className="inline-flex rounded-lg border border-border-subtle bg-overlay/[0.03] p-0.5 text-sm">
       {THEMES.map((t) => (
         <button
           key={t.value}
           type="button"
           onClick={() => setTheme(t.value)}
           aria-pressed={theme === t.value}
-          className={`flex items-center gap-2 rounded-full px-4 py-2 font-medium transition-colors ${
+          className={`flex items-center gap-2 rounded-md px-3.5 py-1.5 font-medium transition-colors ${
             theme === t.value
-              ? "bg-gradient-to-r from-brand-from via-brand-via to-brand-to text-white"
+              ? "bg-background-card text-foreground shadow-sm ring-1 ring-border-subtle"
               : "text-foreground-muted hover:text-foreground"
           }`}
         >

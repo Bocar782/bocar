@@ -30,7 +30,7 @@ export function FocusReader({ children }: { children: ReactNode }) {
             <button
               type="button"
               onClick={() => setFocused(false)}
-              className="sticky top-4 z-10 inline-flex items-center gap-2 rounded-full border border-border-subtle bg-background-card/90 px-4 py-2 text-sm font-medium text-foreground shadow-lg backdrop-blur transition-colors hover:border-accent-violet/50"
+              className="sticky top-4 z-10 inline-flex items-center gap-2 rounded-lg border border-border-subtle bg-background-card/90 px-4 py-2 text-sm font-medium text-foreground shadow-lg transition-colors hover:border-accent-violet/50"
             >
               <svg aria-hidden width="14" height="14" viewBox="0 0 16 16" fill="none">
                 <path d="M6 2v4H2M10 2v4h4M6 14v-4H2M10 14v-4h4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
@@ -41,7 +41,7 @@ export function FocusReader({ children }: { children: ReactNode }) {
             <button
               type="button"
               onClick={() => setFocused(true)}
-              className="inline-flex items-center gap-2 rounded-full border border-border-subtle bg-overlay/[0.03] px-4 py-2 text-sm font-medium text-foreground-muted transition-colors hover:border-accent-violet/50 hover:text-foreground"
+              className="inline-flex items-center gap-2 rounded-lg border border-border-subtle bg-overlay/[0.03] px-4 py-2 text-sm font-medium text-foreground-muted transition-colors hover:border-accent-violet/50 hover:text-foreground"
             >
               <svg aria-hidden width="14" height="14" viewBox="0 0 16 16" fill="none">
                 <path d="M2 6V2h4M14 6V2h-4M2 10v4h4M14 10v4h-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />

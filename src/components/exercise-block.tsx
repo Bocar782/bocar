@@ -28,7 +28,7 @@ export function ExerciseBlock({ exercise }: { exercise: { prompt: string; soluti
         >
           ✎
         </span>
-        <span className="text-xs font-semibold uppercase tracking-wide text-accent-blue-light">
+        <span className="text-xs font-semibold text-accent-blue-light">
           Exercice pratique
         </span>
       </div>
@@ -39,13 +39,13 @@ export function ExerciseBlock({ exercise }: { exercise: { prompt: string; soluti
         type="button"
         onClick={() => setRevealed((v) => !v)}
         aria-expanded={revealed}
-        className="mt-1 inline-flex items-center gap-1.5 rounded-full border border-border-subtle bg-white/[0.03] px-3 py-1.5 text-xs font-medium text-foreground-muted transition-colors hover:border-white/20 hover:bg-white/[0.06] hover:text-foreground"
+        className="mt-1 inline-flex items-center gap-1.5 rounded-lg border border-border-subtle bg-white/[0.03] px-3 py-1.5 text-xs font-medium text-foreground-muted transition-colors hover:border-white/20 hover:bg-white/[0.06] hover:text-foreground"
       >
         {revealed ? "Masquer la correction" : "Voir la correction"}
       </button>
       {revealed && (
         <div className="mt-3 rounded-lg border border-accent-violet/25 bg-accent-violet/[0.08] p-3 text-sm leading-relaxed text-foreground">
-          <span className="text-[11px] font-semibold uppercase tracking-wide text-accent-violet-light">
+          <span className="text-[11px] font-semibold text-accent-violet-light">
             Correction
           </span>
           <div className="mt-1.5">

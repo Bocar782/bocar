@@ -24,7 +24,7 @@ function UsageCard({
     ? new Date(usage.resetsAt).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })
     : null;
   return (
-    <div className="rounded-2xl border border-border-subtle bg-background-card p-5">
+    <div className="rounded-xl border border-border-subtle bg-background-card p-5">
       <div className="flex items-center gap-3">
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-accent-violet-tint text-accent-violet">
           {icon}
@@ -39,7 +39,7 @@ function UsageCard({
       </div>
       <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-overlay/[0.06]">
         <div
-          className="h-full rounded-full bg-gradient-to-r from-brand-from via-brand-via to-brand-to"
+          className="h-full rounded-full bg-accent-violet"
           style={{ width: `${Math.min(100, percentUsed)}%` }}
         />
       </div>
@@ -84,19 +84,19 @@ export default async function ProfilePage() {
           <h2 className="text-sm font-semibold text-foreground">Compte</h2>
           <dl className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <dt className="text-xs font-medium uppercase tracking-wide text-foreground-muted">
+              <dt className="text-xs font-medium text-foreground-muted">
                 Adresse email
               </dt>
               <dd className="mt-1 text-sm text-foreground">{user.email}</dd>
             </div>
             <div>
-              <dt className="text-xs font-medium uppercase tracking-wide text-foreground-muted">
+              <dt className="text-xs font-medium text-foreground-muted">
                 Membre depuis
               </dt>
               <dd className="mt-1 text-sm text-foreground">{memberSince ?? "—"}</dd>
             </div>
             <div>
-              <dt className="text-xs font-medium uppercase tracking-wide text-foreground-muted">
+              <dt className="text-xs font-medium text-foreground-muted">
                 Plan actuel
               </dt>
               <dd className="mt-1">
@@ -119,7 +119,7 @@ export default async function ProfilePage() {
 
         {usageStatuses && (
           <div className="mt-10">
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground-muted">
+            <h2 className="text-sm font-semibold text-foreground-muted">
               Utilisation
             </h2>
             <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -138,7 +138,7 @@ export default async function ProfilePage() {
         )}
 
         <div className="mt-10">
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground-muted">
+          <h2 className="text-sm font-semibold text-foreground-muted">
             Thème
           </h2>
           <p className="mt-1 text-sm text-foreground-muted">
@@ -150,7 +150,7 @@ export default async function ProfilePage() {
         </div>
 
         <div className="mt-10">
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground-muted">
+          <h2 className="text-sm font-semibold text-foreground-muted">
             Abonnement et facturation
           </h2>
           <div className="mt-4">

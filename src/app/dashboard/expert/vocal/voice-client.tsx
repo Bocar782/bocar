@@ -199,7 +199,7 @@ export function VoiceClient({ initialTurns }: { initialTurns: Turn[] }) {
 
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-[20rem_1fr]">
-      <div className="flex flex-col items-center rounded-2xl border border-border-subtle bg-background-card p-6 text-center">
+      <div className="flex flex-col items-center rounded-xl border border-border-subtle bg-background-card p-6 text-center">
         <div
           className={`flex h-28 w-28 items-center justify-center rounded-full border-2 transition-colors ${
             status === "listening"
@@ -265,7 +265,7 @@ export function VoiceClient({ initialTurns }: { initialTurns: Turn[] }) {
         {error && <p className="mt-3 text-xs text-danger-light">{error}</p>}
       </div>
 
-      <div className="rounded-2xl border border-border-subtle bg-background-card p-4 sm:p-6">
+      <div className="rounded-xl border border-border-subtle bg-background-card p-4 sm:p-6">
         <h2 className="text-sm font-semibold text-foreground">Transcription</h2>
         <div
           className="mt-4 space-y-3 overflow-y-auto"
@@ -282,7 +282,7 @@ export function VoiceClient({ initialTurns }: { initialTurns: Turn[] }) {
               className={t.role === "user" ? "flex justify-end" : ""}
             >
               <p
-                className={`max-w-[85%] whitespace-pre-wrap rounded-2xl px-3.5 py-2 text-sm ${
+                className={`max-w-[85%] whitespace-pre-wrap rounded-xl px-3.5 py-2 text-sm ${
                   t.role === "user"
                     ? "rounded-tr-sm bg-brand-via text-white"
                     : "rounded-tl-sm bg-overlay/[0.04] text-foreground"
@@ -303,7 +303,7 @@ export function VoiceClient({ initialTurns }: { initialTurns: Turn[] }) {
           ))}
           {interim && (
             <div className="flex justify-end">
-              <p className="max-w-[85%] rounded-2xl rounded-tr-sm border border-dashed border-accent-violet/40 px-3.5 py-2 text-sm text-foreground-muted">
+              <p className="max-w-[85%] rounded-xl rounded-tr-sm border border-dashed border-accent-violet/40 px-3.5 py-2 text-sm text-foreground-muted">
                 {interim}
               </p>
             </div>
