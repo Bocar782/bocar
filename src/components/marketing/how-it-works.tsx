@@ -23,11 +23,14 @@ const STEPS = [
 
 export function HowItWorks() {
   return (
-    <ol className="grid grid-cols-1 gap-px overflow-hidden rounded-xl border border-border-subtle bg-border-subtle sm:grid-cols-3">
+    <ol className="grid grid-cols-1 gap-4 sm:grid-cols-3 sm:gap-5">
       {STEPS.map((step, i) => {
         const Icon = step.icon;
         return (
-          <li key={step.title} className="relative bg-background-card p-6 sm:p-7">
+          <li
+            key={step.title}
+            className="lift relative rounded-xl border border-border-subtle bg-background-card p-6 sm:p-7"
+          >
             <div className="flex items-center justify-between">
               <span className="flex h-10 w-10 items-center justify-center rounded-lg border border-border-subtle text-foreground-muted">
                 <Icon width={19} height={19} />
