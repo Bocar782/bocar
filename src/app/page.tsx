@@ -5,7 +5,7 @@ import { AudienceBenefits } from "@/components/marketing/audience-benefits";
 import { Faq } from "@/components/marketing/faq";
 import { SHORT_FAQ_ITEMS } from "@/components/marketing/faq-data";
 import { FeatureBand } from "@/components/marketing/feature-band";
-import { HeroProductPreview } from "@/components/marketing/hero-product-preview";
+import { HeroDashboardPreview } from "@/components/marketing/hero-dashboard-preview";
 import { HeroProof } from "@/components/marketing/hero-proof";
 import { HeroTopicForm } from "@/components/marketing/hero-topic-form";
 import { HowItWorks } from "@/components/marketing/how-it-works";
@@ -72,6 +72,9 @@ export default async function Home() {
   } = await supabase.auth.getUser();
   const tier = user ? await getPlanTier(supabase, user.id) : "free";
   const onFreePlan = tier === "free";
+  // Date du jour (heure de Paris) pour l'aperçu du tableau de bord du hero,
+  // calculée ici pour que serveur et navigateur affichent la même.
+  const todayInParis = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(new Date());
 
   return (
     <ThemeScope className="theme-landing-light relative isolate flex-1 overflow-x-clip bg-background text-foreground">
@@ -133,7 +136,7 @@ export default async function Home() {
             </div>
 
             <div className="rise relative z-10 lg:pt-3 xl:-mr-8" style={{ ["--d" as string]: "250ms" }}>
-              <HeroProductPreview />
+              <HeroDashboardPreview today={todayInParis} />
             </div>
           </div>
 
