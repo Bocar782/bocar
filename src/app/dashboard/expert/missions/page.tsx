@@ -28,7 +28,7 @@ export default async function MissionsPage() {
   }
 
   return (
-    <DashboardShell userEmail={user.email ?? ""} isPro onSignOut={signOut}>
+    <DashboardShell userEmail={user.email ?? ""} isPro isExpert onSignOut={signOut}>
       <div className="mx-auto w-full max-w-5xl">
         <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">{feature.label}</h1>
         <p className="mt-1 text-sm text-foreground-muted">{feature.tagline}</p>

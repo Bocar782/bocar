@@ -14,7 +14,7 @@ export default async function ExpertHubPage() {
   const usage = isExpert ? await getExpertQuotaUsage(supabase, user.id).catch(() => []) : [];
 
   return (
-    <DashboardShell userEmail={user.email ?? ""} isPro={tier !== "free"} onSignOut={signOut}>
+    <DashboardShell userEmail={user.email ?? ""} isPro={tier !== "free"} isExpert={tier === "expert"} onSignOut={signOut}>
       <div className="mx-auto w-full max-w-5xl">
         <p className="text-xs font-semibold uppercase tracking-[0.16em] text-accent-violet-light">
           Tavyra Expert

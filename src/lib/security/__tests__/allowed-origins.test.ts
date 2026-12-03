@@ -13,7 +13,7 @@ describe("getAllowedOrigins / isAllowedOrigin", () => {
   });
 
   it("n'inclut que l'origine canonique configurée (NEXT_PUBLIC_SITE_URL de test) par défaut", () => {
-    expect(getAllowedOrigins()).toEqual(["http://localhost:3000"]);
+    expect(getAllowedOrigins()).toEqual(["http://localhost:3000", "https://tavyra.app", "https://www.tavyra.app"]);
   });
 
   it("autorise l'origine canonique configurée", () => {

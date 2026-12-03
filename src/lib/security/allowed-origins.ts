@@ -24,9 +24,14 @@ function parseAdditionalOrigins(): string[] {
     .filter((entry) => entry.length > 0);
 }
 
+// Domaines officiels de Tavyra, toujours acceptés : évite de bloquer les
+// actions du site (« Origine non autorisée ») si NEXT_PUBLIC_SITE_URL pointe
+// encore vers l'ancienne adresse Netlify après le passage au domaine.
+const OFFICIAL_ORIGINS = ["https://tavyra.app", "https://www.tavyra.app"];
+
 export function getAllowedOrigins(): string[] {
   const origins = new Set<string>();
-  for (const candidate of [getSiteUrl(), ...parseAdditionalOrigins()]) {
+  for (const candidate of [getSiteUrl(), ...OFFICIAL_ORIGINS, ...parseAdditionalOrigins()]) {
     try {
       origins.add(new URL(candidate).origin);
     } catch {

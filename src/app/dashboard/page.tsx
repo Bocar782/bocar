@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { DashboardOverview } from "@/components/dashboard/dashboard-overview";
 import { DashboardShell } from "@/components/dashboard/dashboard-shell";
 import { getDashboardStats } from "@/lib/dashboard/stats";
-import { isOnFreePlan } from "@/lib/courses/plan";
+import { getPlanTier } from "@/lib/courses/plan";
 import { listCourses } from "@/lib/courses/persist";
 import { createClient } from "@/lib/supabase/server";
 import { signOut } from "./actions";
@@ -29,10 +29,11 @@ export default async function DashboardPage() {
   // Si la migration SQL n'a pas encore été appliquée côté Supabase, ne pas
   // faire planter tout le dashboard : l'utilisateur voit juste des stats
   // vides par défaut.
-  const [courses, locked] = await Promise.all([
+  const [courses, tier] = await Promise.all([
     listCourses(supabase, user.id).catch(() => []),
-    isOnFreePlan(supabase, user.id).catch(() => true),
+    getPlanTier(supabase, user.id).catch(() => "free" as const),
   ]);
+  const locked = tier === "free";
 
   const stats = await getDashboardStats(supabase, user.id, courses).catch(() => ({
     totalCourses: courses.length,
@@ -58,7 +59,7 @@ export default async function DashboardPage() {
   const firstName = user.email?.split("@")[0] ?? "";
 
   return (
-    <DashboardShell userEmail={user.email ?? ""} isPro={!locked} onSignOut={signOut}>
+    <DashboardShell userEmail={user.email ?? ""} isPro={!locked} isExpert={tier === "expert"} onSignOut={signOut}>
       <DashboardOverview
         stats={stats}
         recentCourses={recentCourses}

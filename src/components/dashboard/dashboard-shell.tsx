@@ -14,11 +14,13 @@ function SidebarFooter({
   userEmail,
   initials,
   isPro,
+  isExpert = false,
   onSignOut,
 }: {
   userEmail: string;
   initials: string;
   isPro: boolean;
+  isExpert?: boolean;
   onSignOut: () => void | Promise<void>;
 }) {
   return (
@@ -45,7 +47,7 @@ function SidebarFooter({
           <p className="truncate text-xs font-medium text-foreground">{userEmail}</p>
           <div className="mt-1 flex items-center gap-2">
             <Badge tone={isPro ? "accent" : "neutral"} className="px-2 py-0.5 text-[10px]">
-              {isPro ? "Plan Pro" : "Plan gratuit"}
+              {isExpert ? "Plan Expert" : isPro ? "Plan Pro" : "Plan gratuit"}
             </Badge>
             <ThemeDots />
           </div>
@@ -72,11 +74,14 @@ function SidebarFooter({
 export function DashboardShell({
   userEmail,
   isPro,
+  isExpert = false,
   onSignOut,
   children,
 }: {
   userEmail: string;
   isPro: boolean;
+  /** Affiche « Plan Expert » dans le pied du menu. */
+  isExpert?: boolean;
   onSignOut: () => void | Promise<void>;
   children: ReactNode;
 }) {
@@ -106,7 +111,7 @@ export function DashboardShell({
           <SidebarNav />
         </div>
 
-        <SidebarFooter userEmail={userEmail} initials={initials} isPro={isPro} onSignOut={onSignOut} />
+        <SidebarFooter userEmail={userEmail} initials={initials} isPro={isPro} isExpert={isExpert} onSignOut={onSignOut} />
       </aside>
 
       {/* Colonne principale : topbar + tiroir en mobile uniquement, un seul
@@ -160,6 +165,7 @@ export function DashboardShell({
                 userEmail={userEmail}
                 initials={initials}
                 isPro={isPro}
+                isExpert={isExpert}
                 onSignOut={onSignOut}
               />
             </div>

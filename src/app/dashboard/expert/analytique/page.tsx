@@ -67,7 +67,7 @@ export default async function AnalyticsPage() {
   const empty = a.courses.total + a.exams.taken + a.missions.total + a.simulations.done + a.goals.active + a.goals.completed === 0;
 
   return (
-    <DashboardShell userEmail={user.email ?? ""} isPro onSignOut={signOut}>
+    <DashboardShell userEmail={user.email ?? ""} isPro isExpert onSignOut={signOut}>
       <div className="mx-auto w-full max-w-5xl">
         <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">Tableau de bord intelligent</h1>
         <p className="mt-1 text-sm text-foreground-muted">Tout est calculé à partir de tes activités réelles sur Tavyra.</p>

@@ -6,7 +6,7 @@ import { IconChartLine, IconGraduationCap } from "@/components/marketing/icons";
 import { PricingCards } from "@/components/marketing/pricing-cards";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
-import { getUsageStatuses, isOnFreePlan, type UsageStatus } from "@/lib/courses/plan";
+import { getPlanTier, getUsageStatuses, type UsageStatus } from "@/lib/courses/plan";
 import { createClient } from "@/lib/supabase/server";
 import { signOut } from "../actions";
 
@@ -57,10 +57,11 @@ export default async function ProfilePage() {
     redirect("/login");
   }
 
-  const [onFreePlan, usageStatuses] = await Promise.all([
-    isOnFreePlan(supabase, user.id).catch(() => true),
+  const [tier, usageStatuses] = await Promise.all([
+    getPlanTier(supabase, user.id).catch(() => "free" as const),
     getUsageStatuses(supabase, user.id).catch(() => null),
   ]);
+  const onFreePlan = tier === "free";
   const memberSince = user.created_at
     ? new Date(user.created_at).toLocaleDateString("fr-FR", {
         day: "numeric",
@@ -70,7 +71,7 @@ export default async function ProfilePage() {
     : null;
 
   return (
-    <DashboardShell userEmail={user.email ?? ""} isPro={!onFreePlan} onSignOut={signOut}>
+    <DashboardShell userEmail={user.email ?? ""} isPro={!onFreePlan} isExpert={tier === "expert"} onSignOut={signOut}>
       <div className="mx-auto w-full max-w-4xl">
         <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
           Profil et abonnement
@@ -100,7 +101,7 @@ export default async function ProfilePage() {
               </dt>
               <dd className="mt-1">
                 <Badge tone={onFreePlan ? "neutral" : "accent"}>
-                  {onFreePlan ? "Gratuit" : "Pro"}
+                  {tier === "expert" ? "Expert" : onFreePlan ? "Gratuit" : "Pro"}
                 </Badge>
               </dd>
             </div>
@@ -153,7 +154,7 @@ export default async function ProfilePage() {
             Abonnement et facturation
           </h2>
           <div className="mt-4">
-            <PricingCards user={user} onFreePlan={onFreePlan} />
+            <PricingCards user={user} onFreePlan={onFreePlan} tier={tier} />
           </div>
         </div>
       </div>
