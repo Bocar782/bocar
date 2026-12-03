@@ -818,3 +818,48 @@ body {
 [data-theme="light"] .text-shimmer {
   background-image: linear-gradient(100deg, #7c3aed 0%, #6d28d9 25%, #c026d3 50%, #6d28d9 75%, #7c3aed 100%);
 }
+
+/* ---------------------------------------------------------------------
+   Typographie (Plus Jakarta Sans) — hors @layer exprès : ces règles
+   s'appliquent de façon cohérente sur toute la plateforme, par-dessus les
+   graisses posées au cas par cas dans les composants. Ni tailles, ni
+   couleurs, ni structure ne changent : seulement graisse, interlettrage
+   et interlignage.
+   --------------------------------------------------------------------- */
+body {
+  font-weight: 400;
+  line-height: 1.65;
+}
+
+/* Titres principaux : très épais, resserrés, interlignage compact. */
+h1 {
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.06;
+}
+
+h2 {
+  font-weight: 700;
+  letter-spacing: -0.022em;
+  line-height: 1.15;
+}
+
+/* Sous-titres : poids intermédiaire. */
+h3,
+h4 {
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+/* Textes d'introduction (grands paragraphes) : plus fins et aérés. */
+p.text-lg,
+p.text-xl {
+  font-weight: 300;
+  line-height: 1.7;
+}
+
+/* Boutons : poids 500 à 600. */
+button,
+[role="button"] {
+  font-weight: 600;
+}

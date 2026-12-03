@@ -1,15 +1,15 @@
 import type { Metadata } from "next";
-import { Geist_Mono, Hanken_Grotesk } from "next/font/google";
+import { Geist_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import { getSiteUrl } from "@/lib/site-url";
 import "./globals.css";
 
-// Police unique du site : Hanken Grotesk, une sans-serif nette dans l'esprit
-// de DM Sans mais aux formes moins arrondies, utilisée pour le texte comme
-// pour les titres.
-const hanken = Hanken_Grotesk({
+// Typographie : Plus Jakarta Sans, sans-serif géométrique, moderne et
+// légèrement arrondie (titres très épais, textes fins — voir la section
+// "Typographie" à la fin de globals.css). Toute la plateforme l'utilise.
+const jakarta = Plus_Jakarta_Sans({
   variable: "--font-body",
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  weight: ["300", "400", "500", "600", "700", "800"],
   display: "swap",
   fallback: ["system-ui", "Segoe UI", "Arial", "sans-serif"],
 });
@@ -54,7 +54,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="fr"
-      className={`${hanken.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${jakarta.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-background text-foreground">
         {children}
