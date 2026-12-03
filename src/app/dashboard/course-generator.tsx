@@ -659,7 +659,13 @@ export function CourseGenerator({
         setCourseId(payload.courseId ?? null);
         setSaveWarning(payload.saveWarning ?? null);
         setStatus("done");
-        router.refresh();
+        // Formation enregistrée : on l'ouvre directement (l'écran de
+        // confirmation ci-dessous s'affiche le temps de la redirection).
+        if (payload.courseId && !payload.saveWarning) {
+          router.push(`/dashboard/formations/${payload.courseId}`);
+        } else {
+          router.refresh();
+        }
         return;
       }
 
@@ -743,6 +749,38 @@ export function CourseGenerator({
     setResumeNotice(null);
     setRestoredDraftNotice(null);
     setUnclearTopicNotice(null);
+  }
+
+  // Formation terminée et enregistrée (ou retrouvée après une reprise) :
+  // confirmation claire, jamais un écran vide.
+  if (status === "done" && (!course || (courseId && !saveWarning))) {
+    return (
+      <div className="flex w-full flex-col items-center py-16">
+        <Card variant="panel" padding="md" className="mx-auto w-full max-w-md text-center">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-brand text-xl text-white">✓</div>
+          <h2 className="mt-4 text-xl font-semibold text-foreground">Ta formation est prête 🎉</h2>
+          <p className="mt-2 text-sm leading-relaxed text-foreground-muted">
+            {courseId
+              ? "Ouverture de ta formation… Tu la retrouveras aussi à tout moment dans ton tableau de bord et ta bibliothèque."
+              : "Elle a bien été enregistrée : tu la retrouves dans ton tableau de bord et dans ta bibliothèque."}
+          </p>
+          <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:justify-center">
+            {courseId ? (
+              <Button type="button" onClick={() => router.push(`/dashboard/formations/${courseId}`)}>
+                Ouvrir ma formation
+              </Button>
+            ) : (
+              <Button type="button" onClick={() => router.push("/dashboard/formations")}>
+                Voir ma bibliothèque
+              </Button>
+            )}
+            <Button type="button" variant="secondary" onClick={() => router.push("/dashboard")}>
+              Tableau de bord
+            </Button>
+          </div>
+        </Card>
+      </div>
+    );
   }
 
   if (status === "done" && course) {

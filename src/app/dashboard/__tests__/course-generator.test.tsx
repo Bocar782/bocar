@@ -255,7 +255,8 @@ describe("CourseGenerator — diagnostic adaptatif, plan et validation", () => {
     expect(container.textContent).toContain("Plan proposé");
     await click(findButton("Valider et générer la formation"));
 
-    expect(container.textContent).toContain("Formation test générée");
+    expect(container.textContent).toContain("Ta formation est prête");
+    expect(mockPush).toHaveBeenCalledWith(expect.stringMatching(/^\/dashboard\/formations\//));
   });
 
   it("permet de modifier un titre de module avant de valider", async () => {
@@ -422,7 +423,8 @@ describe("CourseGenerator — rechargement pendant une génération", () => {
     await renderGenerator({ remainingGenerations: 1, locked: false });
     await flush(3);
 
-    expect(container.textContent).toContain("Formation test générée");
+    expect(container.textContent).toContain("Ta formation est prête");
+    expect(mockPush).toHaveBeenCalledWith(expect.stringMatching(/^\/dashboard\/formations\//));
   });
 
   it("reprend directement la boucle d'étapes courtes si reservationId était déjà connu, sans redémarrer", async () => {
@@ -440,7 +442,8 @@ describe("CourseGenerator — rechargement pendant une génération", () => {
     await renderGenerator({ remainingGenerations: 1, locked: false });
     await flush(3);
 
-    expect(container.textContent).toContain("Formation test générée");
+    expect(container.textContent).toContain("Ta formation est prête");
+    expect(mockPush).toHaveBeenCalledWith(expect.stringMatching(/^\/dashboard\/formations\//));
     expect(fetchCalls.every((c) => c.body.action === "step")).toBe(true);
   });
 

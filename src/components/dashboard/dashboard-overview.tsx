@@ -201,10 +201,12 @@ export function DashboardOverview({
       </section>
 
       <section
-        className="rise mt-10 grid grid-cols-1 gap-8 lg:grid-cols-[1.4fr_1fr]"
+        className="rise mt-10 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]"
         style={{ ["--d" as string]: "460ms" }}
       >
-        <div>
+        {/* min-w-0 : un long titre dans l'activité ne doit jamais élargir sa
+            colonne au point d'écraser les cartes de formation. */}
+        <div className="min-w-0">
           <div className="flex items-baseline justify-between gap-3">
             <h2 className="text-base font-semibold tracking-tight text-foreground">
               Formations récentes
@@ -233,7 +235,7 @@ export function DashboardOverview({
           )}
         </div>
 
-        <div>
+        <div className="min-w-0">
           <h2 className="text-base font-semibold tracking-tight text-foreground">
             Activité récente
           </h2>
