@@ -19,6 +19,7 @@
     "@stripe/stripe-js": "^10.3.0",
     "@supabase/ssr": "^0.12.5",
     "@supabase/supabase-js": "^2.112.4",
+    "mammoth": "1.13.0",
     "next": "16.4.6",
     "react": "19.2.8",
     "react-dom": "19.2.8",
@@ -26,6 +27,7 @@
     "remark-gfm": "^4.0.1",
     "server-only": "^0.0.1",
     "stripe": "^23.1.0",
+    "unpdf": "2.2.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
