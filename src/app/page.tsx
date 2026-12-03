@@ -9,7 +9,6 @@ import { HeroShowcase } from "@/components/marketing/hero-showcase";
 import { HeroProof } from "@/components/marketing/hero-proof";
 import { HeroTopicForm } from "@/components/marketing/hero-topic-form";
 import { HowItWorks } from "@/components/marketing/how-it-works";
-import { MagneticButton } from "@/components/marketing/magnetic-button";
 import { PricingCards } from "@/components/marketing/pricing-cards";
 import { Reveal } from "@/components/marketing/reveal";
 import { StickyMobileCta } from "@/components/marketing/sticky-mobile-cta";
@@ -61,9 +60,6 @@ function SectionHeading({
     </div>
   );
 }
-
-const PRIMARY_CTA =
-  "btn-brand inline-flex items-center gap-2 rounded-lg px-6 py-3.5 text-base font-semibold text-white";
 
 export default async function Home() {
   // Prompt 05.31 : la landing affiche désormais une section Tarifs réelle
@@ -307,23 +303,28 @@ export default async function Home() {
           </div>
         </section>
 
-        {/* CTA final */}
+        {/* CTA final — bloc teinté, avec le même champ que le hero : le
+            visiteur arrivé en bas de page écrit son sujet sans remonter. */}
         <section className="relative mx-auto mt-24 max-w-6xl px-6 sm:mt-28">
           <Reveal>
-            <div className="relative overflow-hidden rounded-xl border border-border-subtle bg-background-card px-6 py-14 sm:px-12">
-              <div className="flex flex-col items-start gap-8 md:flex-row md:items-center md:justify-between">
-                <div>
-                  <BrandMark size={32} />
-                  <p className="mt-5 max-w-xl text-balance font-display text-3xl font-semibold tracking-tight text-foreground sm:text-[2.25rem]">
-                    Prêt à apprendre autrement ?
-                  </p>
-                  <p className="mt-3 max-w-md text-base text-foreground-muted">
-                    Ton diagnostic est gratuit et sans carte bancaire. Avec Pro, ta formation complète est prête en quelques minutes.
-                  </p>
+            <div className="relative overflow-hidden rounded-xl border border-accent-violet/30 bg-accent-violet/[0.06] px-6 py-14 sm:px-12 sm:py-16">
+              <div
+                aria-hidden
+                className="pointer-events-none absolute -top-28 left-1/2 h-56 w-[min(40rem,90%)] -translate-x-1/2 rounded-full bg-accent-violet/20 blur-3xl"
+              />
+              <div className="relative mx-auto flex max-w-2xl flex-col items-center text-center">
+                <BrandMark size={36} />
+                <p className="mt-5 text-balance font-display text-3xl font-semibold tracking-tight text-foreground sm:text-[2.5rem] sm:leading-[1.1]">
+                  Prêt à apprendre autrement ?
+                </p>
+                <p className="mt-3 max-w-lg text-balance text-base text-foreground-muted">
+                  Écris ton sujet : ton diagnostic est gratuit et sans carte bancaire. Avec Pro, ta
+                  formation complète est prête en quelques minutes.
+                </p>
+                <div className="mt-8 w-full max-w-xl text-left">
+                  <HeroTopicForm isLoggedIn={Boolean(user)} inputId="final-topic" showIdeas={false} />
                 </div>
-                <MagneticButton href="/signup" className={`${PRIMARY_CTA} shrink-0`}>
-                  Commencer mon diagnostic gratuit →
-                </MagneticButton>
+                <TrustStrip className="mt-6 justify-center" />
               </div>
             </div>
           </Reveal>

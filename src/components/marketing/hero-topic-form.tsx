@@ -11,7 +11,16 @@ const QUICK_TOPICS = ["Investir en bourse", "Lancer une boutique en ligne", "Pyt
  * crée son compte, et arrive directement sur son diagnostic avec ce sujet
  * déjà rempli (déjà connecté : directement sur la page de création).
  */
-export function HeroTopicForm({ isLoggedIn }: { isLoggedIn: boolean }) {
+export function HeroTopicForm({
+  isLoggedIn,
+  inputId = "hero-topic",
+  showIdeas = true,
+}: {
+  isLoggedIn: boolean;
+  /** Identifiant unique du champ (le formulaire est aussi utilisé en bas de page). */
+  inputId?: string;
+  showIdeas?: boolean;
+}) {
   const router = useRouter();
   const [topic, setTopic] = useState("");
 
@@ -35,11 +44,11 @@ export function HeroTopicForm({ isLoggedIn }: { isLoggedIn: boolean }) {
         onSubmit={handleSubmit}
         className="flex flex-col gap-2 rounded-xl border border-border-subtle bg-background-card p-2 transition-colors focus-within:border-accent-violet/60 sm:flex-row sm:items-center"
       >
-        <label htmlFor="hero-topic" className="sr-only">
+        <label htmlFor={inputId} className="sr-only">
           Que veux-tu apprendre ?
         </label>
         <input
-          id="hero-topic"
+          id={inputId}
           type="text"
           value={topic}
           onChange={(e) => setTopic(e.target.value)}
@@ -55,19 +64,21 @@ export function HeroTopicForm({ isLoggedIn }: { isLoggedIn: boolean }) {
           Tester gratuitement →
         </button>
       </form>
-      <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-foreground-muted">
-        <span>Idées :</span>
-        {QUICK_TOPICS.map((t) => (
-          <button
-            key={t}
-            type="button"
-            onClick={() => setTopic(t)}
-            className="rounded-md border border-border-subtle px-2.5 py-1 text-foreground-muted transition-colors hover:border-overlay/[0.2] hover:text-foreground"
-          >
-            {t}
-          </button>
-        ))}
-      </div>
+      {showIdeas && (
+        <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-foreground-muted">
+          <span>Idées :</span>
+          {QUICK_TOPICS.map((t) => (
+            <button
+              key={t}
+              type="button"
+              onClick={() => setTopic(t)}
+              className="rounded-md border border-border-subtle px-2.5 py-1 text-foreground-muted transition-colors hover:border-overlay/[0.2] hover:text-foreground"
+            >
+              {t}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
