@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useState, useTransition, type FormEvent } from "react";
 import { createPathForTopic, MAX_TOPIC_PARAM_LENGTH, sanitizeTopicParam } from "@/lib/topic-param";
 
 const QUICK_TOPICS = ["Investir en bourse", "Lancer une boutique en ligne", "Python pour débutants"];
@@ -23,25 +23,34 @@ export function HeroTopicForm({
 }) {
   const router = useRouter();
   const [topic, setTopic] = useState("");
-
-  function go(value: string) {
-    const clean = sanitizeTopicParam(value);
-    if (isLoggedIn) {
-      router.push(clean ? createPathForTopic(clean) : "/dashboard/creer");
-      return;
-    }
-    router.push(clean ? `/signup?sujet=${encodeURIComponent(clean)}` : "/signup");
-  }
+  const [pending, startTransition] = useTransition();
+  // Destination aussi déclarée en HTML (action + name="sujet") : si le
+  // visiteur clique avant que le JavaScript soit chargé (mobile, réseau
+  // lent), le navigateur envoie quand même vers la bonne page avec le sujet.
+  const target = isLoggedIn ? "/dashboard/creer" : "/signup";
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
-    go(topic);
+    if (pending) return;
+    const clean = sanitizeTopicParam(topic);
+    const href = clean
+      ? isLoggedIn
+        ? createPathForTopic(clean)
+        : `/signup?sujet=${encodeURIComponent(clean)}`
+      : target;
+    // Navigation dans une transition : le bouton affiche un chargement
+    // jusqu'à l'arrivée de la page suivante (sinon, sur un serveur lent,
+    // le clic semble ne rien faire).
+    startTransition(() => router.push(href));
   }
 
   return (
     <div className="w-full max-w-xl">
       <form
+        action={target}
+        method="get"
         onSubmit={handleSubmit}
+        aria-busy={pending}
         className="flex flex-col gap-2 rounded-xl border border-border-subtle bg-background-card p-2 transition-colors focus-within:border-accent-violet/60 sm:flex-row sm:items-center"
       >
         <label htmlFor={inputId} className="sr-only">
@@ -49,6 +58,7 @@ export function HeroTopicForm({
         </label>
         <input
           id={inputId}
+          name="sujet"
           type="text"
           value={topic}
           onChange={(e) => setTopic(e.target.value)}
@@ -59,9 +69,20 @@ export function HeroTopicForm({
         />
         <button
           type="submit"
-          className="btn-brand inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-lg px-5 text-[15px] font-semibold text-white"
+          disabled={pending}
+          className="btn-brand inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-lg px-5 text-[15px] font-semibold text-white sm:min-w-[11.5rem] disabled:cursor-wait disabled:opacity-90"
         >
-          Tester gratuitement →
+          {pending ? (
+            <>
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" aria-hidden className="animate-spin">
+                <circle cx="12" cy="12" r="9" stroke="currentColor" strokeOpacity="0.3" strokeWidth="3" />
+                <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+              </svg>
+              C&apos;est parti…
+            </>
+          ) : (
+            "Tester gratuitement →"
+          )}
         </button>
       </form>
       {showIdeas && (

@@ -47,6 +47,19 @@ describe("Landing (vrai code, page.tsx) — hero honnête", () => {
     expect(html).toContain('href="/conditions-utilisation"');
   });
 
+  it("les champs « Que veux-tu apprendre ? » envoient vers l'inscription même avant le chargement du JavaScript", async () => {
+    const { default: Home } = await import("@/app/page");
+    const html = renderToStaticMarkup(await Home());
+    // Hero + bloc final : un vrai formulaire GET vers /signup avec le sujet
+    // en paramètre « sujet » (sinon un clic avant l'hydratation recharge
+    // simplement la page d'accueil et vide le champ).
+    expect(html.match(/<form[^>]*action="\/signup"[^>]*method="get"/g)?.length).toBe(2);
+    for (const id of ["hero-topic", "final-topic"]) {
+      const input = html.match(new RegExp(`<input[^>]*id="${id}"[^>]*>`))?.[0] ?? "";
+      expect(input).toContain('name="sujet"');
+    }
+  });
+
   it("met en avant les bénéfices pour les élèves ET les entrepreneurs", async () => {
     const { default: Home } = await import("@/app/page");
     const html = renderToStaticMarkup(await Home());
