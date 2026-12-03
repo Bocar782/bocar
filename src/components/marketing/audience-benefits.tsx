@@ -27,10 +27,6 @@ export function AudienceBenefits() {
       {/* Étudiants : carte, texte en haut, aperçu en bas. Prompt 05.30 :
           petit filet dégradé brillant en haut de carte. */}
       <div className="glass-card gradient-border lift relative overflow-hidden rounded-2xl p-7 sm:p-8">
-        <div
-          aria-hidden
-          className="absolute -right-16 -top-16 h-48 w-48 rounded-full bg-accent-violet/20 blur-3xl"
-        />
         <span className="bg-brand relative flex h-11 w-11 items-center justify-center rounded-xl text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_8px_20px_-8px_var(--glow)]">
           <IconGraduationCap width={20} height={20} />
         </span>
@@ -59,10 +55,6 @@ export function AudienceBenefits() {
       {/* Entrepreneurs : même carte que les étudiants (Prompt 05.34) —
           texte en haut, aperçu en bas, même filet dégradé. */}
       <div className="glass-card gradient-border lift relative overflow-hidden rounded-2xl p-7 sm:p-8">
-        <div
-          aria-hidden
-          className="absolute -right-16 -top-16 h-48 w-48 rounded-full bg-accent-violet/20 blur-3xl"
-        />
         <span className="bg-brand relative flex h-11 w-11 items-center justify-center rounded-xl text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_8px_20px_-8px_var(--glow)]">
           <IconRocket width={20} height={20} />
         </span>

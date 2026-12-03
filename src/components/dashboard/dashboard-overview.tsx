@@ -54,14 +54,6 @@ export function DashboardOverview({
     <div className="mx-auto w-full max-w-5xl">
       <section className="rise relative overflow-hidden rounded-3xl px-6 py-7 sm:px-8 sm:py-8">
         <div aria-hidden className="bg-brand absolute inset-0" />
-        <div
-          aria-hidden
-          className="absolute inset-0 bg-[radial-gradient(ellipse_60%_90%_at_85%_0%,rgba(255,255,255,0.3),transparent_65%)]"
-        />
-        <div
-          aria-hidden
-          className="absolute -bottom-24 -left-10 h-56 w-56 rounded-full bg-[#e879f9]/30 blur-3xl"
-        />
         <div aria-hidden className="absolute right-8 top-1/2 hidden -translate-y-1/2 lg:block">
           <div className="float-y flex h-28 w-28 rotate-6 items-center justify-center rounded-[28px] bg-white/95 shadow-[0_20px_50px_-16px_rgba(20,5,50,0.6)]">
             <BrandMark size={76} />
@@ -254,10 +246,6 @@ export function DashboardOverview({
 
       {locked && (
         <section className="rise relative mt-10 overflow-hidden rounded-3xl border border-accent-violet/30 bg-background-card/80 p-6 sm:p-8">
-          <div
-            aria-hidden
-            className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-accent-violet/25 blur-3xl"
-          />
           <div className="relative grid gap-6 md:grid-cols-[1fr_auto] md:items-center">
             <div>
               <span className="bg-brand inline-flex rounded-full px-3 py-1 text-[11px] font-semibold uppercase tracking-wide text-white">

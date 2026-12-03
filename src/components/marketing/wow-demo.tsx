@@ -44,10 +44,6 @@ export function WowDemo() {
 
   return (
     <div className="relative mx-auto w-full max-w-4xl">
-      <div
-        aria-hidden
-        className="absolute -inset-6 -z-10 rounded-[40px] bg-gradient-to-br from-accent-violet/30 via-transparent to-[#d946ef]/20 blur-3xl"
-      />
       <div className="glass-solid gradient-border overflow-hidden rounded-[28px]">
         {/* Barre de fenêtre, pour ancrer visuellement "produit réel" */}
         <div className="flex items-center gap-1.5 border-b border-border-subtle px-5 py-3">

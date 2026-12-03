@@ -15,10 +15,6 @@ const COURSES = [
 export function HeroShowcase() {
   return (
     <div className="relative mx-auto w-full max-w-lg py-6 lg:max-w-none lg:py-10">
-      <div
-        aria-hidden
-        className="absolute inset-0 -z-10 scale-110 rounded-full bg-[radial-gradient(closest-side,rgba(157,107,255,0.5),transparent)] blur-3xl"
-      />
 
       <div className="float-y">
         <div className="glass-solid gradient-border relative overflow-hidden rounded-2xl">

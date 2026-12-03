@@ -236,10 +236,6 @@ export default async function Home() {
             duplication intégrale. */}
         <section className="relative mx-auto mt-24 max-w-6xl px-6 sm:mt-28">
           <div className="glass-card gradient-border relative mx-auto max-w-3xl overflow-hidden rounded-3xl px-6 py-12 text-center sm:px-12">
-            <div
-              aria-hidden
-              className="absolute -top-24 left-1/2 h-48 w-96 -translate-x-1/2 rounded-full bg-accent-violet/25 blur-3xl"
-            />
             <span className="relative inline-flex items-center gap-2 rounded-full border border-accent-violet/30 bg-accent-violet/10 px-3.5 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-accent-violet-light">
               <span className="bg-brand h-1.5 w-1.5 rounded-full" />
               Pourquoi nous
@@ -322,10 +318,6 @@ export default async function Home() {
           <Reveal>
             <div className="relative overflow-hidden rounded-[32px] px-6 py-16 text-center sm:px-12 sm:py-20">
               <div aria-hidden className="bg-brand absolute inset-0" />
-              <div
-                aria-hidden
-                className="absolute inset-0 bg-[radial-gradient(ellipse_60%_80%_at_50%_0%,rgba(255,255,255,0.28),transparent_70%)]"
-              />
               <div aria-hidden className="hero-grid opacity-60" />
               <div className="relative">
                 <span className="float-y mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-white shadow-[0_16px_40px_-12px_rgba(20,5,50,0.6)]">

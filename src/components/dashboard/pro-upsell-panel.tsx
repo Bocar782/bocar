@@ -24,10 +24,6 @@ export function ProUpsellPanel() {
   const price = PRO_PLAN_PRICE_EUR.toFixed(2).replace(".", ",");
   return (
     <section className="rise relative w-full overflow-hidden rounded-[28px] border border-accent-violet/25 bg-background-card/80 p-6 sm:p-8">
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -top-28 left-1/2 h-56 w-[28rem] -translate-x-1/2 rounded-full bg-accent-violet/25 blur-3xl"
-      />
       <div className="relative text-center">
         <span className="bg-brand inline-flex rounded-full px-3 py-1 text-[11px] font-semibold uppercase tracking-wide text-white">
           Plan Pro

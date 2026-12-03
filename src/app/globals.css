@@ -25,10 +25,10 @@
      sombre, noir en thème clair. Toujours utilisé avec une opacité. */
   --overlay-base: #ffffff;
   /* Dégradé de marque (boutons, puces, barres de progression) */
-  --brand-from: #a78bfa;
-  --brand-via: #8b5cf6;
+  --brand-from: #8b5cf6;
+  --brand-via: #7c3aed;
   --brand-to: #6d28d9;
-  --glow: rgba(139, 92, 246, 0.45);
+  --glow: rgba(0, 0, 0, 0.35);
 }
 
 @theme inline {
@@ -81,9 +81,9 @@ body {
 /* Thème de la landing : violet profond mais lumineux (halos animés par
    dessus, voir .landing-aurora), cartes en verre teinté. */
 .theme-landing-light {
-  --background: #150c2b;
-  --background-elevated: #1c1238;
-  --background-card: #231745;
+  --background: #0f0c1c;
+  --background-elevated: #151226;
+  --background-card: #1a1630;
   --foreground: #f7f3ff;
   --foreground-muted: #bcaedb;
   --border-subtle: rgba(205, 186, 255, 0.14);
@@ -122,7 +122,7 @@ body {
   --warning-light: #b45309;
   --danger-light: #b91c1c;
   --overlay-base: #1e1047;
-  --glow: rgba(124, 58, 237, 0.28);
+  --glow: rgba(23, 20, 43, 0.12);
 }
 
 /* Thème Noir : gris neutres très sombres, accent violet conservé. */
@@ -137,7 +137,7 @@ body {
   --accent-violet-light: #c4b5fd;
   --accent-violet-tint: rgba(139, 92, 246, 0.14);
   --overlay-base: #ffffff;
-  --glow: rgba(139, 92, 246, 0.35);
+  --glow: rgba(0, 0, 0, 0.4);
 }
 
 @property --spin-angle {
@@ -148,219 +148,46 @@ body {
 
 @layer components {
   /* ---------------------------------------------------------------------
-     Fonds
+     Fonds — sobres : aplats propres, sans halos, grilles ni grain.
+     Les classes restent définies (la structure des pages ne change pas),
+     elles n'affichent simplement plus de décor.
      --------------------------------------------------------------------- */
 
   .paper-grain,
-  .grain-overlay {
-    position: absolute;
-    inset: 0;
-    z-index: 0;
-    opacity: 0.06;
-    mix-blend-mode: overlay;
-    pointer-events: none;
-    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
-  }
-
-  /* Halos lumineux de la landing : trois nappes floues qui dérivent très
-     lentement — donnent de la profondeur et de la lumière au violet. */
-  .landing-aurora {
-    position: absolute;
-    inset: 0;
-    overflow: hidden;
-    pointer-events: none;
-  }
-
-  .landing-aurora span {
-    position: absolute;
-    border-radius: 9999px;
-    filter: blur(110px);
-    will-change: transform;
-  }
-
-  .landing-aurora span:nth-child(1) {
-    top: -14rem;
-    left: 8%;
-    width: 46rem;
-    height: 34rem;
-    background: radial-gradient(closest-side, rgba(157, 107, 255, 0.55), transparent);
-    animation: drift-a 24s ease-in-out infinite alternate;
-  }
-
-  .landing-aurora span:nth-child(2) {
-    top: -6rem;
-    right: -10rem;
-    width: 38rem;
-    height: 38rem;
-    background: radial-gradient(closest-side, rgba(217, 70, 239, 0.28), transparent);
-    animation: drift-b 30s ease-in-out infinite alternate;
-  }
-
-  .landing-aurora span:nth-child(3) {
-    top: 22rem;
-    left: -12rem;
-    width: 34rem;
-    height: 34rem;
-    background: radial-gradient(closest-side, rgba(99, 102, 241, 0.3), transparent);
-    animation: drift-c 36s ease-in-out infinite alternate;
-  }
-
-  @keyframes drift-a {
-    to {
-      transform: translate(6rem, 3rem) scale(1.12);
-    }
-  }
-
-  @keyframes drift-b {
-    to {
-      transform: translate(-5rem, 4rem) scale(1.08);
-    }
-  }
-
-  @keyframes drift-c {
-    to {
-      transform: translate(4rem, -3rem) scale(1.15);
-    }
-  }
-
-  /* Grille fine estompée, sous le hero uniquement */
-  .hero-grid {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    background-image:
-      linear-gradient(to right, rgba(205, 186, 255, 0.07) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(205, 186, 255, 0.07) 1px, transparent 1px);
-    background-size: 56px 56px;
-    mask-image: radial-gradient(ellipse 70% 60% at 50% 0%, black 30%, transparent 80%);
-  }
-
-  .hero-glow-light {
-    position: absolute;
-    inset: -10% -10% auto -10%;
-    height: 32rem;
-    z-index: 0;
-    pointer-events: none;
-    background: radial-gradient(ellipse 60% 70% at 50% 0%, var(--accent-violet-tint) 0%, transparent 70%);
-  }
-
-  /* Fond des pages publiques secondaires (tarifs, connexion, légal...) */
-  .aurora {
-    position: absolute;
-    inset: 0;
-    overflow: hidden;
-    pointer-events: none;
-    z-index: 0;
-  }
-
-  .aurora::before,
-  .aurora::after {
-    content: "";
-    position: absolute;
-    border-radius: 9999px;
-    filter: blur(120px);
-  }
-
-  .aurora::before {
-    top: -18rem;
-    left: 50%;
-    translate: -50% 0;
-    width: 48rem;
-    height: 34rem;
-    background: radial-gradient(closest-side, rgba(139, 92, 246, 0.5), transparent);
-    animation: aurora-drift-a 26s ease-in-out infinite alternate;
-  }
-
-  .aurora::after {
-    top: 8rem;
-    right: -12rem;
-    width: 34rem;
-    height: 34rem;
-    background: radial-gradient(closest-side, rgba(192, 38, 211, 0.22), transparent);
-    animation: aurora-drift-b 32s ease-in-out infinite alternate;
-  }
-
-  @keyframes aurora-drift-a {
-    0% {
-      translate: -54% -2%;
-      scale: 1;
-    }
-    100% {
-      translate: -46% 3%;
-      scale: 1.08;
-    }
-  }
-
-  @keyframes aurora-drift-b {
-    0% {
-      transform: translate(0, 0) scale(1);
-    }
-    100% {
-      transform: translate(-3rem, 2rem) scale(1.1);
-    }
-  }
-
-  .grid-overlay {
-    position: absolute;
-    inset: 0;
-    z-index: 0;
-    background-image:
-      linear-gradient(to right, rgba(196, 181, 253, 0.045) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(196, 181, 253, 0.045) 1px, transparent 1px);
-    background-size: 64px 64px;
-    mask-image: radial-gradient(ellipse 60% 50% at 50% 0%, black 40%, transparent 100%);
-    pointer-events: none;
-  }
-
-  /* Lueur d'ambiance en haut de la zone principale de l'app */
+  .grain-overlay,
+  .landing-aurora,
+  .hero-grid,
+  .hero-glow-light,
+  .aurora,
+  .grid-overlay,
   .app-ambient {
-    position: absolute;
-    inset: 0 0 auto 0;
-    height: 30rem;
-    pointer-events: none;
-    background:
-      radial-gradient(ellipse 50% 60% at 20% 0%, rgba(139, 92, 246, 0.16), transparent 70%),
-      radial-gradient(ellipse 40% 50% at 85% 0%, rgba(192, 38, 211, 0.08), transparent 70%);
+    display: none;
   }
 
-  [data-theme="light"] .app-ambient {
-    background:
-      radial-gradient(ellipse 50% 60% at 20% 0%, rgba(139, 92, 246, 0.12), transparent 70%),
-      radial-gradient(ellipse 40% 50% at 85% 0%, rgba(192, 38, 211, 0.06), transparent 70%);
-  }
-
-  /* Séparateur lumineux entre sections */
+  /* Séparateur entre sections : simple filet */
   .glow-divider {
     height: 1px;
     width: 100%;
-    background: linear-gradient(90deg, transparent, rgba(205, 186, 255, 0.35), transparent);
+    background: var(--border-subtle);
   }
 
   /* ---------------------------------------------------------------------
-     Surfaces
+     Surfaces — fonds pleins, bordure fine, ombre discrète
      --------------------------------------------------------------------- */
 
-  /* Carte en verre : fond translucide + bordure claire en haut */
   .glass-card {
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.02));
+    background: var(--background-card);
     border: 1px solid var(--border-subtle);
-    box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.06),
-      0 20px 50px -30px rgba(10, 4, 30, 0.8);
-    backdrop-filter: blur(14px);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
   }
 
-  /* Variante plus opaque pour les éléments posés sur un halo lumineux */
   .glass-solid {
-    background: linear-gradient(180deg, rgba(48, 32, 92, 0.92), rgba(30, 20, 60, 0.92));
-    border: 1px solid rgba(205, 186, 255, 0.18);
-    box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.08),
-      0 24px 60px -24px rgba(8, 2, 24, 0.9);
-    backdrop-filter: blur(18px);
+    background: var(--background-elevated);
+    border: 1px solid var(--border-subtle);
+    box-shadow: 0 8px 24px -12px rgba(0, 0, 0, 0.45);
   }
 
-  /* Bordure dégradée de 1px (technique du masque) */
+  /* Bordure de 1px (technique du masque) : couleur unie */
   .gradient-border {
     position: relative;
   }
@@ -371,12 +198,7 @@ body {
     inset: 0;
     padding: 1px;
     border-radius: inherit;
-    background: linear-gradient(
-      140deg,
-      rgba(205, 186, 255, 0.55),
-      rgba(205, 186, 255, 0.05) 40%,
-      rgba(157, 107, 255, 0.45)
-    );
+    background: var(--border-subtle);
     mask:
       linear-gradient(#000 0 0) content-box,
       linear-gradient(#000 0 0);
@@ -385,8 +207,7 @@ body {
     pointer-events: none;
   }
 
-  /* Bordure en rotation lente (carte mise en avant) */
-
+  /* Carte mise en avant : bordure d'accent fixe, sans rotation ni lueur */
   .spin-border {
     position: relative;
     isolation: isolate;
@@ -398,133 +219,63 @@ body {
     inset: -1px;
     z-index: -1;
     border-radius: inherit;
-    background: conic-gradient(
-      from var(--spin-angle),
-      rgba(157, 107, 255, 0.15),
-      #a78bfa,
-      #e879f9,
-      rgba(157, 107, 255, 0.15) 40%,
-      rgba(157, 107, 255, 0.15)
-    );
-    animation: spin-angle 6s linear infinite;
+    background: var(--accent-violet);
+    opacity: 0.55;
   }
 
-  .spin-border::after {
-    content: "";
-    position: absolute;
-    inset: -1px;
-    z-index: -2;
-    border-radius: inherit;
-    background: radial-gradient(closest-side, rgba(157, 107, 255, 0.45), transparent);
-    filter: blur(30px);
-    opacity: 0.7;
-  }
-
-  @keyframes spin-angle {
-    to {
-      --spin-angle: 360deg;
-    }
-  }
-
-  /* Élévation au survol (cartes cliquables) */
+  /* Survol des cartes cliquables : léger, sans halo coloré */
   .lift {
     transition:
-      transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1),
-      box-shadow 0.35s ease,
-      border-color 0.35s ease;
+      transform 0.2s ease,
+      box-shadow 0.2s ease,
+      border-color 0.2s ease;
   }
 
   .lift:hover {
-    transform: translateY(-4px);
-    border-color: rgba(167, 139, 250, 0.4);
-    box-shadow: 0 24px 50px -24px var(--glow);
+    transform: translateY(-2px);
+    border-color: color-mix(in srgb, var(--accent-violet) 35%, transparent);
+    box-shadow: 0 10px 24px -14px rgba(0, 0, 0, 0.5);
   }
 
   /* ---------------------------------------------------------------------
-     Boutons de marque
+     Boutons de marque — couleur pleine, ombre discrète
      --------------------------------------------------------------------- */
 
   .btn-brand {
     position: relative;
-    overflow: hidden;
-    isolation: isolate;
-    background: linear-gradient(135deg, var(--brand-from) 0%, var(--brand-via) 45%, var(--brand-to) 100%);
+    background: var(--brand-via);
     box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.28),
-      0 10px 30px -10px var(--glow);
+      inset 0 1px 0 rgba(255, 255, 255, 0.12),
+      0 1px 2px rgba(0, 0, 0, 0.25);
     transition:
-      transform 0.2s ease,
-      box-shadow 0.3s ease,
-      filter 0.3s ease;
-  }
-
-  .btn-brand::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    background: linear-gradient(
-      110deg,
-      transparent 30%,
-      rgba(255, 255, 255, 0.35) 50%,
-      transparent 70%
-    );
-    transform: translateX(-120%);
-    transition: transform 0.7s ease;
+      background-color 0.2s ease,
+      transform 0.15s ease;
   }
 
   .btn-brand:hover {
-    filter: brightness(1.08);
-    box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.3),
-      0 14px 40px -10px var(--glow);
-  }
-
-  .btn-brand:hover::after {
-    transform: translateX(120%);
+    background: var(--brand-to);
   }
 
   .btn-brand:active {
-    transform: translateY(1px) scale(0.99);
+    transform: translateY(1px);
   }
 
   .btn-brand:disabled {
-    filter: grayscale(0.4);
+    opacity: 0.6;
     box-shadow: none;
   }
 
   .bg-brand {
-    background: linear-gradient(135deg, var(--brand-from) 0%, var(--brand-via) 45%, var(--brand-to) 100%);
+    background: var(--brand-via);
   }
 
   /* ---------------------------------------------------------------------
-     Typographie animée
+     Texte d'accent : couleur unie (plus de dégradé ni de reflet animé)
      --------------------------------------------------------------------- */
 
   .text-gradient,
   .text-shimmer {
-    background: linear-gradient(
-      100deg,
-      #c4b5fd 0%,
-      #a78bfa 25%,
-      #e879f9 50%,
-      #a78bfa 75%,
-      #c4b5fd 100%
-    );
-    background-size: 200% auto;
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-  }
-
-  .text-shimmer {
-    animation: shimmer 6s linear infinite;
-  }
-
-  @keyframes shimmer {
-    to {
-      background-position: -200% center;
-    }
+    color: var(--accent-violet-light);
   }
 
   /* ---------------------------------------------------------------------
@@ -567,13 +318,10 @@ body {
     }
   }
 
-  .float-y {
-    animation: float-y 7s ease-in-out infinite;
-  }
-
+  /* Flottement décoratif retiré (design sobre) : classes conservées. */
+  .float-y,
   .float-y-slow {
-    animation: float-y 9s ease-in-out infinite;
-    animation-delay: -3s;
+    animation: none;
   }
 
   @keyframes float-y {
@@ -643,7 +391,7 @@ body {
     inset: 0;
     border-radius: 9999px;
     background: inherit;
-    animation: pulse-ring 1.8s ease-out infinite;
+    display: none;
   }
 
   @keyframes pulse-ring {
@@ -704,8 +452,9 @@ body {
     mix-blend-mode: overlay;
   }
 
+  /* Reflet au survol retiré (design sobre) */
   .magnetic-btn:hover::before {
-    opacity: 1;
+    opacity: 0;
   }
 
   @keyframes preset-fade-in {
@@ -760,50 +509,33 @@ body {
 
     .magnetic-btn,
     .lift,
-    .btn-brand,
-    .btn-brand::after {
+    .btn-brand {
       transition: none;
     }
   }
 }
 
-/* Ajustements des surfaces « verre » de la landing pour les thèmes Blanc et
-   Noir (non superposés à une couche : priment sur les classes ci-dessus). */
+/* Surfaces des thèmes Blanc et Noir (non superposées à une couche :
+   priment sur les classes ci-dessus). */
 [data-theme="light"] .glass-card,
 [data-theme="light"] .glass-solid {
   background: #ffffff;
-  border-color: rgba(64, 37, 140, 0.12);
-  box-shadow:
-    0 1px 2px rgba(16, 12, 40, 0.05),
-    0 20px 50px -28px rgba(76, 29, 149, 0.35);
+  border-color: rgba(23, 20, 43, 0.1);
+  box-shadow: 0 1px 2px rgba(16, 12, 40, 0.06);
+}
+
+[data-theme="light"] .glass-solid {
+  box-shadow: 0 8px 24px -14px rgba(16, 12, 40, 0.18);
 }
 
 [data-theme="noir"] .glass-card,
 [data-theme="noir"] .glass-solid {
-  background: linear-gradient(180deg, #1a1a1d, #141416);
+  background: #161618;
   border-color: rgba(255, 255, 255, 0.09);
 }
 
-[data-theme="light"] .hero-grid {
-  background-image:
-    linear-gradient(to right, rgba(76, 29, 149, 0.07) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(76, 29, 149, 0.07) 1px, transparent 1px);
-}
-
-[data-theme="light"] .landing-aurora span {
-  opacity: 0.45;
-}
-
-[data-theme="noir"] .landing-aurora span {
-  opacity: 0.35;
-}
-
-[data-theme="light"] .glow-divider {
-  background: linear-gradient(90deg, transparent, rgba(76, 29, 149, 0.25), transparent);
-}
-
-[data-theme="light"] .gradient-border::before {
-  background: linear-gradient(140deg, rgba(124, 58, 237, 0.45), rgba(124, 58, 237, 0.05) 40%, rgba(124, 58, 237, 0.35));
+[data-theme="light"] .lift:hover {
+  box-shadow: 0 10px 24px -14px rgba(16, 12, 40, 0.2);
 }
 
 /* Mode concentration (lecture d'une formation en plein écran) */
@@ -815,9 +547,6 @@ body {
   background: var(--background);
 }
 
-[data-theme="light"] .text-shimmer {
-  background-image: linear-gradient(100deg, #7c3aed 0%, #6d28d9 25%, #c026d3 50%, #6d28d9 75%, #7c3aed 100%);
-}
 
 /* ---------------------------------------------------------------------
    Typographie (Plus Jakarta Sans) — hors @layer exprès : ces règles

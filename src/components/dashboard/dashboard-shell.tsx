@@ -28,10 +28,6 @@ function SidebarFooter({
           href="/checkout"
           className="gradient-border group relative block overflow-hidden rounded-2xl bg-accent-violet/[0.1] p-4 transition-colors hover:bg-accent-violet/[0.16]"
         >
-          <div
-            aria-hidden
-            className="pointer-events-none absolute -right-6 -top-6 h-20 w-20 rounded-full bg-accent-violet/40 blur-2xl"
-          />
           <p className="relative text-sm font-semibold text-foreground">Passe au plan Pro</p>
           <p className="relative mt-1 text-xs leading-relaxed text-foreground-muted">
             Débloque les formations complètes et le chat avec Tavyra.

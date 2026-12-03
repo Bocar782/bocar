@@ -49,10 +49,6 @@ export function Benefits() {
           key={benefit.title}
           className="relative overflow-hidden rounded-2xl border border-border-subtle bg-white/[0.02] p-6"
         >
-          <div
-            aria-hidden
-            className="absolute -right-8 -top-8 h-24 w-24 rounded-full bg-accent-violet/10 blur-2xl"
-          />
           <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-accent-blue/15 to-accent-violet/15 text-accent-violet-light">
             <benefit.Icon width={22} height={22} />
           </span>

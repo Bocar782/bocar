@@ -767,10 +767,6 @@ export function CourseGenerator({
     return (
       <div className="rise w-full max-w-2xl">
         <div className="relative overflow-hidden rounded-[28px] border border-accent-violet/30 bg-background-card/90 shadow-[0_30px_80px_-40px_var(--glow)]">
-          <div
-            aria-hidden
-            className="pointer-events-none absolute -top-24 left-1/2 h-48 w-96 -translate-x-1/2 rounded-full bg-accent-violet/30 blur-3xl"
-          />
           <div className="relative px-6 pb-6 pt-8 text-center sm:px-10">
             <span className="bg-brand mx-auto flex h-14 w-14 items-center justify-center rounded-2xl text-2xl text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_12px_30px_-10px_var(--glow)]">
               ✦
@@ -906,10 +902,6 @@ export function CourseGenerator({
           key={currentQuestion.id}
           className="rise relative overflow-hidden rounded-[28px] border border-border-subtle bg-background-card/90 p-6 shadow-[0_30px_80px_-40px_var(--glow)] sm:p-8"
         >
-          <div
-            aria-hidden
-            className="pointer-events-none absolute -right-20 -top-20 h-56 w-56 rounded-full bg-accent-violet/20 blur-3xl"
-          />
           <div className="relative flex items-center gap-3">
             <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-white shadow-[0_8px_20px_-10px_var(--glow)]">
               <BrandMark size={28} />
