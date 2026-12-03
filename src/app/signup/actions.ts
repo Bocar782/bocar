@@ -1,29 +1,11 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { normalizeReferralCode, REFERRAL_COOKIE } from "@/lib/referrals/code";
-import { attributeReferral } from "@/lib/referrals/server";
-import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { translateAuthError } from "@/lib/supabase/errors";
 import { getSiteUrl } from "@/lib/site-url";
 import { createPathForTopic, sanitizeTopicParam } from "@/lib/topic-param";
-
-// Jamais bloquant : une erreur ici (0028 pas encore appliquée, clé service
-// absente…) est journalisée et l'inscription continue normalement.
-async function attributeSignupReferral(userId: string) {
-  try {
-    const code = normalizeReferralCode((await cookies()).get(REFERRAL_COOKIE)?.value);
-    if (!code) return;
-    await attributeReferral(createAdminClient(), userId, code, "signup");
-  } catch (error) {
-    console.error("Liens influenceurs : inscription non rattachée.", {
-      errorMessage: error instanceof Error ? error.message : String(error),
-    });
-  }
-}
 
 export type SignupState =
   | { error: string; success?: undefined }
@@ -63,13 +45,6 @@ export async function signup(
 
   if (error) {
     return { error: translateAuthError(error.message) };
-  }
-
-  // Lien d'influenceur : rattache le NOUVEAU compte au dernier lien cliqué
-  // (cookie posé par proxy.ts). `identities` vide = email déjà inscrit
-  // (Supabase ne crée alors aucun compte) : rien à rattacher.
-  if (data.user && (data.user.identities?.length ?? 0) > 0) {
-    await attributeSignupReferral(data.user.id);
   }
 
   // Si la confirmation par email est désactivée côté Supabase, une session

@@ -2,8 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { IconBrain, IconChartLine, IconChat, IconMegaphone, IconTarget } from "@/components/marketing/icons";
-import { useIsAdmin } from "./admin-context";
+import { IconBrain, IconChartLine, IconChat, IconTarget } from "@/components/marketing/icons";
 import {
   IconAward,
   IconBriefcase,
@@ -39,12 +38,6 @@ export const NAV_ITEMS: NavItem[] = [
 export const ACCOUNT_NAV_ITEMS: NavItem[] = [
   { label: "Profil", href: "/dashboard/profil", icon: IconUser },
   { label: "Paramètres", href: "/dashboard/parametres", icon: IconSettings },
-];
-
-// Réservé aux comptes administrateurs (table admin_users, 0028) : masqué
-// pour tous les autres. La page revérifie l'accès côté serveur.
-export const ADMIN_NAV_ITEMS: NavItem[] = [
-  { label: "Influenceurs", href: "/dashboard/influenceurs", icon: IconMegaphone },
 ];
 
 // Plan Expert : toujours visibles. Sans abonnement Expert, chaque entrée
@@ -113,7 +106,6 @@ function SectionTitle({ children }: { children: ReactNode }) {
 
 export function SidebarNav({ onNavigate, isExpert = false }: { onNavigate?: () => void; isExpert?: boolean }) {
   const pathname = usePathname();
-  const isAdmin = useIsAdmin();
 
   return (
     <nav className="flex flex-col gap-0.5" aria-label="Navigation principale">
@@ -139,15 +131,6 @@ export function SidebarNav({ onNavigate, isExpert = false }: { onNavigate?: () =
       {ACCOUNT_NAV_ITEMS.map((item) => (
         <NavLink key={item.href} item={item} active={isNavItemActive(pathname, item.href)} onNavigate={onNavigate} />
       ))}
-
-      {isAdmin && (
-        <>
-          <SectionTitle>Admin</SectionTitle>
-          {ADMIN_NAV_ITEMS.map((item) => (
-            <NavLink key={item.href} item={item} active={isNavItemActive(pathname, item.href)} onNavigate={onNavigate} />
-          ))}
-        </>
-      )}
     </nav>
   );
 }
@@ -158,7 +141,7 @@ export function pageTrail(pathname: string): string[] {
     const item = EXPERT_NAV_ITEMS.find((i) => i.href !== "/dashboard/expert" && isNavItemActive(pathname, i.href));
     return item ? ["Expert", item.label] : ["Expert"];
   }
-  const all = [...NAV_ITEMS, ...ACCOUNT_NAV_ITEMS, ...ADMIN_NAV_ITEMS];
+  const all = [...NAV_ITEMS, ...ACCOUNT_NAV_ITEMS];
   const item = all.find((i) => isNavItemActive(pathname, i.href));
   return [item?.label ?? "Tableau de bord"];
 }

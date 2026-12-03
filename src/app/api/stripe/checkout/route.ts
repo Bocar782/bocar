@@ -8,8 +8,6 @@ import { getStripeExpertPriceId, getStripePriceId } from "@/lib/stripe/env";
 import { parsePaidPlan, type PaidPlan } from "@/lib/stripe/plan";
 import { getSiteUrl } from "@/lib/site-url";
 import { checkRequestOrigin } from "@/lib/security/origin-check";
-import { readReferralFromCookieHeader } from "@/lib/referrals/code";
-import { resolveCheckoutReferral } from "@/lib/referrals/server";
 
 export const dynamic = "force-dynamic";
 // Prompt 06.22/06.23 : déclaration cohérente avec les autres routes
@@ -212,16 +210,6 @@ export async function POST(request: Request) {
   }
   log("4_reservation_validee", { existingCustomerId: reservation.existing_customer_id });
 
-  // Lien d'influenceur : celui du compte, sinon le dernier lien cliqué
-  // (cookie, qui devient alors définitif pour ce compte). Repris dans la
-  // metadata Stripe (`ref`). Jamais bloquant : `null` en cas d'erreur.
-  const referralCode = await resolveCheckoutReferral(
-    admin,
-    user.id,
-    readReferralFromCookieHeader(request.headers.get("cookie")),
-  );
-  if (referralCode) log("4d_lien_influenceur", { ref: referralCode });
-
   // Prompt 06.15 (correctif) : si l'appel Stripe échoue pour n'importe
   // quelle raison après la réservation ci-dessus, le verrou posé par
   // `reserve_checkout_session` doit être relâché explicitement — sinon il
@@ -259,7 +247,6 @@ export async function POST(request: Request) {
           siteUrl,
           user.id,
           plan,
-          referralCode,
         ),
       );
       log("6_session_creee", { sessionId: session.id });
@@ -278,7 +265,7 @@ export async function POST(request: Request) {
       log("6_session_echec_customer_orphelin", { customerId });
       customerId = null;
       session = await stripe.checkout.sessions.create(
-        buildSessionParams({ email: user.email }, siteUrl, user.id, plan, referralCode),
+        buildSessionParams({ email: user.email }, siteUrl, user.id, plan),
       );
       log("6_session_creee_apres_reparation", { sessionId: session.id });
     }
@@ -394,11 +381,7 @@ function buildSessionParams(
   siteUrl: string,
   userId: string,
   plan: PaidPlan = "pro",
-  referralCode: string | null = null,
 ): Stripe.Checkout.SessionCreateParams {
-  // Lien d'influenceur (ex. « lea ») : visible dans Stripe sur la session
-  // et sur l'abonnement, pour vérifier les commissions côté Stripe aussi.
-  const referralMetadata: Record<string, string> = referralCode ? { ref: referralCode } : {};
   const expertPriceId = getStripeExpertPriceId();
   const price = plan === "expert" && expertPriceId ? expertPriceId : getStripePriceId();
   return {
@@ -425,8 +408,8 @@ function buildSessionParams(
     redirect_on_completion: "if_required",
     return_url: `${siteUrl}/checkout/retour?session_id={CHECKOUT_SESSION_ID}`,
     client_reference_id: userId,
-    metadata: { supabase_user_id: userId, plan, ...referralMetadata },
-    subscription_data: { metadata: { supabase_user_id: userId, ...referralMetadata } },
+    metadata: { supabase_user_id: userId, plan },
+    subscription_data: { metadata: { supabase_user_id: userId } },
   };
 }
 

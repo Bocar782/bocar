@@ -45,11 +45,6 @@ export default function PrivacyPage() {
               </li>
               <li>Les sujets de formation que tu demandes, et les formations générées.</li>
               <li>Les messages que tu échanges avec l&apos;assistant pendant la lecture d&apos;une formation.</li>
-              <li>
-                Si tu es arrivé(e) par le lien d&apos;un partenaire (par exemple un créateur de contenu), le
-                nom de ce lien est associé à ton compte, pour savoir quel partenaire t&apos;a fait découvrir
-                Tavyra.
-              </li>
             </ul>
           </section>
 
@@ -100,16 +95,8 @@ export default function PrivacyPage() {
               Cookies
             </h2>
             <ul className="mt-4 space-y-2.5 text-sm leading-relaxed text-foreground-muted">
-              <li>Les cookies nécessaires pour te garder connecté(e) (session d&apos;authentification).</li>
-              <li>
-                Si tu arrives par le lien d&apos;un partenaire, un cookie retient le nom de ce lien pendant
-                30 jours. Il ne contient aucune donnée personnelle.
-              </li>
-              <li>
-                Dans ce cas aussi, un identifiant aléatoire enregistré dans ton navigateur permet de compter les
-                visites de chaque lien. Nous n&apos;en tirons que des totaux par lien.
-              </li>
-              <li>Aucun outil de publicité ni de mesure d&apos;audience externe n&apos;est utilisé.</li>
+              <li>Uniquement les cookies nécessaires pour te garder connecté(e) (session d&apos;authentification).</li>
+              <li>Aucun outil de mesure d&apos;audience ni de publicité n&apos;est utilisé aujourd&apos;hui.</li>
             </ul>
           </section>
 

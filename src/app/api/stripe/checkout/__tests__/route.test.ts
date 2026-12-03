@@ -127,28 +127,9 @@ vi.mock("@/lib/supabase/admin", () => ({
         single: async () => ({ data: reservationError ? null : result, error: reservationError }),
       };
     },
-    // Liens d'influenceurs (0028) : table user_referrals simulée à part, pour
-    // ne jamais perturber les compteurs des lectures existantes ci-dessus.
-    from: (table: string) =>
-      table === "user_referrals"
-        ? {
-            select: () => ({
-              eq: () => ({
-                maybeSingle: async () => ({ data: storedReferral ? { code: storedReferral } : null, error: null }),
-              }),
-            }),
-            upsert: async (row: { code: string }) => {
-              referralUpserts.push(row);
-              if (storedReferral === null) storedReferral = row.code;
-              return { error: null };
-            },
-          }
-        : { update: mockUpdate, select: mockSelect },
+    from: () => ({ update: mockUpdate, select: mockSelect }),
   }),
 }));
-
-let storedReferral: string | null = null;
-const referralUpserts: unknown[] = [];
 
 let currentUser: { id: string; email: string } | null = { id: "user-1", email: "user@test.local" };
 vi.mock("@/lib/supabase/server", () => ({
@@ -178,8 +159,6 @@ beforeEach(() => {
   pendingCheckoutAtReadError = null;
   customerIdPollSequence = [];
   customerIdPollCallCount = 0;
-  storedReferral = null;
-  referralUpserts.length = 0;
   releaseResult = { released: false, reason: "no_pending_checkout" };
   releaseError = null;
   mockReserveRpc.mockClear();
@@ -861,52 +840,6 @@ describe("POST /api/stripe/checkout (vrai route.ts + vraie vérification d'origi
       expect(body.error).toBe("Tu as déjà un abonnement Pro actif.");
       expect(mockStripeCheckoutSessionsCreate).not.toHaveBeenCalled();
     });
-  });
-});
-
-describe("Liens d'influenceurs : `ref` dans la metadata Stripe", () => {
-  function callWithCookie(cookie?: string) {
-    return import("@/app/api/stripe/checkout/route").then(({ POST }) =>
-      POST(
-        new Request("http://localhost/api/stripe/checkout", {
-          method: "POST",
-          headers: cookie ? { cookie } : undefined,
-        }),
-      ),
-    );
-  }
-
-  beforeEach(() => {
-    storedReferral = null;
-    referralUpserts.length = 0;
-  });
-
-  it("sans lien ni cookie : aucune metadata `ref` (comportement historique inchangé)", async () => {
-    const response = await callWithCookie();
-    expect(response.status).toBe(200);
-    const params = mockStripeCheckoutSessionsCreate.mock.calls[0][0];
-    expect(params.metadata).toEqual({ supabase_user_id: "user-1", plan: "pro" });
-    expect(params.subscription_data.metadata).toEqual({ supabase_user_id: "user-1" });
-    expect(referralUpserts).toHaveLength(0);
-  });
-
-  it("compte sans lien venu d'un lien (cookie) : rattaché au paiement, `ref` sur la session ET l'abonnement", async () => {
-    const response = await callWithCookie("sb-token=abc; tavyra_ref=lea");
-    expect(response.status).toBe(200);
-    const params = mockStripeCheckoutSessionsCreate.mock.calls[0][0];
-    expect(params.metadata).toEqual({ supabase_user_id: "user-1", plan: "pro", ref: "lea" });
-    expect(params.subscription_data.metadata).toEqual({ supabase_user_id: "user-1", ref: "lea" });
-    expect(referralUpserts).toEqual([{ user_id: "user-1", code: "lea", source: "checkout" }]);
-  });
-
-  it("compte déjà rattaché à l'inscription : garde son lien, même si un autre lien a été cliqué depuis", async () => {
-    storedReferral = "tom";
-    const response = await callWithCookie("tavyra_ref=lea");
-    expect(response.status).toBe(200);
-    const params = mockStripeCheckoutSessionsCreate.mock.calls[0][0];
-    expect(params.metadata.ref).toBe("tom");
-    expect(params.subscription_data.metadata.ref).toBe("tom");
-    expect(referralUpserts).toHaveLength(0);
   });
 });
 
