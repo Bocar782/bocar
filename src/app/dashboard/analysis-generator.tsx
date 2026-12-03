@@ -343,7 +343,7 @@ export function AnalysisGenerator({
   if (!isPro) {
     return (
       <Card variant="panel" className="w-full max-w-2xl text-center">
-        <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-accent-blue/15 to-accent-violet/15 text-accent-violet-light">
+        <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-accent-violet/12 text-accent-violet-light">
           <IconTelescope width={22} height={22} />
         </span>
         <p className="mt-4 text-sm font-medium text-foreground">Fonctionnalité réservée au plan Pro</p>
@@ -362,7 +362,7 @@ export function AnalysisGenerator({
   if (quotaReached) {
     return (
       <Card variant="panel" className="w-full max-w-2xl text-center">
-        <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-accent-blue/15 to-accent-violet/15 text-accent-violet-light">
+        <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-accent-violet/12 text-accent-violet-light">
           <IconTelescope width={22} height={22} />
         </span>
         <p className="mt-4 text-sm font-medium text-foreground">Limite mensuelle atteinte</p>
@@ -378,7 +378,7 @@ export function AnalysisGenerator({
   return (
     <div className="w-full max-w-2xl">
       <div className="mb-6 flex flex-col items-center text-center">
-        <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-accent-blue/15 to-accent-violet/15 text-accent-violet-light">
+        <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-accent-violet/12 text-accent-violet-light">
           <IconTelescope width={22} height={22} />
         </span>
         <h2 className="mt-3 text-lg font-semibold text-foreground">Analyse approfondie</h2>
@@ -390,7 +390,7 @@ export function AnalysisGenerator({
       <form onSubmit={handleSubmit} className="group relative rounded-[28px] p-px">
         <div
           aria-hidden
-          className="absolute inset-0 rounded-[28px] bg-gradient-to-br from-accent-blue/50 via-overlay/10 to-accent-violet/50 opacity-60 transition-opacity duration-500 group-focus-within:opacity-100"
+          className="absolute inset-0 rounded-[28px] bg-accent-violet/40 opacity-60 transition-opacity duration-500 group-focus-within:opacity-100"
         />
         <div className="relative rounded-[28px] bg-background-elevated/80 p-3 sm:p-4">
           <textarea

@@ -6,12 +6,12 @@ import type { ReactNode } from "react";
 // vraie image du contenu — contrairement à une maquette qui afficherait
 // une photo stock sans rapport avec la formation.
 const GRADIENTS = [
-  "from-brand-from via-brand-via to-brand-to",
-  "from-accent-violet to-accent-violet-light",
-  "from-success to-accent-blue",
-  "from-warning to-accent-violet",
-  "from-accent-blue-light to-accent-violet",
-  "from-success-light to-accent-blue",
+  "from-[#7c3aed] to-[#6d28d9]",
+  "from-[#6d28d9] to-[#5b21b6]",
+  "from-[#4f46e5] to-[#4338ca]",
+  "from-[#0f766e] to-[#115e59]",
+  "from-[#b45309] to-[#92400e]",
+  "from-[#334155] to-[#1e293b]",
 ];
 
 function hashSeed(seed: string): number {

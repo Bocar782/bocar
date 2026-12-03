@@ -38,7 +38,7 @@ export function ComparisonTable() {
           que la carte Pro de la section tarifs (bordure dégradée). */}
       <div
         aria-hidden
-        className="absolute inset-y-0 left-[38.5%] w-[20.5%] rounded-2xl bg-gradient-to-b from-accent-violet/[0.09] to-accent-blue/[0.06] max-sm:hidden"
+        className="absolute inset-y-0 left-[38.5%] w-[20.5%] rounded-2xl bg-accent-violet/[0.07] max-sm:hidden"
       />
       <div className="relative overflow-hidden rounded-[28px] border border-border-subtle bg-white/[0.02]">
         <div className="grid grid-cols-[1.6fr_1fr_1fr_1fr] items-center gap-2 border-b border-border-subtle bg-white/[0.02] px-4 py-4 sm:px-6">

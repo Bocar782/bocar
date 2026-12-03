@@ -52,22 +52,21 @@ export function DashboardOverview({
 
   return (
     <div className="mx-auto w-full max-w-5xl">
-      <section className="rise relative overflow-hidden rounded-3xl px-6 py-7 sm:px-8 sm:py-8">
-        <div aria-hidden className="bg-brand absolute inset-0" />
+      <section className="rise relative overflow-hidden rounded-3xl border border-border-subtle bg-background-card px-6 py-7 sm:px-8 sm:py-8">
         <div aria-hidden className="absolute right-8 top-1/2 hidden -translate-y-1/2 lg:block">
-          <div className="float-y flex h-28 w-28 rotate-6 items-center justify-center rounded-[28px] bg-white/95 shadow-[0_20px_50px_-16px_rgba(20,5,50,0.6)]">
+          <div className="float-y flex h-28 w-28 rotate-6 items-center justify-center rounded-[28px] border border-border-subtle bg-overlay/[0.04]">
             <BrandMark size={76} />
           </div>
         </div>
 
         <div className="relative max-w-2xl lg:pr-36">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-white/70">
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-foreground-muted">
             Ton espace d&apos;apprentissage
           </p>
-          <h1 className="mt-2 text-2xl font-semibold tracking-tight text-white sm:text-3xl">
+          <h1 className="mt-2 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
             Bonjour{firstName ? `, ${firstName}` : ""} 👋
           </h1>
-          <p className="mt-2 text-sm text-white/80">
+          <p className="mt-2 text-sm text-foreground-muted">
             {resumeCourse
               ? `Reprends « ${resumeCourse.title} » là où tu t'es arrêté.`
               : "Décris un sujet, Tavyra en fait une vraie formation structurée."}
@@ -76,7 +75,7 @@ export function DashboardOverview({
             {resumeCourse ? (
               <Link
                 href={`/dashboard/formations/${resumeCourse.id}#chapitre-${resumeChapter}`}
-                className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-[#4c1d95] shadow-[0_10px_30px_-10px_rgba(20,5,50,0.6)] transition-transform hover:scale-[1.03]"
+                className="btn-brand inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold text-white"
               >
                 Continuer · chapitre {Math.min(resumeChapter, Math.max(resumeCourse.chapterCount - 1, 0)) + 1}/
                 {resumeCourse.chapterCount}
@@ -86,15 +85,15 @@ export function DashboardOverview({
               href="/dashboard/creer"
               className={
                 resumeCourse
-                  ? "inline-flex items-center gap-2 rounded-full border border-white/30 bg-white/10 px-5 py-2.5 text-sm font-semibold text-white backdrop-blur transition-colors hover:bg-white/20"
-                  : "inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-[#4c1d95] shadow-[0_10px_30px_-10px_rgba(20,5,50,0.6)] transition-transform hover:scale-[1.03]"
+                  ? "inline-flex items-center gap-2 rounded-full border border-border-subtle bg-overlay/[0.04] px-5 py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-overlay/[0.08]"
+                  : "btn-brand inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold text-white"
               }
             >
               + Nouvelle formation
             </Link>
             <Link
               href="/dashboard/formations"
-              className="hidden items-center gap-2 rounded-full border border-white/30 bg-white/10 px-5 py-2.5 text-sm font-semibold text-white backdrop-blur transition-colors hover:bg-white/20 sm:inline-flex"
+              className="hidden items-center gap-2 rounded-full border border-border-subtle bg-overlay/[0.04] px-5 py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-overlay/[0.08] sm:inline-flex"
             >
               <IconLibrary width={15} height={15} />
               Bibliothèque
@@ -118,7 +117,7 @@ export function DashboardOverview({
         <div className="rise" style={{ ["--d" as string]: "80ms" }}>
           <StatCard
             icon={<IconGraduationCap width={20} height={20} />}
-            gradient="from-brand-from via-brand-via to-brand-to"
+            gradient="from-brand-via to-brand-via"
             label="Formations"
             value={String(stats.totalCourses)}
             sublabel={`${stats.completedCourses} terminée${stats.completedCourses > 1 ? "s" : ""}`}
@@ -134,7 +133,7 @@ export function DashboardOverview({
         <div className="rise" style={{ ["--d" as string]: "150ms" }}>
           <StatCard
             icon={<IconTarget width={20} height={20} />}
-            gradient="from-success to-success-light"
+            gradient="from-success to-success"
             label="Taux de réussite quiz"
             value={stats.avgQuizScorePercent !== null ? `${stats.avgQuizScorePercent}%` : "—"}
             sublabel={
@@ -157,7 +156,7 @@ export function DashboardOverview({
         <div className="rise" style={{ ["--d" as string]: "220ms" }}>
           <StatCard
             icon={<IconChartLine width={20} height={20} />}
-            gradient="from-accent-violet to-accent-violet-light"
+            gradient="from-accent-violet to-accent-violet"
             label="Contenu disponible"
             value={formatReadingTime(stats.estimatedReadingMinutesTotal)}
             sublabel="temps de lecture estimé"
@@ -166,7 +165,7 @@ export function DashboardOverview({
         <div className="rise" style={{ ["--d" as string]: "290ms" }}>
           <StatCard
             icon={<IconFlame width={20} height={20} />}
-            gradient="from-warning to-warning-light"
+            gradient="from-warning to-warning"
             label="Série active"
             value={`${stats.activeDayStreak} j`}
             sublabel="jours consécutifs"

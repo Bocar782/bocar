@@ -26,7 +26,7 @@ export function HowItWorks() {
     <ol className="relative grid grid-cols-1 gap-5 sm:grid-cols-3">
       <div
         aria-hidden
-        className="absolute left-[16%] right-[16%] top-[3.25rem] hidden h-px bg-gradient-to-r from-transparent via-accent-violet/50 to-transparent sm:block"
+        className="absolute left-[16%] right-[16%] top-[3.25rem] hidden h-px bg-border-subtle sm:block"
       />
       {STEPS.map((step, i) => {
         const Icon = step.icon;

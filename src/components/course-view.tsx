@@ -53,7 +53,7 @@ function ChapterCard({
       className="scroll-mt-6 rounded-2xl border border-border-subtle bg-white/[0.02] p-6 sm:p-8"
     >
       <div className="flex items-center justify-between gap-3">
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-accent-blue/15 to-accent-violet/15 px-3 py-1 text-xs font-semibold text-accent-violet-light">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-accent-violet/12 px-3 py-1 text-xs font-semibold text-accent-violet-light">
           Chapitre {index + 1}
         </span>
         {chapter.id && onToggleComplete && (

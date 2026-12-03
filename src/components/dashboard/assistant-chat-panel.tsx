@@ -138,7 +138,7 @@ export function AssistantChatPanel({
         {messages.length === 0 && (
           <>
             <div className="flex items-center gap-2 text-sm text-foreground-muted">
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-accent-blue/15 to-accent-violet/15 text-accent-violet-light">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-accent-violet/12 text-accent-violet-light">
                 <IconChat width={16} height={16} />
               </span>
               <span>Une question sur ce chapitre ? Demande-moi par exemple :</span>

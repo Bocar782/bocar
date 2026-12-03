@@ -26,7 +26,7 @@ export function TopicExamples() {
           key={topic.title}
           className="group rounded-2xl border border-border-subtle bg-white/[0.02] p-5 transition-colors hover:border-white/15 hover:bg-white/[0.04]"
         >
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-accent-blue/15 to-accent-violet/15 text-accent-violet-light">
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent-violet/12 text-accent-violet-light">
             <topic.Icon width={20} height={20} />
           </span>
           <span className="mt-4 block text-xs font-medium uppercase tracking-wide text-accent-violet-light">

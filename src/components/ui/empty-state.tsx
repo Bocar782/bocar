@@ -28,7 +28,7 @@ export function EmptyState({
       className={`rounded-2xl border border-dashed border-border-subtle bg-overlay/[0.015] px-6 py-10 text-center ${className}`}
     >
       {icon && (
-        <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-accent-blue/15 to-accent-violet/15 text-accent-violet-light">
+        <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-accent-violet/12 text-accent-violet-light">
           {icon}
         </span>
       )}

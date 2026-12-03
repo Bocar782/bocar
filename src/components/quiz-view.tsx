@@ -161,7 +161,7 @@ export function QuizView({
         <Card variant="elevated">
           {phase === "intro" && (
             <div className="flex flex-col items-center py-6 text-center">
-              <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-accent-blue/15 to-accent-violet/15 text-accent-violet-light">
+              <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-accent-violet/12 text-accent-violet-light">
                 <svg aria-hidden width="22" height="22" viewBox="0 0 24 24" fill="none">
                   <path
                     d="M9 11l2.5 2.5L16 9"

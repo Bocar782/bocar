@@ -54,7 +54,7 @@ export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
             {active && (
               <span
                 aria-hidden
-                className="bg-brand absolute -left-4 top-1/2 h-6 w-1 -translate-y-1/2 rounded-r-full shadow-[0_0_12px_var(--glow)]"
+                className="bg-brand absolute -left-4 top-1/2 h-6 w-1 -translate-y-1/2 rounded-r-full"
               />
             )}
             <span

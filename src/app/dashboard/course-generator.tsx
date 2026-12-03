@@ -839,7 +839,7 @@ export function CourseGenerator({
       <Card variant="panel" className="w-full max-w-2xl text-center">
         <span
           aria-hidden
-          className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-br from-accent-blue/15 to-accent-violet/15 text-accent-violet-light"
+          className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-accent-violet/12 text-accent-violet-light"
         >
           ✦
         </span>
@@ -1137,7 +1137,7 @@ export function CourseGenerator({
       <form onSubmit={handleFormSubmit} className="group relative rounded-[28px] p-px">
         <div
           aria-hidden
-          className="absolute inset-0 rounded-[28px] bg-gradient-to-br from-accent-blue/50 via-overlay/10 to-accent-violet/50 opacity-60 transition-opacity duration-500 group-focus-within:opacity-100"
+          className="absolute inset-0 rounded-[28px] bg-accent-violet/40 opacity-60 transition-opacity duration-500 group-focus-within:opacity-100"
         />
         <div className="relative rounded-[28px] bg-background-elevated/80 p-3 sm:p-4">
           <textarea

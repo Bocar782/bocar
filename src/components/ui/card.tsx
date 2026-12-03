@@ -38,7 +38,7 @@ export function Card({
       <div className={`relative rounded-[28px] p-px ${className}`}>
         <div
           aria-hidden
-          className="absolute inset-0 rounded-[28px] bg-gradient-to-br from-brand-from/50 via-overlay/10 to-brand-to/50"
+          className="absolute inset-0 rounded-[28px] bg-overlay/[0.1]"
         />
         <div className={`relative rounded-[28px] bg-background-elevated/90 ${PADDING_CLASSES[padding]}`}>
           {children}

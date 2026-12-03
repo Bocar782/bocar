@@ -139,7 +139,7 @@ export function ChapterChat({
         <div className="fixed bottom-20 right-4 z-50 flex h-[32rem] max-h-[70vh] w-[23rem] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-3xl border border-border-subtle bg-background-elevated/95 shadow-2xl backdrop-blur-xl sm:bottom-24 sm:right-6">
             <div
               aria-hidden
-              className="h-px w-full shrink-0 bg-gradient-to-r from-accent-blue/60 via-accent-violet/60 to-accent-blue/60"
+              className="h-px w-full shrink-0 bg-border-subtle"
             />
             <header className="flex items-center gap-2.5 border-b border-border-subtle px-4 py-3.5">
               <BrandMark size={28} />
@@ -157,7 +157,7 @@ export function ChapterChat({
               {messages.length === 0 && (
                 <>
                   <div className="flex items-center gap-2 text-sm text-foreground-muted">
-                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-accent-blue/15 to-accent-violet/15 text-accent-violet-light">
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-accent-violet/12 text-accent-violet-light">
                       <IconChat width={16} height={16} />
                     </span>
                     <span>Une question sur ce chapitre ? Demande-moi par exemple :</span>

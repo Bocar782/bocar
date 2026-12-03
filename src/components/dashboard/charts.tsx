@@ -123,7 +123,7 @@ export function ActivityBarChart({ data }: { data: { date: string; count: number
               <div
                 className={`grow-up w-full rounded-md transition-[filter] group-hover:brightness-125 ${
                   d.count > 0
-                    ? "bg-gradient-to-t from-brand-to via-brand-via to-brand-from shadow-[0_6px_16px_-8px_var(--glow)]"
+                    ? "bg-brand-via"
                     : "bg-overlay/[0.06]"
                 }`}
                 style={{ height: `${heightPercent}%`, ["--d" as string]: `${i * 40}ms` }}
