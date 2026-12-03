@@ -6,7 +6,7 @@ import { AuthMessage } from "@/components/auth-message";
 import { AuthSubmitButton } from "@/components/auth-submit-button";
 import { signup } from "./actions";
 
-export function SignupForm() {
+export function SignupForm({ topic = "" }: { topic?: string }) {
   const [state, formAction, pending] = useActionState(signup, undefined);
 
   if (state?.success) {
@@ -21,6 +21,7 @@ export function SignupForm() {
   return (
     <form action={formAction} className="space-y-4">
       {state?.error && <AuthMessage tone="error">{state.error}</AuthMessage>}
+      {topic && <input type="hidden" name="sujet" value={topic} />}
 
       <AuthField
         label="Email"
@@ -51,7 +52,7 @@ export function SignupForm() {
         required
       />
 
-      <AuthSubmitButton pending={pending}>Créer mon compte</AuthSubmitButton>
+      <AuthSubmitButton pending={pending}>{topic ? "Créer mon compte et lancer le diagnostic" : "Créer mon compte"}</AuthSubmitButton>
     </form>
   );
 }

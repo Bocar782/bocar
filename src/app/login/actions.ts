@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { translateAuthError } from "@/lib/supabase/errors";
+import { createPathForTopic, sanitizeTopicParam } from "@/lib/topic-param";
 
 export type LoginState = { error: string } | undefined;
 
@@ -29,5 +30,5 @@ export async function login(
   }
 
   revalidatePath("/", "layout");
-  redirect("/dashboard");
+  redirect(createPathForTopic(sanitizeTopicParam(formData.get("sujet"))));
 }

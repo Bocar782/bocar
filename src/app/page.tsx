@@ -6,6 +6,7 @@ import { Faq } from "@/components/marketing/faq";
 import { SHORT_FAQ_ITEMS } from "@/components/marketing/faq-data";
 import { FeatureBand } from "@/components/marketing/feature-band";
 import { HeroShowcase } from "@/components/marketing/hero-showcase";
+import { HeroTopicForm } from "@/components/marketing/hero-topic-form";
 import { HowItWorks } from "@/components/marketing/how-it-works";
 import { MagneticButton } from "@/components/marketing/magnetic-button";
 import { PricingCards } from "@/components/marketing/pricing-cards";
@@ -124,19 +125,8 @@ export default async function Home() {
                 maîtriser leur sujet.
               </p>
 
-              <div
-                className="rise mt-9 flex flex-col items-start gap-4 sm:flex-row sm:items-center"
-                style={{ ["--d" as string]: "340ms" }}
-              >
-                <MagneticButton href="/signup" className={PRIMARY_CTA}>
-                  Tester gratuitement avec mon sujet →
-                </MagneticButton>
-                <a
-                  href="#fonctionnalites"
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-border-subtle bg-background-card px-5 py-3.5 text-sm font-medium text-foreground transition-colors hover:border-overlay/[0.2]"
-                >
-                  Découvrir les fonctionnalités
-                </a>
+              <div className="rise mt-8" style={{ ["--d" as string]: "340ms" }}>
+                <HeroTopicForm isLoggedIn={Boolean(user)} />
               </div>
 
               <p className="rise mt-4 max-w-md text-xs leading-relaxed text-foreground-muted" style={{ ["--d" as string]: "380ms" }}>

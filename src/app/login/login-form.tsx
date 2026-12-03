@@ -6,12 +6,13 @@ import { AuthMessage } from "@/components/auth-message";
 import { AuthSubmitButton } from "@/components/auth-submit-button";
 import { login } from "./actions";
 
-export function LoginForm() {
+export function LoginForm({ topic = "" }: { topic?: string }) {
   const [state, formAction, pending] = useActionState(login, undefined);
 
   return (
     <form action={formAction} className="space-y-4">
       {state?.error && <AuthMessage tone="error">{state.error}</AuthMessage>}
+      {topic && <input type="hidden" name="sujet" value={topic} />}
 
       <AuthField
         label="Email"

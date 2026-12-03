@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { translateAuthError } from "@/lib/supabase/errors";
 import { getSiteUrl } from "@/lib/site-url";
+import { createPathForTopic, sanitizeTopicParam } from "@/lib/topic-param";
 
 export type SignupState =
   | { error: string; success?: undefined }
@@ -18,6 +19,8 @@ export async function signup(
   const email = String(formData.get("email") ?? "").trim();
   const password = String(formData.get("password") ?? "");
   const confirmPassword = String(formData.get("confirmPassword") ?? "");
+  // Sujet tapé sur la landing : le diagnostic démarrera avec lui.
+  const nextPath = createPathForTopic(sanitizeTopicParam(formData.get("sujet")));
 
   if (!email || !password) {
     return { error: "Renseigne ton email et ton mot de passe." };
@@ -36,7 +39,7 @@ export async function signup(
     email,
     password,
     options: {
-      emailRedirectTo: `${getSiteUrl()}/auth/callback?next=/dashboard`,
+      emailRedirectTo: `${getSiteUrl()}/auth/callback?next=${encodeURIComponent(nextPath)}`,
     },
   });
 
@@ -48,7 +51,7 @@ export async function signup(
   // est immédiatement disponible : on connecte l'utilisateur directement.
   if (data.session) {
     revalidatePath("/", "layout");
-    redirect("/dashboard");
+    redirect(nextPath);
   }
 
   return { success: true };

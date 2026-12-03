@@ -9,6 +9,14 @@ import { FAQ_ITEMS } from "@/components/marketing/faq-data";
 import { PricingSection } from "@/components/marketing/pricing-section";
 import { FREE_PLAN_FEATURES, FREE_PLAN_LIMITATION, PRO_PLAN_FEATURES } from "@/lib/courses/plan";
 
+// Le champ « Que veux-tu apprendre ? » du hero utilise useRouter(), qui
+// n'a pas de contexte App Router dans un rendu SSR isolé.
+vi.mock("next/navigation", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/navigation")>()),
+  useRouter: () => ({ push: () => {}, replace: () => {}, refresh: () => {} }),
+  usePathname: () => "/",
+}));
+
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({
     auth: { getUser: async () => ({ data: { user: null } }) },

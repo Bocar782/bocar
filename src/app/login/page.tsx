@@ -2,16 +2,18 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AuthShell } from "@/components/auth-shell";
 import { createClient } from "@/lib/supabase/server";
+import { createPathForTopic, sanitizeTopicParam } from "@/lib/topic-param";
 import { LoginForm } from "./login-form";
 
-export default async function LoginPage() {
+export default async function LoginPage(props: PageProps<"/login">) {
+  const topic = sanitizeTopicParam((await props.searchParams)?.sujet);
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
 
   if (user) {
-    redirect("/dashboard");
+    redirect(createPathForTopic(topic));
   }
 
   return (
@@ -22,7 +24,7 @@ export default async function LoginPage() {
         <>
           Pas encore de compte ?{" "}
           <Link
-            href="/signup"
+            href={topic ? `/signup?sujet=${encodeURIComponent(topic)}` : "/signup"}
             className="font-medium text-foreground transition-colors hover:text-accent-violet-light"
           >
             Créer un compte
@@ -30,7 +32,7 @@ export default async function LoginPage() {
         </>
       }
     >
-      <LoginForm />
+      <LoginForm topic={topic} />
     </AuthShell>
   );
 }
