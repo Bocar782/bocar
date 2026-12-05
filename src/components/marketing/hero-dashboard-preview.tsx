@@ -5,11 +5,11 @@ import { BrandMark } from "@/components/brand-mark";
 import { ProgressBar, Sparkline } from "@/components/dashboard/charts";
 import { CourseCover } from "@/components/dashboard/course-cover";
 import {
+  IconBriefcase,
   IconClipboard,
   IconHome,
   IconLibrary,
   IconLock,
-  IconMic,
   IconPlusCircle,
   IconSearch,
   IconSettings,
@@ -36,9 +36,9 @@ const NAV: { label: string; icon: Icon; active?: boolean }[] = [
 const EXPERT_NAV: { label: string; icon: Icon }[] = [
   { label: "Espace Expert", icon: IconSpark },
   { label: "Mentor IA", icon: IconBrain },
-  { label: "Assistant vocal", icon: IconMic },
   { label: "Mes objectifs", icon: IconTarget },
   { label: "Missions", icon: IconClipboard },
+  { label: "Simulateur pro", icon: IconBriefcase },
 ];
 
 const ACCOUNT_NAV: { label: string; icon: Icon }[] = [

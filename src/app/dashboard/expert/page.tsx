@@ -1,13 +1,7 @@
 import Link from "next/link";
 import type { ComponentType, SVGProps } from "react";
 import { DashboardShell } from "@/components/dashboard/dashboard-shell";
-import {
-  IconAward,
-  IconBriefcase,
-  IconClipboard,
-  IconFile,
-  IconMic,
-} from "@/components/dashboard/icons";
+import { IconAward, IconBriefcase, IconClipboard, IconFile } from "@/components/dashboard/icons";
 import { IconBrain, IconChartLine, IconTarget } from "@/components/marketing/icons";
 import { EXPERT_FEATURES } from "@/lib/expert/features";
 import { loadExpertPage } from "@/lib/expert/page";
@@ -16,7 +10,6 @@ import { signOut } from "../actions";
 
 const ICONS: Record<string, ComponentType<SVGProps<SVGSVGElement>>> = {
   "/dashboard/expert/mentor": IconBrain,
-  "/dashboard/expert/vocal": IconMic,
   "/dashboard/expert/objectifs": IconTarget,
   "/dashboard/expert/missions": IconClipboard,
   "/dashboard/expert/simulateur": IconBriefcase,
@@ -29,7 +22,7 @@ const ICONS: Record<string, ComponentType<SVGProps<SVGSVGElement>>> = {
 const GROUPS: { title: string; hrefs: string[] }[] = [
   {
     title: "Être accompagné",
-    hrefs: ["/dashboard/expert/mentor", "/dashboard/expert/vocal", "/dashboard/expert/objectifs"],
+    hrefs: ["/dashboard/expert/mentor", "/dashboard/expert/objectifs"],
   },
   {
     title: "S'entraîner",

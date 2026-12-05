@@ -11,7 +11,6 @@ import {
   IconHome,
   IconLock,
   IconLibrary,
-  IconMic,
   IconPlusCircle,
   IconSettings,
   IconSpark,
@@ -45,7 +44,6 @@ export const ACCOUNT_NAV_ITEMS: NavItem[] = [
 export const EXPERT_NAV_ITEMS: NavItem[] = [
   { label: "Espace Expert", href: "/dashboard/expert", icon: IconSpark },
   { label: "Mentor IA", href: "/dashboard/expert/mentor", icon: IconBrain },
-  { label: "Assistant vocal", href: "/dashboard/expert/vocal", icon: IconMic },
   { label: "Mes objectifs", href: "/dashboard/expert/objectifs", icon: IconTarget },
   { label: "Missions", href: "/dashboard/expert/missions", icon: IconClipboard },
   { label: "Simulateur pro", href: "/dashboard/expert/simulateur", icon: IconBriefcase },

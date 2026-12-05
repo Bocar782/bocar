@@ -18,7 +18,6 @@ import { createClient } from "@/lib/supabase/server";
 
 export type ExpertQuotaFeature =
   | "mentor_message"
-  | "voice_message"
   | "simulation_start"
   | "simulation_turn"
   | "document_upload"

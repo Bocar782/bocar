@@ -3,6 +3,10 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 export type QuotaUsage = { feature: string; description: string; used: number; limit: number };
 
+// Fonctionnalités retirées du SaaS : leur ligne reste dans
+// expert_quota_limits (aucune migration nécessaire) mais n'est plus affichée.
+const RETIRED_FEATURES = new Set(["voice_message"]);
+
 /**
  * Consommation du mois en cours (période d'abonnement) par fonctionnalité
  * Expert — lecture seule, RLS : uniquement les lignes de l'utilisateur.
@@ -25,7 +29,7 @@ export async function getExpertQuotaUsage(
     .gte("created_at", since);
   const counts = new Map<string, number>();
   for (const row of usage ?? []) counts.set(row.feature, (counts.get(row.feature) ?? 0) + 1);
-  return limits.map((l) => ({
+  return limits.filter((l) => !RETIRED_FEATURES.has(l.feature)).map((l) => ({
     feature: l.feature,
     description: l.description ?? l.feature,
     used: counts.get(l.feature) ?? 0,

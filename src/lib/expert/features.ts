@@ -9,7 +9,6 @@ export type ExpertFeatureSlug =
   | "examens"
   | "missions"
   | "analytique"
-  | "vocal"
   | "objectifs";
 
 export type ExpertFeature = {
@@ -101,19 +100,6 @@ export const EXPERT_FEATURES: readonly ExpertFeature[] = [
     ],
   },
   {
-    slug: "vocal",
-    label: "Assistant vocal",
-    href: "/dashboard/expert/vocal",
-    tagline: "Parle à ton mentor, il te répond à voix haute.",
-    description:
-      "Appuie sur le bouton et parle : ta voix est transcrite, envoyée à ton mentor IA, et sa réponse t'est lue à voix haute, avec la transcription écrite.",
-    benefits: [
-      "Conversation à la voix, mains libres",
-      "Réponse lue à voix haute",
-      "Transcription écrite de chaque échange",
-    ],
-  },
-  {
     slug: "objectifs",
     label: "Mes objectifs",
     href: "/dashboard/expert/objectifs",
@@ -136,7 +122,7 @@ export function getExpertFeature(slug: ExpertFeatureSlug): ExpertFeature {
 
 export const EXPERT_PLAN_FEATURES: readonly string[] = [
   "Tout le plan Pro, avec 15 formations et 10 analyses approfondies par mois",
-  "Mentor IA personnel avec mémoire et assistant vocal",
+  "Mentor IA personnel avec mémoire",
   "Simulateur professionnel avec évaluation détaillée",
   "Analyse de documents (PDF…) : résumés, questions, quiz, parcours",
   "Examens notés et certificats Tavyra",

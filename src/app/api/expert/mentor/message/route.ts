@@ -6,9 +6,10 @@ import { aiErrorResponse, consumeExpertQuota, requireExpert } from "@/lib/expert
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
+// Assistant vocal retiré : un éventuel `channel` envoyé par un ancien
+// client est ignoré (clé inconnue retirée par Zod), tout passe en texte.
 const BodySchema = z.object({
   message: z.string().trim().min(1).max(2000),
-  channel: z.enum(["text", "voice"]).default("text"),
 });
 
 export async function POST(request: Request) {
@@ -20,13 +21,13 @@ export async function POST(request: Request) {
   if (!parsed.success) {
     return NextResponse.json({ error: "Message invalide (2000 caractères maximum)." }, { status: 400 });
   }
-  const { message, channel } = parsed.data;
+  const { message } = parsed.data;
 
-  const quotaError = await consumeExpertQuota(supabase, channel === "voice" ? "voice_message" : "mentor_message");
+  const quotaError = await consumeExpertQuota(supabase, "mentor_message");
   if (quotaError) return quotaError;
 
   try {
-    const { reply } = await sendMentorMessage(supabase, user.id, message, channel);
+    const { reply } = await sendMentorMessage(supabase, user.id, message);
     return NextResponse.json({ reply });
   } catch (error) {
     return aiErrorResponse(error);

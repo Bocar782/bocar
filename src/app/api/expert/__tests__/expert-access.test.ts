@@ -109,12 +109,12 @@ describe("Permissions Expert (côté serveur)", () => {
     expect(askStructured).not.toHaveBeenCalled();
   });
 
-  it("le message vocal consomme le quota vocal, pas celui du mentor texte", async () => {
+  it("assistant vocal retiré : un ancien envoi « voice » est traité comme un message texte du mentor", async () => {
     const { POST } = await import("@/app/api/expert/mentor/message/route");
-    quota = { ok: false, reason: "quota_exceeded", used_count: 150, limit_count: 150 };
+    quota = { ok: false, reason: "quota_exceeded", used_count: 300, limit_count: 300 };
     const res = await POST(post("/api/expert/mentor/message", { message: "Salut", channel: "voice" }));
     expect(res.status).toBe(429);
-    expect(rpcCalls).toEqual(["consume_expert_quota:voice_message"]);
+    expect(rpcCalls).toEqual(["consume_expert_quota:mentor_message"]);
   });
 });
 

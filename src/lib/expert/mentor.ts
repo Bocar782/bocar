@@ -90,7 +90,7 @@ async function buildLearningContext(supabase: SupabaseClient, userId: string): P
   return lines.join("\n");
 }
 
-export function mentorSystemPrompt(profile: MentorProfile, learningContext: string, channel: "text" | "voice") {
+export function mentorSystemPrompt(profile: MentorProfile, learningContext: string) {
   const memory = [
     profile.goals && `Objectifs déclarés : ${profile.goals}`,
     profile.level && `Niveau déclaré : ${profile.level}`,
@@ -102,9 +102,7 @@ export function mentorSystemPrompt(profile: MentorProfile, learningContext: stri
     .join("\n");
 
   const style =
-    channel === "voice"
-      ? "Tu réponds à l'oral : phrases courtes et naturelles, 120 mots maximum, aucune mise en forme (pas de listes, pas de titres, pas de symboles)."
-      : "Réponses claires et concrètes, en Markdown léger si utile (listes courtes), 350 mots maximum sauf demande explicite d'approfondissement.";
+    "Réponses claires et concrètes, en Markdown léger si utile (listes courtes), 350 mots maximum sauf demande explicite d'approfondissement.";
 
   return `Tu es le mentor personnel de l'utilisateur sur Tavyra, une plateforme d'apprentissage. Tu le tutoies, tu es bienveillant mais exigeant, et tu l'aides réellement à progresser.
 Ton rôle : répondre à ses questions, repérer ses erreurs et ses difficultés, lui donner des conseils actionnables et, quand c'est utile, un exercice court et personnalisé adapté à son niveau. Adapte toujours le niveau de tes explications à sa progression.
@@ -123,7 +121,6 @@ export async function sendMentorMessage(
   supabase: SupabaseClient,
   userId: string,
   message: string,
-  channel: "text" | "voice",
 ): Promise<{ reply: string }> {
   const admin = createAdminClient();
   const [profile, history, learningContext] = await Promise.all([
@@ -133,17 +130,17 @@ export async function sendMentorMessage(
   ]);
 
   const reply = await askText({
-    system: mentorSystemPrompt(profile, learningContext, channel),
+    system: mentorSystemPrompt(profile, learningContext),
     messages: [
       ...history.map((m) => ({ role: m.role, content: m.content })),
       { role: "user" as const, content: message },
     ],
-    maxTokens: channel === "voice" ? 1500 : 3000,
+    maxTokens: 3000,
   });
 
   const { error } = await admin.from("mentor_messages").insert([
-    { user_id: userId, role: "user", content: message, channel },
-    { user_id: userId, role: "assistant", content: reply, channel },
+    { user_id: userId, role: "user", content: message, channel: "text" },
+    { user_id: userId, role: "assistant", content: reply, channel: "text" },
   ]);
   if (error) console.error("[mentor] enregistrement des messages échoué", error.message);
 
