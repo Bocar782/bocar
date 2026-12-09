@@ -20,6 +20,7 @@ export function LoginForm({ topic = "" }: { topic?: string }) {
         name="email"
         autoComplete="email"
         placeholder="toi@exemple.com"
+        defaultValue={state?.email}
         required
       />
 

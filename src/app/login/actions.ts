@@ -3,10 +3,11 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { translateAuthError } from "@/lib/supabase/errors";
+import { logAuthError, translateAuthError } from "@/lib/supabase/errors";
 import { createPathForTopic, sanitizeTopicParam } from "@/lib/topic-param";
 
-export type LoginState = { error: string } | undefined;
+// `email` est renvoyé avec l'erreur pour que le formulaire le garde affiché.
+export type LoginState = { error: string; email?: string } | undefined;
 
 export async function login(
   _prevState: LoginState,
@@ -16,7 +17,7 @@ export async function login(
   const password = String(formData.get("password") ?? "");
 
   if (!email || !password) {
-    return { error: "Renseigne ton email et ton mot de passe." };
+    return { error: "Renseigne ton email et ton mot de passe.", email };
   }
 
   const supabase = await createClient();
@@ -26,7 +27,8 @@ export async function login(
   });
 
   if (error) {
-    return { error: translateAuthError(error.message) };
+    if (error.code !== "invalid_credentials") logAuthError("login", error);
+    return { error: translateAuthError(error), email };
   }
 
   revalidatePath("/", "layout");

@@ -1,7 +1,7 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
-import { translateAuthError } from "@/lib/supabase/errors";
+import { logAuthError, translateAuthError } from "@/lib/supabase/errors";
 import { getSiteUrl } from "@/lib/site-url";
 
 export type ForgotPasswordState =
@@ -28,7 +28,8 @@ export async function requestPasswordReset(
   // on affiche le même message de succès dans tous les cas, sauf erreur
   // technique réelle (ex. rate limit).
   if (error) {
-    return { error: translateAuthError(error.message) };
+    logAuthError("reset-password", error);
+    return { error: translateAuthError(error) };
   }
 
   return { success: true };

@@ -29,6 +29,7 @@ export function SignupForm({ topic = "" }: { topic?: string }) {
         name="email"
         autoComplete="email"
         placeholder="toi@exemple.com"
+        defaultValue={state?.email}
         required
       />
 

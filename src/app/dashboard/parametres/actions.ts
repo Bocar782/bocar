@@ -37,7 +37,7 @@ export async function updateUsername(
 
   const { error } = await supabase.auth.updateUser({ data: { username } });
   if (error) {
-    return { error: translateAuthError(error.message) };
+    return { error: translateAuthError(error) };
   }
 
   revalidatePath("/dashboard/parametres");
@@ -73,7 +73,7 @@ export async function updateEmail(
 
   const { error } = await supabase.auth.updateUser({ email });
   if (error) {
-    return { error: translateAuthError(error.message) };
+    return { error: translateAuthError(error) };
   }
 
   return {
@@ -105,7 +105,7 @@ export async function updateSettingsPassword(
 
   const { error } = await supabase.auth.updateUser({ password });
   if (error) {
-    return { error: translateAuthError(error.message) };
+    return { error: translateAuthError(error) };
   }
 
   return { success: "Mot de passe mis à jour." };

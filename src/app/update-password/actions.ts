@@ -25,7 +25,7 @@ export async function updatePassword(
   const { error } = await supabase.auth.updateUser({ password });
 
   if (error) {
-    return { error: translateAuthError(error.message) };
+    return { error: translateAuthError(error) };
   }
 
   redirect("/dashboard");

@@ -3,13 +3,15 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { translateAuthError } from "@/lib/supabase/errors";
+import { logAuthError, translateAuthError } from "@/lib/supabase/errors";
 import { getSiteUrl } from "@/lib/site-url";
 import { createPathForTopic, sanitizeTopicParam } from "@/lib/topic-param";
 
+// `email` est renvoyé avec l'erreur pour que le formulaire le garde affiché
+// (React vide le formulaire après chaque envoi).
 export type SignupState =
-  | { error: string; success?: undefined }
-  | { success: true; error?: undefined }
+  | { error: string; email?: string; success?: undefined }
+  | { success: true; error?: undefined; email?: undefined }
   | undefined;
 
 export async function signup(
@@ -23,15 +25,15 @@ export async function signup(
   const nextPath = createPathForTopic(sanitizeTopicParam(formData.get("sujet")));
 
   if (!email || !password) {
-    return { error: "Renseigne ton email et ton mot de passe." };
+    return { error: "Renseigne ton email et ton mot de passe.", email };
   }
 
   if (password.length < 8) {
-    return { error: "Le mot de passe doit contenir au moins 8 caractères." };
+    return { error: "Le mot de passe doit contenir au moins 8 caractères.", email };
   }
 
   if (password !== confirmPassword) {
-    return { error: "Les mots de passe ne correspondent pas." };
+    return { error: "Les mots de passe ne correspondent pas.", email };
   }
 
   const supabase = await createClient();
@@ -44,7 +46,16 @@ export async function signup(
   });
 
   if (error) {
-    return { error: translateAuthError(error.message) };
+    logAuthError("signup", error);
+    return { error: translateAuthError(error), email };
+  }
+
+  // Email déjà inscrit : quand la confirmation par email est activée,
+  // Supabase ne renvoie pas d'erreur (protection anti-énumération) mais un
+  // utilisateur sans identité, et aucun email ne part. Sans ce test, la
+  // personne attendrait un email de confirmation qui n'arrivera jamais.
+  if (data.user && data.user.identities?.length === 0) {
+    return { error: translateAuthError({ code: "user_already_exists" }), email };
   }
 
   // Si la confirmation par email est désactivée côté Supabase, une session
