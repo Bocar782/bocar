@@ -135,3 +135,22 @@ describe("getUsageStatuses (Prompt 05.19/05.20) — équivalent combiné, sans r
     expect(combined.analysis).toEqual({ isPro: false, used: 0, limit: 0, remaining: 0, resetsAt: null });
   });
 });
+
+describe("quotas de formations (migration 0029) : Pro 10 par période, Expert illimité", () => {
+  const period = () => ({
+    status: "active",
+    current_period_start: new Date().toISOString(),
+    current_period_end: new Date(Date.now() + 1000 * 60 * 60 * 24 * 10).toISOString(),
+  });
+
+  it("Pro : 10 formations par période de facturation", async () => {
+    const usage = await getUsageStatus(makeSupabase({ ...period(), plan: "pro" }) as never, "user-1");
+    expect(usage).toMatchObject({ isPro: true, isExpert: false, used: 0, limit: 10, remaining: 10 });
+  });
+
+  it("Expert : formations illimitées, analyses approfondies toujours plafonnées à 10", async () => {
+    const { course, analysis } = await getUsageStatuses(makeSupabase({ ...period(), plan: "expert" }) as never, "user-1");
+    expect(course).toMatchObject({ isPro: true, isExpert: true, used: 0, limit: null, remaining: Infinity });
+    expect(analysis).toMatchObject({ limit: 10, remaining: 10 });
+  });
+});

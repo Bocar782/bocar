@@ -13,14 +13,21 @@ function formatResetDate(iso: string | null): string | null {
 }
 
 function UsageMeter({ label, usage }: { label: string; usage: UsageStatus }) {
-  const percent = usage.limit > 0 ? Math.round((usage.remaining / usage.limit) * 100) : 0;
+  const limit = usage.limit; // null = illimité (formations Expert)
+  const percent = limit === null ? 100 : limit > 0 ? Math.round((usage.remaining / limit) * 100) : 0;
   return (
     <div className="min-w-0 flex-1">
       <div className="flex items-baseline justify-between gap-2 text-xs">
         <span className="text-foreground-muted">{label}</span>
         <span className="tabular-nums text-foreground">
-          {usage.remaining}
-          <span className="text-foreground-muted"> / {usage.limit} restantes</span>
+          {limit === null ? (
+            "Illimitées"
+          ) : (
+            <>
+              {usage.remaining}
+              <span className="text-foreground-muted"> / {limit} restantes</span>
+            </>
+          )}
         </span>
       </div>
       <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-overlay/[0.08]">

@@ -10,11 +10,12 @@ export const PRO_PLAN_PRICE_EUR = 9.99;
 // Plan Expert (migration 0027) : prix Stripe STRIPE_EXPERT_PRICE_ID,
 // palier stocké dans subscriptions.plan par le webhook.
 export const EXPERT_PLAN_PRICE_EUR = 24.99;
-export const PRO_PLAN_MONTHLY_COURSE_LIMIT = 3; // réinitialisé à chaque période de facturation
-// Plan Expert : mêmes règles que Pro, quotas plus larges (appliqués côté
-// base par reserve_generation_slot, migration 0027 — ces constantes ne
-// servent qu'à l'affichage).
-export const EXPERT_PLAN_MONTHLY_COURSE_LIMIT = 15;
+export const PRO_PLAN_MONTHLY_COURSE_LIMIT = 10; // réinitialisé à chaque période de facturation
+// Plan Expert : mêmes règles que Pro, formations illimitées et analyses
+// plafonnées. Les limites réelles sont appliquées côté base par
+// reserve_generation_slot (migration 0029) : ces constantes ne servent
+// qu'à l'affichage. `null` = illimité.
+export const EXPERT_PLAN_MONTHLY_COURSE_LIMIT = null;
 export const EXPERT_PLAN_MONTHLY_ANALYSIS_LIMIT = 10;
 
 // L'analyse approfondie coûte nettement plus cher (recherche web + génération
@@ -140,7 +141,9 @@ export type UsageStatus = {
   /** Abonné Expert (sous-ensemble de isPro). */
   isExpert?: boolean;
   used: number;
-  limit: number;
+  /** `null` : illimité (formations du plan Expert). */
+  limit: number | null;
+  /** `Infinity` quand la limite est illimitée. */
   remaining: number;
   /** Date de réinitialisation du quota (fin de période de facturation), uniquement pour le plan Pro. */
   resetsAt: string | null;
@@ -161,7 +164,7 @@ async function computeUsageStatus(
       isExpert: tierOf(subscription) === "expert",
       used,
       limit,
-      remaining: Math.max(0, limit - used),
+      remaining: limit === null ? Infinity : Math.max(0, limit - used),
       resetsAt: subscription.current_period_end,
     };
   }

@@ -19,7 +19,8 @@ function UsageCard({
   label: string;
   usage: UsageStatus;
 }) {
-  const percentUsed = usage.limit > 0 ? Math.round((usage.used / usage.limit) * 100) : 0;
+  const limit = usage.limit; // null = illimité (formations Expert)
+  const percentUsed = limit !== null && limit > 0 ? Math.round((usage.used / limit) * 100) : 0;
   const resetLabel = usage.resetsAt
     ? new Date(usage.resetsAt).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })
     : null;
@@ -32,17 +33,25 @@ function UsageCard({
         <div className="min-w-0">
           <p className="text-sm font-medium text-foreground">{label}</p>
           <p className="text-xs text-foreground-muted">
-            {usage.used}/{usage.limit} utilisée{usage.used > 1 ? "s" : ""}
-            {resetLabel ? ` · renouvelé le ${resetLabel}` : usage.isPro ? "" : " (à vie)"}
+            {limit === null ? (
+              `Illimité · ${usage.used} générée${usage.used > 1 ? "s" : ""} ce mois-ci`
+            ) : (
+              <>
+                {usage.used}/{limit} utilisée{usage.used > 1 ? "s" : ""}
+                {resetLabel ? ` · renouvelé le ${resetLabel}` : usage.isPro ? "" : " (à vie)"}
+              </>
+            )}
           </p>
         </div>
       </div>
-      <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-overlay/[0.06]">
-        <div
-          className="h-full rounded-full bg-accent-violet"
-          style={{ width: `${Math.min(100, percentUsed)}%` }}
-        />
-      </div>
+      {limit !== null && (
+        <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-overlay/[0.06]">
+          <div
+            className="h-full rounded-full bg-accent-violet"
+            style={{ width: `${Math.min(100, percentUsed)}%` }}
+          />
+        </div>
+      )}
     </div>
   );
 }

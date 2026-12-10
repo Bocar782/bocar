@@ -150,8 +150,9 @@ débloqué, même si le DOM contient le reste de la formation.
 
 ## Paiement : abonnement Pro via Stripe
 
-Un seul plan payant : 9,99€/mois, 3 formations générées par mois (quota
-remis à zéro à chaque renouvellement), accès complet à chaque formation.
+Plan Pro : 9,99€/mois, 10 formations générées par mois (quota remis à
+zéro à chaque renouvellement), accès complet à chaque formation. Plan
+Expert : 24,99€/mois, formations illimitées (migration 0029).
 Abonnement géré par Stripe Checkout + Billing Portal, en mode test.
 
 - **Produit/Price** : créés une fois dans Stripe (voir `STRIPE_PRICE_ID`),

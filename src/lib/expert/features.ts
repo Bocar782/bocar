@@ -121,7 +121,7 @@ export function getExpertFeature(slug: ExpertFeatureSlug): ExpertFeature {
 }
 
 export const EXPERT_PLAN_FEATURES: readonly string[] = [
-  "Tout le plan Pro, avec 15 formations et 10 analyses approfondies par mois",
+  "Tout le plan Pro, avec des formations illimitées et 10 analyses approfondies par mois",
   "Mentor IA personnel avec mémoire",
   "Simulateur professionnel avec évaluation détaillée",
   "Analyse de documents (PDF…) : résumés, questions, quiz, parcours",

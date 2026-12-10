@@ -35,7 +35,7 @@ export function InterfaceShowcase() {
       <MockFrame label="Tableau de bord" className="md:col-span-2">
         <div className="flex items-center justify-between rounded-xl border border-border-subtle bg-white/[0.02] px-4 py-3">
           <span className="text-xs text-foreground-muted">Plan Pro</span>
-          <span className="text-xs font-medium text-foreground">2/3 formations générées</span>
+          <span className="text-xs font-medium text-foreground">2/10 formations générées</span>
         </div>
         <div className="mt-4 grid gap-2.5 sm:grid-cols-3">
           {[
