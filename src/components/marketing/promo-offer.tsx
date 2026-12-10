@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { formatEuro, isPromoActive, PROMO_END, PROMO_PRICES } from "@/lib/pricing/promo";
+import { formatEuro, isPromoActive, PROMO_END, PROMO_END_DATE, PROMO_NAME, PROMO_PRICES } from "@/lib/pricing/promo";
 
 // Une seule horloge partagée par composant, rafraîchie chaque seconde.
 export function useNow(): number {
@@ -35,7 +35,7 @@ function CountdownUnit({ value, label }: { value: number; label: string }) {
   );
 }
 
-/** Bannière d'offre + compte à rebours jusqu'au 10/12/2026 23h59 (Paris). Disparaît à expiration. */
+/** Bannière d'offre + compte à rebours jusqu'à PROMO_END (23h59, heure de Paris). Disparaît à expiration. */
 export function PromoBanner() {
   const now = useNow();
   if (!isPromoActive(now)) return null;
@@ -46,10 +46,10 @@ export function PromoBanner() {
       <div className="flex flex-col items-center gap-5 px-5 py-6 text-center sm:px-8 md:flex-row md:justify-between md:text-left">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.14em] text-accent-violet-light">
-            Offre spéciale — Black Friday prolongé
+            {PROMO_NAME}
           </p>
           <p className="mt-1.5 text-sm text-foreground sm:text-base">
-            Profitez de nos tarifs exceptionnels jusqu&apos;au 10 décembre 2026.
+            Profitez de nos tarifs exceptionnels jusqu&apos;au {PROMO_END_DATE}.
           </p>
         </div>
         <div className="flex items-center gap-2" role="timer" aria-label="Temps restant avant la fin de l'offre">

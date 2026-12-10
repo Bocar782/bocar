@@ -4,14 +4,14 @@ import Image from "next/image";
 import { useNow } from "@/components/marketing/promo-offer";
 import { USER_COUNT } from "@/components/marketing/testimonials";
 import { PRO_PLAN_PRICE_EUR } from "@/lib/courses/plan";
-import { formatEuro, isPromoActive, PROMO_PRICES } from "@/lib/pricing/promo";
+import { formatEuro, isPromoActive, PROMO_END_DAY, PROMO_NAME, PROMO_PRICES } from "@/lib/pricing/promo";
 
 // Mêmes photos d'utilisateurs réels que la section Avis (public/users/).
 const FACES = [1, 2, 3, 4, 5].map((i) => `/users/utilisateur-${i}.webp`);
 
 /**
  * Juste sous le champ du hero : la preuve sociale (vrais utilisateurs) et,
- * tant que l'offre court, un rappel du prix Black Friday. Le rappel
+ * tant que l'offre court, un rappel du prix promo. Le rappel
  * disparaît seul à la fin de l'offre (même date fixe que /pricing).
  */
 export function HeroProof() {
@@ -48,9 +48,9 @@ export function HeroProof() {
         >
           <span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full bg-warning" />
           <span>
-            <span className="font-semibold">Black Friday</span> : Pro à {formatEuro(PRO_PLAN_PRICE_EUR)} au lieu de{" "}
+            <span className="font-semibold">{PROMO_NAME}</span> : Pro à {formatEuro(PRO_PLAN_PRICE_EUR)} au lieu de{" "}
             <span className="line-through decoration-foreground-muted/70">{formatEuro(PROMO_PRICES.pro.regular)}</span>,
-            jusqu&apos;au 10 décembre
+            jusqu&apos;au {PROMO_END_DAY}
           </span>
           <span aria-hidden className="text-foreground-muted transition-transform group-hover:translate-x-0.5">
             →

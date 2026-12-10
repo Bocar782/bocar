@@ -6,7 +6,7 @@ import { promoRemaining, useNow } from "@/components/marketing/promo-offer";
 import { TESTIMONIALS } from "@/components/marketing/testimonials";
 import { PRO_PLAN_MONTHLY_COURSE_LIMIT, PRO_PLAN_PRICE_EUR } from "@/lib/courses/plan";
 import type { DiagnosticAnswer } from "@/lib/courses/schemas";
-import { formatEuro, isPromoActive, PROMO_PRICES } from "@/lib/pricing/promo";
+import { formatEuro, isPromoActive, PROMO_NAME, PROMO_PRICES } from "@/lib/pricing/promo";
 
 // Ce que contient réellement une formation Tavyra (identique pour tous les
 // sujets) — jamais un programme inventé : le vrai programme n'est construit
@@ -39,7 +39,7 @@ function Countdown() {
     <p className="mt-3 flex items-center gap-2 rounded-md bg-warning/10 px-2.5 py-1.5 text-xs text-warning-light">
       <span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full bg-warning" />
       <span suppressHydrationWarning>
-        Offre Black Friday : se termine dans <span className="font-semibold tabular-nums">{parts.join(" ")}</span>
+        {PROMO_NAME} : se termine dans <span className="font-semibold tabular-nums">{parts.join(" ")}</span>
       </span>
     </p>
   );
