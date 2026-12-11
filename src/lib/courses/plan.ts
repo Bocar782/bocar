@@ -11,18 +11,17 @@ export const PRO_PLAN_PRICE_EUR = 9.99;
 // palier stocké dans subscriptions.plan par le webhook.
 export const EXPERT_PLAN_PRICE_EUR = 24.99;
 export const PRO_PLAN_MONTHLY_COURSE_LIMIT = 10; // réinitialisé à chaque période de facturation
-// Plan Expert : mêmes règles que Pro, formations illimitées et analyses
-// plafonnées. Les limites réelles sont appliquées côté base par
-// reserve_generation_slot (migration 0029) : ces constantes ne servent
-// qu'à l'affichage. `null` = illimité.
+// Plan Expert : mêmes règles que Pro, formations et analyses approfondies
+// illimitées. Les limites réelles sont appliquées côté base par
+// reserve_generation_slot (migrations 0029 et 0030) : ces constantes ne
+// servent qu'à l'affichage. `null` = illimité.
 export const EXPERT_PLAN_MONTHLY_COURSE_LIMIT = null;
-export const EXPERT_PLAN_MONTHLY_ANALYSIS_LIMIT = 10;
+export const EXPERT_PLAN_MONTHLY_ANALYSIS_LIMIT = null;
 
 // L'analyse approfondie coûte nettement plus cher (recherche web + génération
-// longue) qu'une formation classique : réservée au plan Pro, quota mensuel
-// plus restrictif.
+// longue) qu'une formation classique : réservée aux plans payants.
 export const FREE_PLAN_ANALYSIS_LIMIT = 0;
-export const PRO_PLAN_MONTHLY_ANALYSIS_LIMIT = 2;
+export const PRO_PLAN_MONTHLY_ANALYSIS_LIMIT = 10;
 
 // Source de vérité unique pour les avantages affichés aux visiteurs/utilisateurs
 // (landing page ET /pricing, voir components/marketing/pricing-section.tsx et
@@ -204,7 +203,7 @@ async function computeAnalysisUsageStatus(
     isPro: true,
     used,
     limit,
-    remaining: Math.max(0, limit - used),
+    remaining: limit === null ? Infinity : Math.max(0, limit - used),
     resetsAt: subscription.current_period_end,
   };
 }
