@@ -61,11 +61,7 @@ type CourseListItem = {
  * `completed`, mais inutile et trompeur) — seul `releaseReservation` reste
  * nécessaire, en cas d'échec de cet appel.
  */
-export async function saveCourse(
-  supabase: SupabaseClient,
-  course: GeneratedCourse,
-  reservationId: string,
-): Promise<string> {
+function buildCoursePayload(course: GeneratedCourse) {
   const modules: GeneratedModule[] =
     course.modules && course.modules.length > 0
       ? course.modules
@@ -136,6 +132,34 @@ export async function saveCourse(
         explanation: q.explanation,
       })),
     })),
+  };
+  return payload;
+}
+
+/**
+ * Entrée de génération gardée avec une formation partielle (plan gratuit,
+ * migration 0031) pour pouvoir en générer la suite après l'abonnement.
+ */
+export type CourseGenerationInput = {
+  topic: string;
+  analysis: unknown;
+  verifiedExamples: unknown;
+  programme: unknown;
+};
+
+export async function saveCourse(
+  supabase: SupabaseClient,
+  course: GeneratedCourse,
+  reservationId: string,
+  options: { generationInput?: CourseGenerationInput } = {},
+): Promise<string> {
+  const payload = {
+    ...buildCoursePayload(course),
+    // Formation partielle (plan gratuit) : seulement si l'entrée de
+    // génération est fournie, sinon la suite ne pourrait pas être générée.
+    ...(course.isPartial && options.generationInput
+      ? { isPartial: true, generationInput: options.generationInput }
+      : {}),
   };
 
   const { data, error } = await supabase.rpc("save_generated_course", {
@@ -217,11 +241,21 @@ export async function getCourseById(
   supabase: SupabaseClient,
   courseId: string,
 ): Promise<GeneratedCourse | null> {
-  const { data: course, error: courseError } = await supabase
+  // `is_partial` (migration 0031) : relu sans cette colonne si la migration
+  // n'est pas encore appliquée, pour ne jamais casser l'affichage.
+  const baseColumns = "topic, title, domain, level, introduction, objectives, summary, key_points";
+  let { data: course, error: courseError } = await supabase
     .from("courses")
-    .select("topic, title, domain, level, introduction, objectives, summary, key_points")
+    .select(`${baseColumns}, is_partial`)
     .eq("id", courseId)
-    .maybeSingle();
+    .maybeSingle<Record<string, unknown>>();
+  if (courseError) {
+    ({ data: course, error: courseError } = await supabase
+      .from("courses")
+      .select(baseColumns)
+      .eq("id", courseId)
+      .maybeSingle<Record<string, unknown>>());
+  }
 
   if (courseError) throw new Error(`Échec du chargement : ${courseError.message}`);
   if (!course) return null;
@@ -382,17 +416,65 @@ export async function getCourseById(
   const finalQuizId = (finalQuizRow?.id as string | undefined) ?? null;
 
   return {
-    topic: course.topic,
-    title: course.title,
-    domain: course.domain,
-    level: course.level,
-    introduction: course.introduction,
+    topic: course.topic as string,
+    title: course.title as string,
+    domain: course.domain as string,
+    level: course.level as string,
+    introduction: course.introduction as string,
     objectives: (course.objectives ?? []) as string[],
-    summary: course.summary,
+    summary: course.summary as string,
     keyPoints: (course.key_points ?? []) as string[],
     chapters: generatedChapters,
     modules,
     quiz: finalQuizId ? questionsByQuizId.get(finalQuizId) ?? [] : [],
     quizId: finalQuizId,
+    isPartial: course.is_partial === true,
   };
+}
+
+/**
+ * Formation partielle (plan gratuit) à compléter : son entrée de
+ * génération et son contenu actuel (premier module). `null` si la
+ * formation n'existe pas, n'appartient pas à l'utilisateur (RLS) ou est
+ * déjà complète.
+ */
+export async function getPartialCourseForContinuation(
+  supabase: SupabaseClient,
+  courseId: string,
+): Promise<{ generationInput: unknown; course: GeneratedCourse } | null> {
+  const { data, error } = await supabase
+    .from("courses")
+    .select("is_partial, generation_input")
+    .eq("id", courseId)
+    .maybeSingle<{ is_partial: boolean; generation_input: unknown }>();
+  if (error || !data || !data.is_partial || !data.generation_input) return null;
+
+  const course = await getCourseById(supabase, courseId);
+  if (!course) return null;
+  return { generationInput: data.generation_input, course };
+}
+
+/**
+ * Enregistre la suite d'une formation partielle dans la MÊME formation
+ * (complete_partial_course, migration 0031) : seules les leçons encore
+ * vides sont remplies, les quiz manquants ajoutés, la progression de
+ * l'utilisateur conservée.
+ */
+export async function completePartialCourse(
+  supabase: SupabaseClient,
+  courseId: string,
+  course: GeneratedCourse,
+  reservationId: string,
+): Promise<string> {
+  const { data, error } = await supabase.rpc("complete_partial_course", {
+    p_course_id: courseId,
+    p_course: buildCoursePayload(course),
+    p_reservation_id: reservationId,
+  });
+
+  if (error || !data) {
+    throw new Error(`Échec de l'enregistrement de la suite de la formation : ${error?.message}`);
+  }
+
+  return data as string;
 }

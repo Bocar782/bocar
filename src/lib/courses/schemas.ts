@@ -409,6 +409,13 @@ export type GeneratedCourse = {
   keyPoints: string[];
   quiz: QuizQuestion[];
   /**
+   * Formation du plan gratuit dont seul le premier module est généré
+   * (migration 0031) : les leçons des modules suivants existent (titres)
+   * mais sont vides, le résumé et le quiz final n'existent pas encore.
+   * La suite est générée après l'abonnement.
+   */
+  isPartial?: boolean;
+  /**
    * Identifiant du quiz FINAL (table `quizzes`, `kind = 'final'`), pour
    * démarrer/soumettre une tentative (voir 0011_quiz_attempts.sql). `null`
    * si la formation n'a pas de quiz ; absent juste après une génération

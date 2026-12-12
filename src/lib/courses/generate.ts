@@ -1588,6 +1588,19 @@ export type CourseStepInput = {
   analysis: Analysis;
   verifiedExamples: VerifiedExample[];
   programme: Programme;
+  /**
+   * Plan gratuit (migration 0031) : seulement le premier module (ses leçons
+   * et son quiz). Les autres leçons restent vides, sans résumé ni quiz
+   * final : la suite est générée après l'abonnement.
+   */
+  scope?: "first_module";
+  /** Suite d'une formation partielle : formation à compléter. */
+  continueCourseId?: string;
+  /** Contenu déjà généré (premier module), repris tel quel. */
+  seed?: {
+    chapters: Record<string, GeneratedChapter>;
+    moduleQuizzes: Record<string, QuizQuestion[]>;
+  };
 };
 
 /**
@@ -1610,6 +1623,48 @@ export const EMPTY_COURSE_PROGRESS: CourseStepProgress = {
   chapters: {},
   moduleQuizzes: {},
 };
+
+/** Plan gratuit : seul le premier module est généré. */
+export function isFirstModuleOnly(input: CourseStepInput): boolean {
+  return input.scope === "first_module";
+}
+
+/** Leçons à rédiger pour cette génération (toutes, ou celles du premier module). */
+export function plannedChapterPlans(input: CourseStepInput): FlatChapterPlan[] {
+  const flat = flattenModulePlans(input.programme.modules);
+  return isFirstModuleOnly(input) ? flat.filter((plan) => plan.moduleIndex === 0) : flat;
+}
+
+/** Modules dont le quiz est à rédiger pour cette génération. */
+export function plannedModuleIndexes(input: CourseStepInput): number[] {
+  return isFirstModuleOnly(input) ? [0] : input.programme.modules.map((_, index) => index);
+}
+
+/**
+ * Ajoute à la progression le contenu déjà généré d'une formation partielle
+ * (`input.seed`), sans jamais écraser ce que la génération en cours a
+ * déjà produit. Sans `seed`, la progression est renvoyée telle quelle.
+ */
+export function withSeed(input: CourseStepInput, progress: CourseStepProgress): CourseStepProgress {
+  if (!input.seed) return progress;
+  return {
+    ...progress,
+    chapters: { ...input.seed.chapters, ...progress.chapters },
+    moduleQuizzes: { ...input.seed.moduleQuizzes, ...progress.moduleQuizzes },
+  };
+}
+
+/** Leçon d'un module pas encore généré : titre seul, contenu vide. */
+function placeholderChapter(plan: FlatChapterPlan): GeneratedChapter {
+  return {
+    position: plan.globalIndex,
+    title: plan.title,
+    explanation: "",
+    keyTakeaway: "",
+    example: { isReal: false, description: "", sourceUrl: null, sourceTitle: null },
+    exercise: null,
+  };
+}
 
 export type CourseStepUnit =
   | { kind: "chapter"; globalIndex: number }
@@ -1649,17 +1704,17 @@ export function decideNextCourseStep(
   input: CourseStepInput,
   progress: CourseStepProgress,
 ): CourseStepUnit {
-  const flatPlans = flattenModulePlans(input.programme.modules);
-  for (const plan of flatPlans) {
+  const firstModuleOnly = isFirstModuleOnly(input);
+  for (const plan of plannedChapterPlans(input)) {
     if (!(String(plan.globalIndex) in progress.chapters)) {
       return { kind: "chapter", globalIndex: plan.globalIndex };
     }
   }
-  if (!progress.summary) return { kind: "summary" };
-  for (let i = 0; i < input.programme.modules.length; i++) {
+  if (!firstModuleOnly && !progress.summary) return { kind: "summary" };
+  for (const i of plannedModuleIndexes(input)) {
     if (!(String(i) in progress.moduleQuizzes)) return { kind: "moduleQuiz", moduleIndex: i };
   }
-  if (!progress.finalQuiz) return { kind: "finalQuiz" };
+  if (!firstModuleOnly && !progress.finalQuiz) return { kind: "finalQuiz" };
   return { kind: "assemble" };
 }
 
@@ -1746,10 +1801,19 @@ export async function performCourseStepUnit(
   }
 
   if (unit.kind === "moduleQuiz") {
-    const chapters = sortedChaptersFromProgress(progress, totalChapters);
-    const moduleChapters = chapters.filter(
-      (_, i) => flatPlans[i].moduleIndex === unit.moduleIndex,
-    );
+    // Seules les leçons de CE module sont nécessaires (le plan gratuit ne
+    // rédige que le premier module).
+    const moduleChapters = flatPlans
+      .filter((plan) => plan.moduleIndex === unit.moduleIndex)
+      .map((plan) => {
+        const chapter = progress.chapters[String(plan.globalIndex)];
+        if (!chapter) {
+          throw new CourseGenerationError(
+            "Progression de génération incohérente : leçon manquante pour le quiz du module.",
+          );
+        }
+        return chapter;
+      });
     const moduleTitle = input.programme.modules[unit.moduleIndex].title;
     const quiz = await writeModuleQuiz(client, input.analysis, moduleTitle, moduleChapters);
     return { moduleQuizzes: { ...progress.moduleQuizzes, [String(unit.moduleIndex)]: quiz } };
@@ -1784,8 +1848,23 @@ export function assembleCourseFromProgress(
   progress: CourseStepProgress,
 ): GeneratedCourse {
   const flatPlans = flattenModulePlans(input.programme.modules);
-  const chapters = sortedChaptersFromProgress(progress, flatPlans.length);
-  if (!progress.summary) {
+  const firstModuleOnly = isFirstModuleOnly(input);
+  // Plan gratuit : les leçons des modules suivants existent déjà (titres),
+  // vides ; jamais de résumé ni de quiz final à ce stade.
+  const chapters = firstModuleOnly
+    ? flatPlans.map((plan) => {
+        const chapter = progress.chapters[String(plan.globalIndex)];
+        if (chapter) return chapter;
+        if (plan.moduleIndex === 0) {
+          throw new CourseGenerationError(
+            "Progression de génération incohérente : leçon du premier module manquante.",
+          );
+        }
+        return placeholderChapter(plan);
+      })
+    : sortedChaptersFromProgress(progress, flatPlans.length);
+  const summary = firstModuleOnly ? { summary: "", keyPoints: [] } : progress.summary;
+  if (!summary) {
     throw new CourseGenerationError("Progression de génération incohérente : résumé manquant.");
   }
 
@@ -1808,8 +1887,9 @@ export function assembleCourseFromProgress(
     objectives: input.programme.objectives,
     chapters,
     modules,
-    summary: progress.summary.summary,
-    keyPoints: progress.summary.keyPoints,
-    quiz: progress.finalQuiz ?? [],
+    summary: summary.summary,
+    keyPoints: summary.keyPoints,
+    quiz: firstModuleOnly ? [] : progress.finalQuiz ?? [],
+    ...(firstModuleOnly ? { isPartial: true } : {}),
   };
 }

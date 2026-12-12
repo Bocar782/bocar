@@ -2,10 +2,11 @@
 
 import { useState } from "react";
 import type { GeneratedCourse, GeneratedModule } from "@/lib/courses/schemas";
-import { FREE_PLAN_UNLOCKED_CHAPTERS } from "@/lib/courses/plan";
+import { freeUnlockedChapterCount } from "@/lib/courses/free-access";
 import { setLessonCompletion } from "@/lib/courses/progress-actions";
 import { Button } from "./ui/button";
 import { Card } from "./ui/card";
+import { ContinueGenerationCard } from "./continue-generation-card";
 import { CourseSidebar } from "./course-sidebar";
 import { ExerciseBlock } from "./exercise-block";
 import { MarkdownContent } from "./markdown-content";
@@ -231,12 +232,11 @@ function LockedPreview({
             {hasQuiz ? " + le quiz final" : ""} t&apos;attendent
           </p>
           <p className="max-w-sm text-sm text-foreground-muted">
-            Tu as terminé l&apos;aperçu gratuit de cette formation. Débloque
-            la version complète pour continuer ta lecture et valider tes
-            acquis.
+            Tu as terminé le premier module offert. Débloque la suite de ta
+            formation pour continuer ta lecture et valider tes acquis.
           </p>
           <Button href="/pricing" className="mt-2">
-            Débloquer la formation complète
+            Débloquer la suite de ta formation
           </Button>
         </div>
       </Card>
@@ -319,10 +319,13 @@ export function CourseView({
       ? course.modules
       : [{ position: 0, title: "Contenu de la formation", chapters: course.chapters }];
 
-  const unlockedCount = locked
-    ? Math.min(FREE_PLAN_UNLOCKED_CHAPTERS, course.chapters.length)
-    : course.chapters.length;
-  const maxChapterIndex = locked ? unlockedCount - 1 : undefined;
+  // Plan gratuit : tout le premier module est lisible (migration 0031).
+  // Formation partielle ouverte par un abonné : la suite n'est pas encore
+  // générée, ses leçons (vides) laissent place au bouton de génération.
+  const partialPending = !locked && course.isPartial === true;
+  const unlockedCount =
+    locked || partialPending ? freeUnlockedChapterCount(course) : course.chapters.length;
+  const maxChapterIndex = locked || partialPending ? unlockedCount - 1 : undefined;
 
   // Séquence de blocs à afficher, module par module : les leçons de ce
   // module suivies (si ce module a un quiz) de son propre bloc quiz, pour
@@ -359,6 +362,8 @@ export function CourseView({
   }
 
   const lockedChapterCount = restBlocks.filter((b) => b.kind === "chapter").length;
+  // Le quiz final d'une formation partielle n'existe pas encore : il vient avec la suite.
+  const hasFinalQuiz = course.quiz.length > 0 || course.isPartial === true;
   const isLockedForThisCourse = locked && lockedChapterCount + course.quiz.length > 0;
 
   // Pour la DERNIÈRE leçon de chaque module qui a un quiz : le bouton
@@ -411,7 +416,7 @@ export function CourseView({
         totalChapters={totalChapters}
         completedCount={completedCount}
         unlockedCount={unlockedCount}
-        hasQuiz={course.quiz.length > 0}
+        hasQuiz={hasFinalQuiz}
         maxChapterIndex={maxChapterIndex}
       />
 
@@ -461,7 +466,11 @@ export function CourseView({
               {Math.max(
                 1,
                 Math.round(
-                  course.chapters.reduce((sum, c) => sum + c.explanation.split(/\s+/).filter(Boolean).length, 0) / 200,
+                  course.chapters.reduce(
+                    // Leçon pas encore générée (ou verrouillée) : ~8 min de lecture.
+                    (sum, c) => sum + (c.explanation.trim() ? c.explanation.split(/\s+/).filter(Boolean).length : 1600),
+                    0,
+                  ) / 200,
                 ),
               )}{" "}
               min
@@ -470,7 +479,7 @@ export function CourseView({
           <div>
             <dt className="text-xs text-foreground-muted">Quiz final</dt>
             <dd className="mt-0.5 text-sm font-medium tabular-nums text-foreground">
-              {course.quiz.length > 0 ? `${course.quiz.length} questions` : "—"}
+              {course.quiz.length > 0 ? `${course.quiz.length} questions` : course.isPartial ? "Avec la suite" : "—"}
             </dd>
           </div>
         </dl>
@@ -495,12 +504,11 @@ export function CourseView({
         <div className="mt-10 space-y-6">{unlockedBlocks.map(renderBlock)}</div>
 
         {isLockedForThisCourse ? (
-          <LockedPreview
-            remainingChapters={lockedChapterCount}
-            hasQuiz={course.quiz.length > 0}
-          >
+          <LockedPreview remainingChapters={lockedChapterCount} hasQuiz={hasFinalQuiz}>
             {rest}
           </LockedPreview>
+        ) : partialPending && courseId ? (
+          <ContinueGenerationCard courseId={courseId} remainingChapters={lockedChapterCount} />
         ) : (
           rest
         )}

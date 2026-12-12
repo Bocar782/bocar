@@ -16,6 +16,12 @@ import {
   ProgrammeSchema,
 } from "@/lib/courses/schemas";
 import { isOnFreePlan } from "@/lib/courses/plan";
+import {
+  consumeFreeTrial,
+  FREE_COURSE_ALREADY_USED,
+  FREE_TRIAL_UNAVAILABLE,
+  hasUsedFreeCourse,
+} from "@/lib/courses/free-trial";
 import { checkRequestOrigin } from "@/lib/security/origin-check";
 
 export const dynamic = "force-dynamic";
@@ -101,11 +107,24 @@ export async function POST(request: Request) {
   // route qui contournerait l'interface (qui, elle, ne propose jamais ce
   // bouton à un compte gratuit — voir course-generator.tsx,
   // `triggerFreeUpsell`). Vérifié ICI, côté serveur, pas seulement côté UI.
-  if (isFree && body.action !== "question") {
+  // Plan gratuit (migration 0031) : le premier module d'une vraie formation
+  // est offert, une seule fois par compte. Le plan est construit pour
+  // cette formation (jamais d'ajustement), dans la limite des essais
+  // gratuits du jour. Sinon, le client affiche l'écran d'abonnement.
+  if (isFree && body.action === "adjust") {
     return NextResponse.json(
-      { error: "Le plan gratuit ne permet pas de construire une vraie formation. Passe au plan Pro pour continuer." },
+      { error: "Le plan gratuit ne permet pas d'ajuster le programme. Passe au plan Pro pour continuer." },
       { status: 403 },
     );
+  }
+  if (isFree && body.action === "build") {
+    if (await hasUsedFreeCourse(supabase, user.id)) {
+      return NextResponse.json(FREE_COURSE_ALREADY_USED, { status: 403 });
+    }
+    const trial = await consumeFreeTrial(user.id, "plan");
+    if (!trial.ok) {
+      return NextResponse.json(FREE_TRIAL_UNAVAILABLE, { status: 403 });
+    }
   }
 
   try {

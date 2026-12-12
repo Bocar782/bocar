@@ -43,18 +43,18 @@ export const PRO_PLAN_MONTHLY_ANALYSIS_LIMIT = 10;
 //   getQuizAttemptHistory) n'est restreint par AUCUNE vérification de plan
 //   dans le code : ce n'est donc jamais listé ici comme un avantage Pro à
 //   part entière, seulement une conséquence du quota de formations/mois.
-// - Prompt 06.37 : le plan gratuit ne génère plus AUCUNE formation réelle
-//   (voir course-generator.tsx, `triggerFreeUpsell`) — le diagnostic
-//   personnalisé reste gratuit pour tout le monde, mais sert uniquement à
-//   amener vers l'offre Pro. Ce texte doit refléter cette réalité, jamais
-//   promettre une formation complète sur le plan gratuit.
+// - Migration 0031 (remplace le Prompt 06.37, où le plan gratuit ne
+//   générait plus aucune formation) : le plan gratuit reçoit le PREMIER
+//   MODULE d'une vraie formation (leçons + quiz), une fois par compte ; la
+//   suite est générée après l'abonnement. Ce texte ne promet jamais la
+//   formation complète sur le plan gratuit.
 export const FREE_PLAN_FEATURES: readonly string[] = [
   "Quiz de diagnostic personnalisé, 100 % gratuit",
-  "Aperçu du programme sur mesure pour ton sujet",
+  "Le premier module de ta formation offert (leçons + quiz)",
 ];
 
 /** Limite affichée séparément (ton visuel "—" plutôt que "✓") sur les deux pages. */
-export const FREE_PLAN_LIMITATION = "Formation complète réservée au plan Pro";
+export const FREE_PLAN_LIMITATION = "La suite de la formation est réservée au plan Pro";
 
 export const PRO_PLAN_FEATURES: readonly string[] = [
   `${PRO_PLAN_MONTHLY_COURSE_LIMIT} formations générées par mois (quota renouvelé à chaque période de facturation)`,

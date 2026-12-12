@@ -54,11 +54,28 @@ const CourseStageSchema = z.enum([
   "pret",
 ]);
 
-export const CourseStepInputSchema = z.object({
+/** Entrée de génération d'une formation (sujet + plan validé). */
+export const CourseGenerationInputSchema = z.object({
   topic: z.string().min(1).max(500),
   analysis: AnalysisSchema,
   verifiedExamples: ResearchExtractionSchema.shape.examples,
   programme: ProgrammeSchema,
+});
+
+export const CourseStepInputSchema = CourseGenerationInputSchema.extend({
+  // Plan gratuit (0031) : seulement le premier module. Fixé par le serveur
+  // d'après l'abonnement, jamais par le client.
+  scope: z.enum(["first_module"]).optional(),
+  // Suite d'une formation partielle, après l'abonnement : formation à
+  // compléter (complete_partial_course) et contenu déjà généré (premier
+  // module), repris tel quel au lieu d'être régénéré.
+  continueCourseId: z.string().uuid().optional(),
+  seed: z
+    .object({
+      chapters: z.record(z.string(), StoredChapterSchema),
+      moduleQuizzes: z.record(z.string(), z.array(StoredQuizQuestionSchema)),
+    })
+    .optional(),
 });
 
 export const CourseStepProgressSchema = z.object({

@@ -1,5 +1,5 @@
 import type { GeneratedChapter, GeneratedCourse, GeneratedModule } from "./schemas";
-import { FREE_PLAN_UNLOCKED_CHAPTERS } from "./plan";
+import { freeUnlockedChapterCount } from "./free-access";
 
 // Prompt 05.17.2 (correction des failles E1/E2/E3 de l'audit 05.17) :
 // reproduit EXACTEMENT l'algorithme de verrouillage déjà utilisé par
@@ -30,9 +30,7 @@ export function computeCourseAccess(
   course: Pick<GeneratedCourse, "chapters" | "modules" | "quiz">,
   isFreePlan: boolean,
 ): CourseAccess {
-  const unlockedCount = isFreePlan
-    ? Math.min(FREE_PLAN_UNLOCKED_CHAPTERS, course.chapters.length)
-    : course.chapters.length;
+  const unlockedCount = isFreePlan ? freeUnlockedChapterCount(course) : course.chapters.length;
 
   const lockedChapterPositions = new Set<number>();
   const lockedModulePositions = new Set<number>();

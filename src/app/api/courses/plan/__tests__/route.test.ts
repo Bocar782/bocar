@@ -37,6 +37,16 @@ vi.mock("@/lib/courses/plan", () => ({
   isOnFreePlan: (...args: unknown[]) => mockIsOnFreePlan(...args),
 }));
 
+// Plan gratuit (migration 0031) : essai gratuit et plafond du jour.
+const mockConsumeFreeTrial = vi.fn(async () => ({ ok: true, reason: "ok" }));
+const mockHasUsedFreeCourse = vi.fn(async () => false);
+vi.mock("@/lib/courses/free-trial", () => ({
+  consumeFreeTrial: (...args: unknown[]) => mockConsumeFreeTrial(...(args as [])),
+  hasUsedFreeCourse: (...args: unknown[]) => mockHasUsedFreeCourse(...(args as [])),
+  FREE_TRIAL_UNAVAILABLE: { code: "free_trial_unavailable", error: "Ta formation est prête à être créée : passe au plan Pro pour la débloquer." },
+  FREE_COURSE_ALREADY_USED: { code: "free_course_used", error: "Tu as déjà utilisé ta formation gratuite." },
+}));
+
 type RpcCall = { fnName: string; args: unknown };
 
 function makeSupabaseMock(authenticated: boolean) {
@@ -263,16 +273,42 @@ describe("POST /api/courses/plan — action 'question', plan gratuit (diagnostic
   });
 });
 
-describe("POST /api/courses/plan — plan gratuit, actions 'build'/'adjust' (Prompt 06.40)", () => {
+describe("POST /api/courses/plan — plan gratuit, actions 'build'/'adjust' (migration 0031)", () => {
   beforeEach(() => {
     mockIsOnFreePlan.mockResolvedValue(true);
+    mockConsumeFreeTrial.mockReset().mockResolvedValue({ ok: true, reason: "ok" });
+    mockHasUsedFreeCourse.mockReset().mockResolvedValue(false);
   });
 
-  it("renvoie 403 pour 'build' sans jamais appeler buildCoursePlan ni createAnthropicClient, même par un appel direct contournant l'UI", async () => {
+  it("construit le plan de la formation gratuite après avoir consommé un essai gratuit", async () => {
+    mockBuildCoursePlan.mockResolvedValue({ analysis: FAKE_ANALYSIS, verifiedExamples: FAKE_VERIFIED_EXAMPLES, programme: FAKE_PROGRAMME, estimatedMinutes: 120 });
+
+    const { response } = await callRoute({ action: "build", topic: "Sujet", diagnosticAnswers: [] });
+
+    expect(response.status).toBe(200);
+    expect(mockConsumeFreeTrial).toHaveBeenCalledWith("user-1", "plan");
+    expect(mockBuildCoursePlan).toHaveBeenCalledTimes(1);
+  });
+
+  it("formation gratuite déjà utilisée : 403 'free_course_used' sans appel d'IA ni essai consommé", async () => {
+    mockHasUsedFreeCourse.mockResolvedValue(true);
+
     const { response, json } = await callRoute({ action: "build", topic: "Sujet", diagnosticAnswers: [] });
 
     expect(response.status).toBe(403);
-    expect(json?.error).toContain("plan gratuit");
+    expect(json?.code).toBe("free_course_used");
+    expect(mockConsumeFreeTrial).not.toHaveBeenCalled();
+    expect(mockBuildCoursePlan).not.toHaveBeenCalled();
+    expect(mockCreateAnthropicClient).not.toHaveBeenCalled();
+  });
+
+  it("plafond d'essais gratuits atteint : 403 'free_trial_unavailable' sans jamais appeler buildCoursePlan ni createAnthropicClient", async () => {
+    mockConsumeFreeTrial.mockResolvedValue({ ok: false, reason: "global_limit" });
+
+    const { response, json } = await callRoute({ action: "build", topic: "Sujet", diagnosticAnswers: [] });
+
+    expect(response.status).toBe(403);
+    expect(json?.code).toBe("free_trial_unavailable");
     expect(mockBuildCoursePlan).not.toHaveBeenCalled();
     expect(mockCreateAnthropicClient).not.toHaveBeenCalled();
   });

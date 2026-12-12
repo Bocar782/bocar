@@ -11,10 +11,8 @@ import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
 import { Card } from "@/components/ui/card";
 import { getGenerationStatus } from "@/lib/courses/generation-status";
-import {
-  FREE_PLAN_UNLOCKED_CHAPTERS,
-  PRO_PLAN_PRICE_EUR,
-} from "@/lib/courses/plan";
+import { freeUnlockedChapterCount } from "@/lib/courses/free-access";
+import { PRO_PLAN_PRICE_EUR } from "@/lib/courses/plan";
 import type {
   Analysis,
   DiagnosticAnswer,
@@ -204,7 +202,11 @@ function storeFreeDraftTopic(value: string | null) {
   }
 }
 
-type StartResponse = { reservationId?: string; error?: string };
+type StartResponse = { reservationId?: string; error?: string; code?: string };
+
+// Plan gratuit (migration 0031) : essai déjà utilisé, ou plafond d'essais
+// gratuits du jour atteint → écran d'abonnement habituel, jamais une erreur.
+const FREE_TRIAL_CODES = new Set(["free_trial_unavailable", "free_course_used"]);
 type StepResponse = {
   done?: boolean;
   busy?: boolean;
@@ -325,6 +327,11 @@ export function CourseGenerator({
           if (!response.ok || !payload?.reservationId) {
             storeGeneration(null);
             setResumeNotice(null);
+            if (payload?.code && FREE_TRIAL_CODES.has(payload.code)) {
+              setTopic(loaded.topic);
+              triggerFreeUpsell();
+              return;
+            }
             setError(payload?.error ?? "La génération précédente n'a pas pu être reprise. Réessaie.");
             setStatus("error");
             return;
@@ -424,9 +431,15 @@ export function CourseGenerator({
     }
   }
 
-  // Prompt 06.37 (demande explicite de l'utilisateur, suite à un risque de
-  // viralité réel : "si je fais 1M de vues et que 10% testent en gratuit,
-  // ça tuera mon crédit") : le plan gratuit ne déclenche plus JAMAIS la
+  // Migration 0031 : le plan gratuit reçoit le PREMIER MODULE d'une vraie
+  // formation (buildFreeCourse ci-dessous), une fois par compte et dans la
+  // limite des essais gratuits du jour (plafond fixé côté serveur, voir
+  // free-trial.ts : la crainte du Prompt 06.37 — "si je fais 1M de vues et
+  // que 10% testent en gratuit, ça tuera mon crédit" — reste couverte).
+  // L'écran ci-dessous ne sert plus que de repli quand l'essai n'est pas
+  // disponible.
+  //
+  // Prompt 06.37 (historique) : le plan gratuit ne déclenchait plus JAMAIS la
   // vraie construction du plan ni la vraie génération (buildCoursePlan,
   // generateCourse — les étapes réellement coûteuses en appels Claude).
   // Une fois le diagnostic terminé (lui-même désormais gratuit, voir
@@ -460,9 +473,40 @@ export function CourseGenerator({
     }, FREE_TEASER_STEP_MS);
   }
 
+  // Plan gratuit : le plan est construit puis la génération du premier
+  // module démarre aussitôt (pas d'étape de révision ni d'ajustement, qui
+  // coûteraient des appels d'IA supplémentaires).
+  async function buildFreeCourse(answers: DiagnosticAnswer[]) {
+    setStatus("building_plan");
+    setError(null);
+    try {
+      const response = await fetch("/api/courses/plan", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "build", topic: topic.trim(), diagnosticAnswers: answers }),
+      });
+      const payload = await readJsonOrTimeout(response);
+      if (!response.ok) {
+        if (payload?.code && FREE_TRIAL_CODES.has(payload.code)) {
+          triggerFreeUpsell();
+          return;
+        }
+        throw new Error(payload?.error ?? "Impossible de construire ta formation.");
+      }
+      const built = payload as PlanContext;
+      await startGeneration({
+        topic: topic.trim(),
+        plan: { analysis: built.analysis, verifiedExamples: built.verifiedExamples, programme: built.programme },
+      });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Une erreur est survenue.");
+      setStatus("idle");
+    }
+  }
+
   async function buildPlan(answers: DiagnosticAnswer[]) {
     if (locked) {
-      triggerFreeUpsell();
+      await buildFreeCourse(answers);
       return;
     }
     setStatus("building_plan");
@@ -703,6 +747,12 @@ export function CourseGenerator({
         body: JSON.stringify({ action: "start", idempotencyKey, topic: body.topic, plan: body.plan }),
       });
       const payload = (await response.json().catch(() => null)) as StartResponse | null;
+      if (!response.ok && payload?.code && FREE_TRIAL_CODES.has(payload.code)) {
+        storeGeneration(null);
+        isGeneratingRef.current = false;
+        triggerFreeUpsell();
+        return;
+      }
       if (!response.ok || !payload?.reservationId) {
         throw new Error(payload?.error ?? "Impossible de lancer la génération.");
       }
@@ -798,7 +848,7 @@ export function CourseGenerator({
         <ChapterChat
           course={course}
           courseId={courseId}
-          maxChapterIndex={locked ? FREE_PLAN_UNLOCKED_CHAPTERS - 1 : undefined}
+          maxChapterIndex={locked ? freeUnlockedChapterCount(course) - 1 : undefined}
         />
       </div>
     );
@@ -837,11 +887,11 @@ export function CourseGenerator({
           ✦
         </span>
         <p className="mt-4 text-sm font-medium text-foreground">
-          {locked ? "Limite du plan gratuit atteinte" : "Limite mensuelle atteinte"}
+          {locked ? "Tu as déjà utilisé ta formation gratuite" : "Limite mensuelle atteinte"}
         </p>
         <p className="mt-2 text-sm leading-relaxed text-foreground-muted">
           {locked
-            ? "Le plan gratuit permet de générer une formation. Débloque la formation complète pour continuer à apprendre avec Tavyra."
+            ? "Le plan gratuit offre le premier module d'une formation. Passe au Pro pour débloquer la suite et créer d'autres formations."
             : "Tu as utilisé tes formations pour cette période de facturation. Le quota se réinitialise automatiquement à ton prochain renouvellement."}
         </p>
         {locked && (

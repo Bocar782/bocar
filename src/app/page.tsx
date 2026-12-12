@@ -126,8 +126,8 @@ export default async function Home() {
               </div>
 
               <p className="rise mt-4 max-w-md text-xs leading-relaxed text-foreground-muted" style={{ ["--d" as string]: "380ms" }}>
-                Gratuit : le diagnostic de ton niveau et l&apos;aperçu de ton parcours. La formation
-                complète est incluse dans le plan Pro.
+                Gratuit : le diagnostic de ton niveau et le premier module de ta formation. La
+                suite est incluse dans le plan Pro.
               </p>
 
               <div className="rise" style={{ ["--d" as string]: "420ms" }}>
@@ -313,8 +313,8 @@ export default async function Home() {
                   Prêt à apprendre autrement ?
                 </p>
                 <p className="mt-3 max-w-lg text-balance text-base text-foreground-muted">
-                  Écris ton sujet : ton diagnostic est gratuit et sans carte bancaire. Avec Pro, ta
-                  formation complète est prête en quelques minutes.
+                  Écris ton sujet : ton diagnostic et le premier module sont offerts, sans carte
+                  bancaire. Avec Pro, ta formation complète est prête en quelques minutes.
                 </p>
                 <div className="mt-8 w-full max-w-xl text-left">
                   <HeroTopicForm isLoggedIn={Boolean(user)} inputId="final-topic" showIdeas={false} />

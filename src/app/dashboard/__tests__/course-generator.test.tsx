@@ -176,7 +176,7 @@ describe("CourseGenerator — état initial", () => {
 
   it("affiche le message de quota atteint pour un utilisateur Free, avec un lien vers /pricing", async () => {
     await renderGenerator({ remainingGenerations: 0, locked: true });
-    expect(container.textContent).toContain("Limite du plan gratuit atteinte");
+    expect(container.textContent).toContain("Tu as déjà utilisé ta formation gratuite");
     expect(container.querySelector('a[href="/pricing"]')).not.toBeNull();
   });
 });
@@ -308,46 +308,68 @@ describe("CourseGenerator — diagnostic adaptatif, plan et validation", () => {
   });
 });
 
-describe("CourseGenerator — plan gratuit : jamais de vraie génération, faux chargement puis écran d'upsell explicite (Prompts 06.37/06.39)", () => {
-  it("pour un compte locked, n'appelle jamais /api/courses/plan (build) ni /api/courses/generate après le diagnostic — affiche l'indicateur de progression puis un écran explicite invitant à passer au plan Pro (jamais de redirection silencieuse)", async () => {
+describe("CourseGenerator — plan gratuit : premier module offert (migration 0031), sinon écran d'upsell explicite (Prompts 06.37/06.39)", () => {
+  it("pour un compte locked, construit le plan puis lance aussitôt la génération du premier module, sans étape de révision du plan", async () => {
     installFetchMock();
     fetchHandler = async (url, body) => {
       if (url === "/api/courses/plan" && body.action === "question") return jsonResponse({ question: null });
-      throw new Error(
-        `Plan gratuit : aucune vraie génération ne doit jamais être déclenchée — appel inattendu : ${url} ${JSON.stringify(body)}`,
-      );
+      if (url === "/api/courses/plan" && body.action === "build") return jsonResponse(FAKE_PLAN);
+      if (url === "/api/courses/generate" && body.action === "start") {
+        // Le plan construit est transmis tel quel ; le périmètre "premier
+        // module" est décidé par le serveur, jamais envoyé par le client.
+        expect(body.plan).toEqual({ analysis: FAKE_PLAN.analysis, verifiedExamples: FAKE_PLAN.verifiedExamples, programme: FAKE_PLAN.programme });
+        expect(body).not.toHaveProperty("scope");
+        return jsonResponse({ reservationId: "res-free" });
+      }
+      if (url === "/api/courses/generate" && body.action === "step") {
+        return jsonResponse({ done: true, courseId: "c-free", course: FAKE_COURSE, saveWarning: null });
+      }
+      throw new Error(`appel inattendu : ${url} ${JSON.stringify(body)}`);
+    };
+
+    await renderGenerator({ remainingGenerations: 1, locked: true });
+    await setTextareaValue("Un sujet de test");
+    await click(findButton("Créer ma formation"));
+    await flush(3);
+
+    expect(fetchCalls.map((c) => `${c.url}:${c.body.action}`)).toEqual([
+      "/api/courses/plan:question",
+      "/api/courses/plan:build",
+      "/api/courses/generate:start",
+      "/api/courses/generate:step",
+    ]);
+    expect(container.textContent).not.toContain("Plan proposé");
+    expect(mockPush).toHaveBeenCalledWith("/dashboard/formations/c-free");
+  });
+
+  it("essai gratuit indisponible (déjà utilisé, ou plafond du jour atteint) : écran explicite invitant à passer au plan Pro, sans aucune génération", async () => {
+    installFetchMock();
+    fetchHandler = async (url, body) => {
+      if (url === "/api/courses/plan" && body.action === "question") return jsonResponse({ question: null });
+      if (url === "/api/courses/plan" && body.action === "build") {
+        return jsonResponse({ code: "free_trial_unavailable", error: "Indisponible" }, 403);
+      }
+      throw new Error(`Aucune génération ne doit être lancée — appel inattendu : ${url} ${JSON.stringify(body)}`);
     };
 
     await renderGenerator({ remainingGenerations: 1, locked: true });
     await setTextareaValue("Un sujet de test");
 
-    // `vi.useFakeTimers()` est activé APRÈS le clic (qui déclenche l'appel
-    // réseau réel, asynchrone) mais AVANT que `setInterval` (dans
-    // triggerFreeUpsell) ne soit posé — sinon ce `setInterval`, créé sous
-    // les vrais timers, ne serait plus contrôlable ensuite.
     const button = findButton("Créer ma formation");
     vi.useFakeTimers();
-    await act(async () => {
-      button.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
-      await vi.advanceTimersByTimeAsync(0);
-    });
+    try {
+      await act(async () => {
+        button.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+        await vi.advanceTimersByTimeAsync(0);
+      });
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(4000);
+      });
+    } finally {
+      vi.useRealTimers();
+    }
 
-    // Même indicateur visuel qu'une vraie génération (cohérence de
-    // l'expérience), mais aucun appel "build"/"generate" n'a eu lieu — le
-    // mock ci-dessus aurait levé une erreur sinon, ce qui aurait fait
-    // échouer ce test.
-    expect(container.textContent).toContain("Génération en cours");
-    expect(mockPush).not.toHaveBeenCalled();
-
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(4000);
-    });
-    vi.useRealTimers();
-
-    // Prompt 06.39 (demande explicite : "précise-lui que la formation est
-    // prête mais faut passer sur un plan") : jamais de redirection
-    // silencieuse — un écran explicite avec un lien vers /pricing, que
-    // l'utilisateur choisit lui-même de suivre.
+    expect(fetchCalls.some((c) => c.url === "/api/courses/generate")).toBe(false);
     expect(mockPush).not.toHaveBeenCalled();
     expect(container.textContent).toContain("est prête à être générée");
     expect(container.querySelector('a[href="/checkout"]')).not.toBeNull();

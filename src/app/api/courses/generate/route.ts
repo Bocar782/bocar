@@ -8,16 +8,25 @@ import {
   CourseGenerationError,
   decideNextCourseStep,
   EMPTY_COURSE_PROGRESS,
-  flattenModulePlans,
+  isFirstModuleOnly,
   performCourseStepUnit,
+  plannedChapterPlans,
+  plannedModuleIndexes,
   stageForCourseUnit,
   validateProgrammeStructure,
+  withSeed,
   type CourseStepInput,
   type CourseStepProgress,
   type CourseStepUnit,
 } from "@/lib/courses/generate";
+import {
+  consumeFreeTrial,
+  FREE_COURSE_ALREADY_USED,
+  FREE_TRIAL_UNAVAILABLE,
+  hasUsedFreeCourse,
+} from "@/lib/courses/free-trial";
 import { isOnFreePlan } from "@/lib/courses/plan";
-import { saveCourse } from "@/lib/courses/persist";
+import { completePartialCourse, getPartialCourseForContinuation, saveCourse } from "@/lib/courses/persist";
 import { quotaExceededMessage, releaseReservation } from "@/lib/courses/reservation";
 import {
   AnalysisSchema,
@@ -32,7 +41,11 @@ import {
   IdempotencyPayloadMismatchError,
   startGenerationTask,
 } from "@/lib/generation/engine";
-import { CourseStepInputSchema, CourseStepProgressSchema } from "@/lib/generation/progress-schemas";
+import {
+  CourseGenerationInputSchema,
+  CourseStepInputSchema,
+  CourseStepProgressSchema,
+} from "@/lib/generation/progress-schemas";
 import { checkRequestOrigin } from "@/lib/security/origin-check";
 
 export const dynamic = "force-dynamic";
@@ -76,7 +89,16 @@ const StepBodySchema = z.object({
   reservationId: z.string().uuid(),
 });
 
-const BodySchema = z.discriminatedUnion("action", [StartBodySchema, StepBodySchema]);
+// Suite d'une formation partielle (plan gratuit, premier module seulement),
+// une fois l'utilisateur abonné : génère les modules restants, le résumé et
+// le quiz final dans la MÊME formation.
+const ContinueBodySchema = z.object({
+  action: z.literal("continue"),
+  courseId: z.string().uuid(),
+  idempotencyKey: z.string().min(1).max(200),
+});
+
+const BodySchema = z.discriminatedUnion("action", [StartBodySchema, StepBodySchema, ContinueBodySchema]);
 
 function isCourseProgressEmpty(value: unknown): boolean {
   return typeof value === "object" && value !== null && Object.keys(value).length === 0;
@@ -105,6 +127,9 @@ export async function POST(request: Request) {
   if (body.action === "start") {
     return handleStart(supabase, user.id, body);
   }
+  if (body.action === "continue") {
+    return handleContinue(supabase, user.id, body);
+  }
   return handleStep(supabase, body.reservationId);
 }
 
@@ -113,17 +138,19 @@ async function handleStart(
   userId: string,
   body: z.infer<typeof StartBodySchema>,
 ) {
-  // Prompt 06.40 : le plan gratuit ne doit JAMAIS déclencher une vraie
-  // génération (Prompt 06.37), même par un appel direct à cette route qui
-  // contournerait l'interface (qui ne propose plus ce bouton à un compte
-  // gratuit — voir course-generator.tsx, `triggerFreeUpsell`). Vérifié ICI,
-  // côté serveur, avant même de construire un plan ou de réserver un
-  // quota — jamais seulement une protection côté UI.
-  if (await isOnFreePlan(supabase, userId)) {
-    return NextResponse.json(
-      { error: "Le plan gratuit ne permet pas de générer une vraie formation. Passe au plan Pro pour continuer." },
-      { status: 403 },
-    );
+  // Plan gratuit (migration 0031, remplace le blocage total des Prompts
+  // 06.37/06.40) : une seule formation à vie, dont seul le PREMIER module
+  // est généré (scope "first_module", fixé ici, jamais par le client), à
+  // partir du plan construit par /api/courses/plan, et dans la limite des
+  // essais gratuits du jour. Vérifié côté serveur, pas seulement dans l'UI.
+  const isFree = await isOnFreePlan(supabase, userId);
+  if (isFree) {
+    if (!body.plan) {
+      return NextResponse.json(FREE_TRIAL_UNAVAILABLE, { status: 403 });
+    }
+    if (await hasUsedFreeCourse(supabase, userId)) {
+      return NextResponse.json(FREE_COURSE_ALREADY_USED, { status: 403 });
+    }
   }
 
   const topic = body.topic.trim();
@@ -181,6 +208,24 @@ async function handleStart(
     }
   }
 
+  if (isFree) {
+    // Un "start" rejoué (même clé d'idempotence, ex. rechargement avant la
+    // réponse) ne consomme jamais un second essai gratuit.
+    const { data: existingTask } = await supabase
+      .from("generation_progress")
+      .select("reservation_id")
+      .eq("kind", "course")
+      .eq("idempotency_key", body.idempotencyKey)
+      .maybeSingle();
+    if (!existingTask) {
+      const trial = await consumeFreeTrial(userId, "course");
+      if (!trial.ok) {
+        return NextResponse.json(FREE_TRIAL_UNAVAILABLE, { status: 403 });
+      }
+    }
+    courseInput = { ...courseInput, scope: "first_module" };
+  }
+
   const parsedInput = CourseStepInputSchema.safeParse(courseInput);
   if (!parsedInput.success) {
     console.error("Entrée de génération invalide (incohérence interne) :", parsedInput.error);
@@ -200,6 +245,90 @@ async function handleStart(
           error:
             "Cette génération a déjà été démarrée avec un contenu différent. Recharge la page et réessaie.",
         },
+        { status: 409 },
+      );
+    }
+    return NextResponse.json(
+      { error: "Impossible de vérifier ton quota pour le moment. Réessaie dans un instant." },
+      { status: 503 },
+    );
+  }
+
+  if (!result.ok) {
+    if (isFree) {
+      return NextResponse.json(FREE_COURSE_ALREADY_USED, { status: 403 });
+    }
+    return NextResponse.json(
+      { error: quotaExceededMessage("course", result.isPro, result.limitCount) },
+      { status: 403 },
+    );
+  }
+
+  return NextResponse.json({ reservationId: result.reservationId });
+}
+
+async function handleContinue(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  userId: string,
+  body: z.infer<typeof ContinueBodySchema>,
+) {
+  if (await isOnFreePlan(supabase, userId)) {
+    return NextResponse.json(
+      { error: "Abonne-toi pour débloquer la suite de ta formation.", code: "subscription_required" },
+      { status: 403 },
+    );
+  }
+
+  const partial = await getPartialCourseForContinuation(supabase, body.courseId).catch(() => null);
+  if (!partial) {
+    return NextResponse.json(
+      { error: "Cette formation est déjà complète.", code: "already_complete" },
+      { status: 409 },
+    );
+  }
+
+  const base = CourseGenerationInputSchema.safeParse(partial.generationInput);
+  if (!base.success || validateProgrammeStructure(base.data.programme).length > 0) {
+    console.error("Entrée de génération d'une formation partielle invalide :", base.success ? "structure" : base.error);
+    return NextResponse.json(
+      { error: "La suite de cette formation ne peut pas être générée. Contacte le support." },
+      { status: 500 },
+    );
+  }
+
+  // Premier module déjà généré, repris tel quel (jamais régénéré) : les
+  // leçons non vides et les quiz de module existants.
+  const seedChapters: Record<string, unknown> = {};
+  for (const chapter of partial.course.chapters) {
+    if (chapter.explanation.trim()) seedChapters[String(chapter.position)] = chapter;
+  }
+  const seedQuizzes: Record<string, unknown> = {};
+  for (const courseModule of partial.course.modules ?? []) {
+    if (courseModule.quiz && courseModule.quiz.length > 0) {
+      seedQuizzes[String(courseModule.position)] = courseModule.quiz;
+    }
+  }
+
+  const parsedInput = CourseStepInputSchema.safeParse({
+    ...base.data,
+    continueCourseId: body.courseId,
+    seed: { chapters: seedChapters, moduleQuizzes: seedQuizzes },
+  });
+  if (!parsedInput.success) {
+    console.error("Suite de formation : entrée invalide :", parsedInput.error);
+    return NextResponse.json(
+      { error: "Une erreur est survenue. Réessaie dans un instant." },
+      { status: 502 },
+    );
+  }
+
+  let result;
+  try {
+    result = await startGenerationTask(supabase, "course", body.idempotencyKey, parsedInput.data);
+  } catch (error) {
+    if (error instanceof IdempotencyPayloadMismatchError) {
+      return NextResponse.json(
+        { error: "Cette génération a déjà été démarrée. Recharge la page et réessaie." },
         { status: 409 },
       );
     }
@@ -268,6 +397,7 @@ async function handleStep(
   }
 
   const input = parsedInput.data;
+  progress = withSeed(input, progress);
   const unit = decideNextCourseStep(input, progress);
 
   if (unit.kind === "assemble") {
@@ -287,7 +417,25 @@ async function handleStep(
     let courseId: string | null = null;
     let saveWarning: string | null = null;
     try {
-      courseId = await saveCourse(supabase, course, reservationId);
+      if (input.continueCourseId) {
+        courseId = await completePartialCourse(supabase, input.continueCourseId, course, reservationId);
+      } else {
+        courseId = await saveCourse(
+          supabase,
+          course,
+          reservationId,
+          isFirstModuleOnly(input)
+            ? {
+                generationInput: {
+                  topic: input.topic,
+                  analysis: input.analysis,
+                  verifiedExamples: input.verifiedExamples,
+                  programme: input.programme,
+                },
+              }
+            : {},
+        );
+      }
       await commitGenerationStep(supabase, reservationId, claimToken, { stage: "pret" });
     } catch (saveError) {
       console.error("Échec de l'enregistrement de la formation :", saveError);
@@ -311,7 +459,7 @@ async function handleStep(
       // la même requête (même modèle, mêmes consignes — seule l'attente
       // change). Chaque leçon reste indépendante (elle reçoit le plan
       // complet, jamais le texte des autres), donc le résultat est identique.
-      const pending = flattenModulePlans(input.programme.modules)
+      const pending = plannedChapterPlans(input)
         .filter((plan) => !(String(plan.globalIndex) in progress.chapters))
         .slice(0, CHAPTERS_PER_STEP);
       const patches = await Promise.all(
@@ -327,12 +475,12 @@ async function handleStep(
       // leçons (déjà toutes rédigées à ce stade) : ils sont produits EN
       // PARALLÈLE dans une seule requête au lieu d'une requête chacun.
       const units: CourseStepUnit[] = [];
-      if (!progress.summary) units.push({ kind: "summary" });
-      input.programme.modules.forEach((_, moduleIndex) => {
+      if (!isFirstModuleOnly(input) && !progress.summary) units.push({ kind: "summary" });
+      for (const moduleIndex of plannedModuleIndexes(input)) {
         if (!(String(moduleIndex) in progress.moduleQuizzes)) {
           units.push({ kind: "moduleQuiz", moduleIndex });
         }
-      });
+      }
       const patches = await Promise.all(
         units.map((u) => performCourseStepUnit(client, input, progress, u)),
       );
@@ -361,9 +509,10 @@ async function handleStep(
 
     let label: string = STAGE_LABELS[stage];
     if (unit.kind === "chapter") {
-      const total = flattenModulePlans(input.programme.modules).length;
-      const doneCount = Object.keys(patch.chapters ?? progress.chapters).length;
-      label = `${STAGE_LABELS[stage]} (${doneCount}/${total})`;
+      const planned = plannedChapterPlans(input);
+      const written = patch.chapters ?? progress.chapters;
+      const doneCount = planned.filter((plan) => String(plan.globalIndex) in written).length;
+      label = `${STAGE_LABELS[stage]} (${doneCount}/${planned.length})`;
     }
 
     return NextResponse.json({ done: false, stage, label });
