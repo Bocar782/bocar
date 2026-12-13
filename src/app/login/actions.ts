@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { confirmAccountWithoutEmail, isEmailNotConfirmed } from "@/lib/supabase/account-without-email";
 import { logAuthError, translateAuthError } from "@/lib/supabase/errors";
 import { createPathForTopic, sanitizeTopicParam } from "@/lib/topic-param";
 
@@ -21,10 +22,17 @@ export async function login(
   }
 
   const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword({
+  let { error } = await supabase.auth.signInWithPassword({
     email,
     password,
   });
+
+  // Compte dont l'email de confirmation n'est jamais arrivé (limite d'envoi
+  // de Supabase) : bon mot de passe, donc le compte est confirmé et la
+  // connexion refaite. Voir account-without-email.ts.
+  if (error && isEmailNotConfirmed(error) && (await confirmAccountWithoutEmail(email))) {
+    ({ error } = await supabase.auth.signInWithPassword({ email, password }));
+  }
 
   if (error) {
     if (error.code !== "invalid_credentials") logAuthError("login", error);

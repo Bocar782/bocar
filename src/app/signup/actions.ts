@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { createAccountWithoutEmail, isConfirmationEmailFailure } from "@/lib/supabase/account-without-email";
 import { logAuthError, translateAuthError } from "@/lib/supabase/errors";
 import { getSiteUrl } from "@/lib/site-url";
 import { createPathForTopic, sanitizeTopicParam } from "@/lib/topic-param";
@@ -47,6 +48,28 @@ export async function signup(
 
   if (error) {
     logAuthError("signup", error);
+
+    // L'email de confirmation n'a pas pu partir (limite d'envoi de Supabase
+    // quand beaucoup de monde s'inscrit) : le compte est créé directement,
+    // déjà confirmé, et la personne est connectée. Voir
+    // account-without-email.ts.
+    if (isConfirmationEmailFailure(error)) {
+      const outcome = await createAccountWithoutEmail(email, password);
+      if (outcome === "ready") {
+        const { error: signInError } = await supabase.auth.signInWithPassword({ email, password });
+        if (!signInError) {
+          revalidatePath("/", "layout");
+          redirect(nextPath);
+        }
+        logAuthError("connexion après inscription sans email", signInError);
+        return { error: "Ton compte est créé : connecte-toi avec ton email et ton mot de passe.", email };
+      }
+      if (outcome === "already_confirmed") {
+        return { error: translateAuthError({ code: "user_already_exists" }), email };
+      }
+      return { error: translateAuthError("database error saving new user"), email };
+    }
+
     return { error: translateAuthError(error), email };
   }
 
