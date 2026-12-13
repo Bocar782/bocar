@@ -314,16 +314,26 @@ const CHAPTER = (i: number) => ({
 });
 const QUESTION = { position: 0, chapterIndex: 0, question: "Q ?", choices: ["a", "b"], correctChoiceIndex: 0, explanation: "e" };
 
-describe("POST /api/courses/generate — plan gratuit : 25 % de la formation offerts (migration 0031)", () => {
+const DIAGNOSTIC_ANSWERS = [
+  { questionId: "niveau", question: "Où en es-tu ?", answer: "Je découvre tout juste le sujet" },
+  { questionId: "objectif", question: "Quel est ton objectif ?", answer: "Vendre mes bougies en ligne" },
+];
+
+describe("POST /api/courses/generate — plan gratuit : 1 formation offerte (1er chapitre + mini-quiz)", () => {
   const freeStart = (key = "k-free") =>
     callRoute({
       action: "start",
       idempotencyKey: key,
       topic: "Sujet",
-      plan: { analysis: ANALYSIS, verifiedExamples: VERIFIED_EXAMPLES, programme: PROGRAMME },
+      plan: {
+        analysis: ANALYSIS,
+        verifiedExamples: VERIFIED_EXAMPLES,
+        programme: PROGRAMME,
+        diagnosticAnswers: DIAGNOSTIC_ANSWERS,
+      },
     });
 
-  it("démarre la génération limitée aux 25 % premiers (périmètre fixé par le serveur), après avoir consommé un essai gratuit", async () => {
+  it("démarre la génération limitée au chapitre offert (périmètre fixé par le serveur), avec les réponses du diagnostic, après avoir consommé un essai gratuit", async () => {
     mockIsOnFreePlan.mockResolvedValue(true);
 
     const { response, json } = await freeStart();
@@ -332,7 +342,28 @@ describe("POST /api/courses/generate — plan gratuit : 25 % de la formation off
     expect(json.reservationId).toBeDefined();
     expect(mockConsumeFreeTrial).toHaveBeenCalledWith("user-1", "course");
     const startCall = currentSupabaseMock.rpcCalls.find((c) => c.fnName === "start_generation_task");
-    expect((startCall?.args as { p_input: { scope?: string } }).p_input.scope).toBe("free_preview");
+    const input = (startCall?.args as { p_input: { scope?: string; diagnosticAnswers?: unknown } }).p_input;
+    expect(input.scope).toBe("free_preview");
+    expect(input.diagnosticAnswers).toEqual(DIAGNOSTIC_ANSWERS);
+  });
+
+  it("refuse (400) des réponses de diagnostic trop longues, sans rien réserver", async () => {
+    mockIsOnFreePlan.mockResolvedValue(true);
+
+    const { response } = await callRoute({
+      action: "start",
+      idempotencyKey: "k-long",
+      topic: "Sujet",
+      plan: {
+        analysis: ANALYSIS,
+        verifiedExamples: VERIFIED_EXAMPLES,
+        programme: PROGRAMME,
+        diagnosticAnswers: [{ questionId: "q", question: "Q ?", answer: "x".repeat(501) }],
+      },
+    });
+
+    expect(response.status).toBe(400);
+    expect(currentSupabaseMock.rpcCalls.filter((c) => c.fnName === "start_generation_task")).toHaveLength(0);
   });
 
   it("sans plan (configuration rapide) : 403, jamais de plan construit ni de quota réservé", async () => {
@@ -378,25 +409,34 @@ describe("POST /api/courses/generate — plan gratuit : 25 % de la formation off
     expect((startCall?.args as { p_input: { scope?: string } }).p_input.scope).toBeUndefined();
   });
 
-  it("ne rédige que les 25 % premières leçons (2 sur 6), sans quiz d'un module incomplet, et enregistre une formation partielle avec son entrée de génération", async () => {
+  it("ne rédige que le 1er chapitre (avec exercice), puis le mini-quiz, et enregistre une formation partielle avec son entrée de génération", async () => {
     mockIsOnFreePlan.mockResolvedValue(true);
     const { json: started } = await freeStart();
     const reservationId = started.reservationId as string;
 
-    // 1re étape : seulement les 2 premières leçons (25 % de 6, arrondi au-dessus).
+    // 1re étape : seulement le 1er chapitre.
     mockPerformCourseStepUnit.mockImplementation(async (_c, _i, _p, unit: { kind: string; globalIndex?: number }) =>
-      unit.kind === "chapter" ? { chapters: { [String(unit.globalIndex)]: CHAPTER(unit.globalIndex!) } } : { moduleQuizzes: { "0": [QUESTION] } },
+      unit.kind === "chapter"
+        ? { chapters: { [String(unit.globalIndex)]: { ...CHAPTER(unit.globalIndex!), exercise: { prompt: "Consigne", solution: "Correction" } } } }
+        : { previewQuiz: [QUESTION] },
     );
     const { json: firstStep } = await callRoute({ action: "step", reservationId });
-    expect(mockPerformCourseStepUnit.mock.calls.map((c) => c[3])).toEqual([
-      { kind: "chapter", globalIndex: 0 },
-      { kind: "chapter", globalIndex: 1 },
-    ]);
-    expect(firstStep.label).toContain("(2/2)");
+    expect(mockPerformCourseStepUnit.mock.calls.map((c) => c[3])).toEqual([{ kind: "chapter", globalIndex: 0 }]);
+    expect(firstStep.label).toContain("(1/1)");
+    // Les réponses du diagnostic suivent la génération jusqu'à la rédaction.
+    expect((mockPerformCourseStepUnit.mock.calls[0][1] as { diagnosticAnswers?: unknown }).diagnosticAnswers).toEqual(
+      DIAGNOSTIC_ANSWERS,
+    );
 
-    // 2e étape : le module 1 (3 leçons) n'est pas entièrement offert, donc
-    // aucun quiz de module, ni résumé, ni quiz final : assemblage et
-    // sauvegarde d'une formation PARTIELLE, sans autre appel d'IA.
+    // 2e étape : le mini-quiz sur le chapitre offert (jamais de quiz de
+    // module, de résumé ni de quiz final).
+    mockPerformCourseStepUnit.mockClear();
+    const { json: secondStep } = await callRoute({ action: "step", reservationId });
+    expect(secondStep.done).toBe(false);
+    expect(mockPerformCourseStepUnit.mock.calls.map((c) => c[3])).toEqual([{ kind: "previewQuiz" }]);
+
+    // 3e étape : assemblage et sauvegarde d'une formation PARTIELLE, sans
+    // autre appel d'IA.
     mockPerformCourseStepUnit.mockClear();
     mockSaveCourse.mockResolvedValue("course-free");
     const { json } = await callRoute({ action: "step", reservationId });
@@ -407,17 +447,21 @@ describe("POST /api/courses/generate — plan gratuit : 25 % de la formation off
     expect(savedReservation).toBe(reservationId);
     expect(course.isPartial).toBe(true);
     expect(course.chapters).toHaveLength(6);
-    expect(course.chapters[1].explanation).toBe("Texte 2");
-    expect(course.chapters[2].explanation).toBe("");
-    expect(course.chapters[2].title).toBe("L3");
+    expect(course.chapters[0].explanation).toBe("Texte 1");
+    expect(course.chapters[0].exercise).toEqual({ prompt: "Consigne", solution: "Correction" });
+    expect(course.chapters[1].explanation).toBe("");
+    expect(course.chapters[1].title).toBe("L2");
     expect(course.modules[0].quiz).toEqual([]);
     expect(course.modules[1].quiz).toEqual([]);
     expect(course.quiz).toEqual([]);
+    expect(course.previewQuiz).toEqual([QUESTION]);
     expect(options.generationInput).toEqual({
       topic: "Sujet",
       analysis: ANALYSIS,
       verifiedExamples: VERIFIED_EXAMPLES,
       programme: PROGRAMME,
+      diagnosticAnswers: DIAGNOSTIC_ANSWERS,
+      previewQuiz: [QUESTION],
     });
   });
 });
@@ -462,6 +506,23 @@ describe("POST /api/courses/generate — action 'continue' (suite d'une formatio
 
     expect(response.status).toBe(409);
     expect(json.code).toBe("already_complete");
+  });
+
+  it("garde les réponses du diagnostic pour personnaliser la suite, sans recopier le mini-quiz gratuit", async () => {
+    const partial = partialCourse();
+    mockGetPartialCourseForContinuation.mockResolvedValue({
+      ...partial,
+      generationInput: { ...partial.generationInput, diagnosticAnswers: DIAGNOSTIC_ANSWERS, previewQuiz: [QUESTION] },
+    });
+
+    const { response } = await callRoute({ action: "continue", courseId: COURSE_ID, idempotencyKey: "kc-diag" });
+    expect(response.status).toBe(200);
+
+    const startCall = currentSupabaseMock.rpcCalls.find((c) => c.fnName === "start_generation_task");
+    const input = (startCall?.args as { p_input: Record<string, unknown> }).p_input;
+    expect(input.diagnosticAnswers).toEqual(DIAGNOSTIC_ANSWERS);
+    expect(input.previewQuiz).toBeUndefined();
+    expect(input.scope).toBeUndefined();
   });
 
   it("démarre la suite en reprenant les leçons déjà rédigées telles quelles, puis enregistre dans la MÊME formation", async () => {

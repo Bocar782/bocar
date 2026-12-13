@@ -138,6 +138,27 @@ export type DiagnosticAnswer = {
   answer: string;
 };
 
+// Diagnostic adaptatif : AUCUN nombre de questions fixé (demande explicite :
+// « juste assez de questions pour que la formation soit ultra précise »).
+// Le modèle s'arrête dès qu'il connaît précisément l'objectif, le point de
+// départ et le contexte de la personne, avec au moins
+// MIN_DIAGNOSTIC_QUESTIONS réponses et un plafond de sécurité
+// MAX_DIAGNOSTIC_QUESTIONS (aussi borne de validation des réponses reçues).
+export const MIN_DIAGNOSTIC_QUESTIONS = 4;
+export const MAX_DIAGNOSTIC_QUESTIONS = 12;
+export const MAX_DIAGNOSTIC_ANSWER_LENGTH = 500;
+
+/** Réponses au diagnostic reçues du navigateur (validées avant tout usage). */
+export const DiagnosticAnswersSchema = z
+  .array(
+    z.object({
+      questionId: z.string().min(1).max(100),
+      question: z.string().min(1).max(500),
+      answer: z.string().min(1).max(MAX_DIAGNOSTIC_ANSWER_LENGTH),
+    }),
+  )
+  .max(MAX_DIAGNOSTIC_QUESTIONS);
+
 export const ChapterContentSchema = z.object({
   // Consignes de profondeur/structure (Prompt 05.11, suite à l'audit 05.10)
   // transmises ici, au niveau du schéma : s'appliquent donc à TOUT appelant
@@ -145,19 +166,19 @@ export const ChapterContentSchema = z.object({
   explanation: z
     .string()
     .describe(
-      "Explication approfondie, progressive et structurée du chapitre, en markdown (sous-titres ## autorisés, pas de titre de niveau 1 ; tableaux au format GFM autorisés quand ils apportent une vraie valeur comparative — jamais systématiques). Pour une notion complexe, simplifie-la avec une analogie ou un contre-exemple quand c'est pertinent. Distingue clairement ce qui est essentiel de ce qui n'est que secondaire (par exemple en mettant l'essentiel en **gras** ou dans un paragraphe dédié). Leçon LONGUE et dense en connaissances concrètes sur le sujet exact : viser 1 200 à 2 000 mots, avec plusieurs sous-parties ##, des chiffres, des méthodes, des étapes, des outils et des cas concrets propres au sujet.",
+      "Explication du chapitre en markdown (sous-titres ## autorisés, 2 ou 3 au maximum, pas de titre de niveau 1 ; tableau GFM seulement s'il apporte une vraie valeur comparative). Leçon COURTE et directe : 300 à 500 mots, phrases courtes, listes à puces quand elles accélèrent la lecture, l'essentiel en **gras**. Uniquement des connaissances concrètes et utiles sur le sujet exact (méthodes, étapes, chiffres, outils, cas), sans remplissage ni répétition.",
     ),
   example: z.object({
     isReal: z
       .boolean()
       .describe("true uniquement si basé sur l'exemple vérifié fourni, false si fictif/illustratif"),
-    description: z.string(),
+    description: z.string().describe("Exemple concret, court (2 à 4 phrases)"),
     sourceUrl: z.string().nullable(),
     sourceTitle: z.string().nullable(),
   }),
   keyTakeaway: z
     .string()
-    .describe("Encadré « à retenir » : 2-4 phrases synthétiques"),
+    .describe("Encadré « à retenir » : 1 ou 2 phrases synthétiques"),
   // Exercice pratique FACULTATIF (Prompt 05.11) : généré dans ce même appel
   // (jamais un appel IA séparé), uniquement quand le sujet s'y prête
   // réellement. `null` est le cas attendu et normal pour une notion trop
@@ -184,6 +205,24 @@ export const ChapterContentSchema = z.object({
     ),
 });
 export type ChapterContent = z.infer<typeof ChapterContentSchema>;
+
+/**
+ * Chapitre offert du plan gratuit : même contenu, mais l'exercice est
+ * OBLIGATOIRE (le format de sortie l'impose au modèle, il ne peut pas
+ * l'omettre).
+ */
+export const ChapterContentWithExerciseSchema = ChapterContentSchema.extend({
+  exercise: z.object({
+    prompt: z
+      .string()
+      .min(1)
+      .describe("Consigne claire de l'exercice, posée à partir d'une situation concrète (jamais vide)"),
+    solution: z
+      .string()
+      .min(1)
+      .describe("Correction pédagogique : le raisonnement, pas seulement la réponse (jamais vide)"),
+  }),
+});
 
 export const CourseSummarySchema = z.object({
   summary: z.string().describe("Résumé final, markdown, 2-4 paragraphes"),
@@ -409,12 +448,19 @@ export type GeneratedCourse = {
   keyPoints: string[];
   quiz: QuizQuestion[];
   /**
-   * Formation du plan gratuit dont seules les 25 % premières leçons sont
-   * générées (migration 0031) : les leçons suivantes existent (titres) mais
-   * sont vides, le résumé et le quiz final n'existent pas encore.
-   * La suite est générée après l'abonnement.
+   * Formation du plan gratuit dont seul le chapitre offert est généré
+   * (migration 0031) : les leçons suivantes existent (titres) mais sont
+   * vides, le résumé et le quiz final n'existent pas encore. La suite est
+   * générée après l'abonnement.
    */
   isPartial?: boolean;
+  /**
+   * Plan gratuit : mini-quiz sur le chapitre offert, affiché juste après
+   * lui. Conservé avec l'entrée de génération de la formation partielle
+   * (courses.generation_input), donc sans nouvelle colonne ; il disparaît
+   * quand la suite est générée (vrais quiz de module et quiz final).
+   */
+  previewQuiz?: QuizQuestion[];
   /**
    * Identifiant du quiz FINAL (table `quizzes`, `kind = 'final'`), pour
    * démarrer/soumettre une tentative (voir 0011_quiz_attempts.sql). `null`

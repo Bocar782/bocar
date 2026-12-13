@@ -30,7 +30,7 @@ export const PRO_PLAN_MONTHLY_ANALYSIS_LIMIT = 10;
 //
 // Chaque ligne correspond à une restriction/fonctionnalité RÉELLEMENT
 // appliquée dans le code, vérifiée avant rédaction (Prompt 05.13) :
-// - Le verrouillage des leçons/quiz au-delà des 25 % offerts
+// - Le verrouillage des leçons/quiz au-delà du 1er chapitre offert
 //   (freeUnlockedChapterCount, free-access.ts) est appliqué côté serveur
 //   (access.ts) et à l'affichage (course-view.tsx).
 // - Le chat (chapter-chat.tsx) reste disponible sur le plan gratuit, mais
@@ -43,13 +43,13 @@ export const PRO_PLAN_MONTHLY_ANALYSIS_LIMIT = 10;
 //   dans le code : ce n'est donc jamais listé ici comme un avantage Pro à
 //   part entière, seulement une conséquence du quota de formations/mois.
 // - Migration 0031 (remplace le Prompt 06.37, où le plan gratuit ne
-//   générait plus aucune formation) : le plan gratuit reçoit les 25 %
-//   premiers d'une vraie formation (les premières leçons), une fois par
-//   compte ; la suite est générée après l'abonnement. Ce texte ne promet
-//   jamais la formation complète sur le plan gratuit.
+//   générait plus aucune formation) : le plan gratuit reçoit 1 formation
+//   offerte, dont seul le 1er chapitre (avec exercice et mini-quiz) est
+//   généré, une fois par compte ; la suite est générée après l'abonnement.
+//   Ce texte ne promet jamais la formation complète sur le plan gratuit.
 export const FREE_PLAN_FEATURES: readonly string[] = [
   "Quiz de diagnostic personnalisé, 100 % gratuit",
-  "25 % de ta formation offerts : ses premières leçons, rédigées pour toi",
+  "1 formation offerte : son 1er chapitre complet, avec exercice et mini-quiz",
 ];
 
 /** Limite affichée séparément (ton visuel "—" plutôt que "✓") sur les deux pages. */

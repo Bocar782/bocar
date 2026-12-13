@@ -102,11 +102,24 @@ describe("CourseView — image de garde et bouton de reprise (Prompt 06.8)", () 
   });
 });
 
-// Plan gratuit (migration 0031) : 25 % de la formation offerts. Formation de
-// 8 leçons (2 modules de 4) : 2 leçons lisibles, la suite verrouillée.
-function makePartialCourse(): GeneratedCourse {
+// Plan gratuit : 1 formation offerte = son 1er chapitre (avec exercice) et
+// un mini-quiz. Formation de 8 leçons (2 modules de 4) : 1 leçon lisible,
+// la suite verrouillée.
+const MINI_QUIZ = [
+  {
+    id: "pq-1",
+    position: 0,
+    chapterIndex: 0,
+    question: "Question du mini-quiz ?",
+    choices: ["Bonne réponse", "Mauvaise réponse"],
+    correctChoiceIndex: 0,
+    explanation: "Parce que.",
+  },
+];
+
+function makePartialCourse(previewQuiz = MINI_QUIZ): GeneratedCourse {
   const chapters = Array.from({ length: 8 }, (_, i) =>
-    i < 2 ? makeChapter(i, false) : { ...makeChapter(i, false), explanation: "", keyTakeaway: "" },
+    i < 1 ? makeChapter(i, false) : { ...makeChapter(i, false), explanation: "", keyTakeaway: "" },
   );
   return {
     ...makeCourse([]),
@@ -119,20 +132,44 @@ function makePartialCourse(): GeneratedCourse {
     keyPoints: [],
     quiz: [],
     isPartial: true,
+    previewQuiz,
   };
 }
 
-describe("CourseView — plan gratuit : 25 % offerts puis le bouton d'abonnement Pro", () => {
-  it("affiche les 2 premières leçons, puis le bouton Pro qui mène directement au paiement", () => {
+describe("CourseView — plan gratuit : 1 chapitre offert, mini-quiz, puis le bouton d'abonnement Pro", () => {
+  it("affiche le 1er chapitre, puis le mini-quiz, puis tout de suite le bouton Pro qui mène au paiement", () => {
     act(() => {
       root.render(<CourseView course={makePartialCourse()} courseId="course-1" locked />);
     });
 
     expect(container.querySelector("#chapitre-0")).not.toBeNull();
-    expect(container.textContent).toContain("6 chapitres + le quiz final t'attendent");
-    expect(container.textContent).toContain("Tu as lu les 25 % offerts de ta formation");
+    expect(container.textContent).toContain("7 chapitres + le quiz final t'attendent");
+    expect(container.textContent).toContain("Tu as terminé ton chapitre offert");
+    const miniQuiz = container.querySelector("#mini-quiz");
+    expect(miniQuiz).not.toBeNull();
+    expect(miniQuiz?.textContent).toContain("As-tu bien compris ce chapitre ?");
+    const startButton = [...miniQuiz!.querySelectorAll("button")].find((b) => b.textContent?.includes("Commencer le quiz"));
+    act(() => {
+      startButton!.click();
+    });
+    expect(miniQuiz?.textContent).toContain("Question du mini-quiz ?");
     const proButton = [...container.querySelectorAll("a")].find((a) => a.textContent?.includes("Passer au Pro"));
     expect(proButton?.getAttribute("href")).toBe("/checkout");
+    // Ordre : chapitre offert → mini-quiz → bouton Pro (le bouton arrive
+    // juste après le mini-quiz, pas après toute la formation).
+    expect(miniQuiz!.compareDocumentPosition(proButton!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // Le bouton « suivant » du chapitre offert mène au mini-quiz.
+    expect(container.textContent).toContain("Faire le mini-quiz");
+  });
+
+  it("sans mini-quiz (formation gratuite plus ancienne) : directement le bouton Pro", () => {
+    act(() => {
+      root.render(<CourseView course={makePartialCourse([])} courseId="course-1" locked />);
+    });
+
+    expect(container.querySelector("#mini-quiz")).toBeNull();
+    expect(container.textContent).not.toContain("Faire le mini-quiz");
+    expect(container.textContent).toContain("Passer au Pro");
   });
 
   it("abonné avec une formation partielle : la suite est à générer, sans bouton de paiement", () => {
@@ -140,7 +177,7 @@ describe("CourseView — plan gratuit : 25 % offerts puis le bouton d'abonnement
       root.render(<CourseView course={makePartialCourse()} courseId="course-1" locked={false} />);
     });
 
-    expect(container.textContent).toContain("Il reste 6 chapitres + le quiz final à générer");
+    expect(container.textContent).toContain("Il reste 7 chapitres + le quiz final à générer");
     expect(container.textContent).toContain("Générer la suite de ma formation");
     expect(container.textContent).not.toContain("Passer au Pro");
   });

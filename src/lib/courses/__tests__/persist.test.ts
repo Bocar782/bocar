@@ -232,3 +232,66 @@ describe("getCourseById (vrai code) — rechargement de l'exercice facultatif", 
     });
   });
 });
+
+describe("getCourseById (vrai code) — mini-quiz du chapitre offert (plan gratuit)", () => {
+  const VALID_QUESTION = {
+    position: 0,
+    chapterIndex: 0,
+    question: "Question du mini-quiz ?",
+    choices: ["A", "B"],
+    correctChoiceIndex: 0,
+    explanation: "Parce que.",
+  };
+
+  function supabaseWithCourseRow(extra: Record<string, unknown>) {
+    const supabase = makeSupabaseForGetCourseById();
+    const base = makeSupabaseForGetCourseById();
+    (supabase.from as unknown as { mockImplementation: (fn: (table: string) => unknown) => void }).mockImplementation(
+      (table: string) => {
+        if (table !== "courses") return base.from(table);
+        return fakeTable([
+          {
+            topic: "Sujet",
+            title: "Formation test",
+            domain: "Test",
+            level: "débutant",
+            introduction: "Intro",
+            objectives: ["Obj"],
+            summary: "",
+            key_points: [],
+            ...extra,
+          },
+        ]);
+      },
+    );
+    return supabase;
+  }
+
+  it("formation partielle : recharge le mini-quiz enregistré avec l'entrée de génération", async () => {
+    const supabase = supabaseWithCourseRow({ is_partial: true, preview_quiz: [VALID_QUESTION] });
+
+    const course = await getCourseById(supabase as never, "course-free");
+
+    expect(course?.isPartial).toBe(true);
+    expect(course?.previewQuiz).toEqual([VALID_QUESTION]);
+  });
+
+  it("formation partielle sans mini-quiz (plus ancienne) ou mini-quiz invalide : liste vide, jamais d'erreur", async () => {
+    const absent = await getCourseById(supabaseWithCourseRow({ is_partial: true, preview_quiz: null }) as never, "c1");
+    expect(absent?.previewQuiz).toEqual([]);
+
+    const invalid = await getCourseById(
+      supabaseWithCourseRow({ is_partial: true, preview_quiz: [{ question: 42 }] }) as never,
+      "c2",
+    );
+    expect(invalid?.previewQuiz).toEqual([]);
+  });
+
+  it("formation complète : aucun mini-quiz renvoyé", async () => {
+    const course = await getCourseById(
+      supabaseWithCourseRow({ is_partial: false, preview_quiz: [VALID_QUESTION] }) as never,
+      "c3",
+    );
+    expect(course?.previewQuiz).toBeUndefined();
+  });
+});

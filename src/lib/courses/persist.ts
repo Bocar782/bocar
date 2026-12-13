@@ -1,5 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { GeneratedCourse, GeneratedModule, QuestionType } from "./schemas";
+import { z } from "zod";
+import { StoredQuizQuestionSchema } from "@/lib/generation/progress-schemas";
+import type { GeneratedCourse, GeneratedModule, QuestionType, QuizQuestion } from "./schemas";
 
 // Filet de sécurité uniquement : `generateCourse()` (Prompt 05.9) peuple
 // toujours `course.modules` (1 à 4 modules réels). Ce module par défaut ne
@@ -145,6 +147,10 @@ export type CourseGenerationInput = {
   analysis: unknown;
   verifiedExamples: unknown;
   programme: unknown;
+  /** Réponses au diagnostic, reprises pour rédiger la suite. */
+  diagnosticAnswers?: unknown;
+  /** Plan gratuit : mini-quiz du chapitre offert (voir getCourseById). */
+  previewQuiz?: unknown;
 };
 
 export async function saveCourse(
@@ -242,11 +248,13 @@ export async function getCourseById(
   courseId: string,
 ): Promise<GeneratedCourse | null> {
   // `is_partial` (migration 0031) : relu sans cette colonne si la migration
-  // n'est pas encore appliquée, pour ne jamais casser l'affichage.
+  // n'est pas encore appliquée, pour ne jamais casser l'affichage. Le
+  // mini-quiz du chapitre offert (plan gratuit) est lu dans l'entrée de
+  // génération de la formation partielle, seul ce champ est renvoyé.
   const baseColumns = "topic, title, domain, level, introduction, objectives, summary, key_points";
   let { data: course, error: courseError } = await supabase
     .from("courses")
-    .select(`${baseColumns}, is_partial`)
+    .select(`${baseColumns}, is_partial, preview_quiz:generation_input->previewQuiz`)
     .eq("id", courseId)
     .maybeSingle<Record<string, unknown>>();
   if (courseError) {
@@ -429,7 +437,16 @@ export async function getCourseById(
     quiz: finalQuizId ? questionsByQuizId.get(finalQuizId) ?? [] : [],
     quizId: finalQuizId,
     isPartial: course.is_partial === true,
+    ...(course.is_partial === true ? { previewQuiz: parsePreviewQuiz(course.preview_quiz) } : {}),
   };
+}
+
+const PreviewQuizSchema = z.array(StoredQuizQuestionSchema);
+
+/** Mini-quiz du chapitre offert, toujours vérifié avant affichage ([] si absent ou invalide). */
+function parsePreviewQuiz(raw: unknown): QuizQuestion[] {
+  const parsed = PreviewQuizSchema.safeParse(raw ?? []);
+  return parsed.success ? (parsed.data as QuizQuestion[]) : [];
 }
 
 /**

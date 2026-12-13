@@ -40,7 +40,7 @@ function UsageMeter({ label, usage }: { label: string; usage: UsageStatus }) {
 const HOW_IT_WORKS = [
   {
     title: "Diagnostic guidé",
-    description: "Quelques questions adaptées à ton sujet pour cerner ton niveau réel.",
+    description: "Des questions adaptées à tes réponses pour cerner ton objectif, ton niveau et ta situation.",
   },
   {
     title: "Plan proposé",
@@ -89,7 +89,7 @@ export default async function CreateCoursePage(props: PageProps<"/dashboard/cree
           <h1 className="text-2xl text-foreground sm:text-[28px]">Créer une formation</h1>
           <p className="mt-1 max-w-xl text-sm text-foreground-muted">
             {onFreePlan
-              ? "Décris un sujet, réponds au diagnostic gratuit et reçois 25 % de ta formation, offerts."
+              ? "Décris un sujet, réponds au diagnostic gratuit et reçois 1 formation offerte : son 1er chapitre, avec exercice et mini-quiz."
               : "Décris un sujet : Tavyra évalue ton niveau, te propose un programme, puis rédige la formation complète."}
           </p>
         </header>

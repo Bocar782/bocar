@@ -36,9 +36,9 @@ function question(id: string, correctChoiceIndex = 0): QuizQuestion {
   };
 }
 
-// Formation à 8 chapitres répartis sur 2 modules (2 puis 6 chapitres), avec
+// Formation à 8 chapitres répartis sur 2 modules (1 puis 7 chapitres), avec
 // un quiz par module et un quiz final — scénario représentatif utilisé par
-// plusieurs tests ci-dessous. Plan gratuit : 25 % de 8 = 2 chapitres, soit
+// plusieurs tests ci-dessous. Plan gratuit : 1 chapitre offert, soit
 // exactement le module 1.
 function makeCourse(): GeneratedCourse {
   const chapters = Array.from({ length: 8 }, (_, i) => chapter(i));
@@ -51,8 +51,8 @@ function makeCourse(): GeneratedCourse {
     objectives: ["Objectif 1"],
     chapters,
     modules: [
-      { position: 0, title: "Module 1", chapters: [chapters[0], chapters[1]], quizId: "quiz-m1", quiz: [question("m1-q1")] },
-      { position: 1, title: "Module 2", chapters: chapters.slice(2), quizId: "quiz-m2", quiz: [question("m2-q1")] },
+      { position: 0, title: "Module 1", chapters: [chapters[0]], quizId: "quiz-m1", quiz: [question("m1-q1")] },
+      { position: 1, title: "Module 2", chapters: chapters.slice(1), quizId: "quiz-m2", quiz: [question("m2-q1")] },
     ],
     summary: "Résumé complet de la formation",
     keyPoints: ["Point clé 1", "Point clé 2"],
@@ -70,17 +70,17 @@ describe("computeCourseAccess", () => {
     expect(access.finalLocked).toBe(false);
   });
 
-  it("plan Free : seuls les 25 % premiers chapitres (2 sur 8) sont débloqués", () => {
+  it("plan Free : seul le 1er chapitre (1 sur 8) est débloqué", () => {
     const access = computeCourseAccess(makeCourse(), true);
-    expect(access.unlockedCount).toBe(2);
-    expect(access.lockedChapterPositions).toEqual(new Set([2, 3, 4, 5, 6, 7]));
+    expect(access.unlockedCount).toBe(1);
+    expect(access.lockedChapterPositions).toEqual(new Set([1, 2, 3, 4, 5, 6, 7]));
   });
 
   it("plan Free : le quiz du module entièrement avant la frontière reste débloqué", () => {
     const access = computeCourseAccess(makeCourse(), true);
-    // Module 1 (chapitres 0 et 1) est entièrement dans la zone gratuite.
+    // Module 1 (chapitre 0) est entièrement dans la zone gratuite.
     expect(access.lockedModulePositions.has(0)).toBe(false);
-    // Module 2 (chapitres 2 à 7) est entièrement verrouillé.
+    // Module 2 (chapitres 1 à 7) est entièrement verrouillé.
     expect(access.lockedModulePositions.has(1)).toBe(true);
   });
 
@@ -95,7 +95,7 @@ describe("computeCourseAccess", () => {
       quiz: [],
     };
     const access = computeCourseAccess(course, true);
-    // 25 % de 3 chapitres = 1 : le chapitre 1 verrouille tout le reste du
+    // 1 chapitre offert sur 3 : le chapitre 1 verrouille tout le reste du
     // module, y compris le quiz de CE module, même si son chapitre 0 était
     // débloqué.
     expect(access.lockedChapterPositions).toEqual(new Set([1, 2]));
@@ -103,7 +103,7 @@ describe("computeCourseAccess", () => {
   });
 
   it("plan Free : le quiz final est TOUJOURS verrouillé dès qu'il existe, même pour une formation entièrement dans la zone gratuite", () => {
-    const chapters = [chapter(0)]; // 25 % d'un seul chapitre = ce chapitre : aucun chapitre verrouillé.
+    const chapters = [chapter(0)]; // 1 chapitre offert sur 1 = ce chapitre : aucun chapitre verrouillé.
     const course: GeneratedCourse = {
       ...makeCourse(),
       chapters,

@@ -1,23 +1,24 @@
 import type { GeneratedCourse } from "./schemas";
 
 /**
- * Part d'une formation offerte sur le plan gratuit : 25 % des leçons
- * (demande explicite), arrondi au-dessus. Une formation compte entre 6 et
- * 20 leçons (2 à 4 modules de 3 à 5 leçons) : 2 à 5 leçons offertes.
+ * Plan gratuit : le premier chapitre de la formation est offert (avec un
+ * exercice et un mini-quiz), puis le bouton d'abonnement Pro — demande
+ * explicite : la lecture gratuite reste courte pour que l'appel à
+ * débloquer la suite arrive vite.
  */
-export const FREE_PREVIEW_PERCENT = 25;
+export const FREE_PREVIEW_CHAPTERS = 1;
 
-/** Nombre de leçons offertes pour une formation de `totalChapters` leçons (au moins une). */
+/** Nombre de leçons offertes pour une formation de `totalChapters` leçons. */
 export function freePreviewChapterCount(totalChapters: number): number {
   if (totalChapters <= 0) return 0;
-  return Math.min(totalChapters, Math.max(1, Math.ceil((totalChapters * FREE_PREVIEW_PERCENT) / 100)));
+  return Math.min(totalChapters, FREE_PREVIEW_CHAPTERS);
 }
 
 /**
- * Leçons lisibles sur le plan gratuit : les 25 % premières, générées pour
- * la formation gratuite (génération limitée à cette part, voir
- * `plannedChapterPlans` dans generate.ts) et appliquées de la même façon
- * à toute autre formation d'un compte gratuit. Utilisé à la fois côté
+ * Leçons lisibles sur le plan gratuit : le chapitre offert, généré pour la
+ * formation gratuite (génération limitée à ce chapitre, voir
+ * `plannedChapterPlans` dans generate.ts) et appliqué de la même façon à
+ * toute autre formation d'un compte gratuit. Utilisé à la fois côté
  * serveur (access.ts, ce qui est réellement envoyé au navigateur) et pour
  * l'affichage.
  */

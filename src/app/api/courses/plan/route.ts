@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAnthropicClient } from "@/lib/anthropic/client";
 import {
   CourseGenerationError,
-  MAX_DIAGNOSTIC_QUESTIONS,
+  MIN_DIAGNOSTIC_QUESTIONS,
   buildCoursePlan,
   generateAdaptiveDiagnosticQuestion,
   generateFreeDiagnosticQuestion,
@@ -12,6 +12,7 @@ import {
 } from "@/lib/courses/generate";
 import {
   AnalysisSchema,
+  DiagnosticAnswersSchema,
   ResearchExtractionSchema,
   ProgrammeSchema,
 } from "@/lib/courses/schemas";
@@ -33,14 +34,8 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 120;
 
 const MAX_TOPIC_LENGTH = 500;
-const MAX_ANSWER_LENGTH = 500;
 const MAX_ADJUSTMENT_LENGTH = 500;
 
-const DiagnosticAnswerSchema = z.object({
-  questionId: z.string().min(1).max(100),
-  question: z.string().min(1).max(500),
-  answer: z.string().min(1).max(MAX_ANSWER_LENGTH),
-});
 
 // Prompt 05.18.1 : le diagnostic et la construction/ajustement du plan ne
 // consomment JAMAIS de réservation de quota (voir generate.ts et le
@@ -50,19 +45,19 @@ const DiagnosticAnswerSchema = z.object({
 const QuestionBodySchema = z.object({
   action: z.literal("question"),
   topic: z.string().trim().min(1).max(MAX_TOPIC_LENGTH),
-  previousAnswers: z.array(DiagnosticAnswerSchema).max(MAX_DIAGNOSTIC_QUESTIONS),
+  previousAnswers: DiagnosticAnswersSchema,
 });
 
 const BuildBodySchema = z.object({
   action: z.literal("build"),
   topic: z.string().trim().min(1).max(MAX_TOPIC_LENGTH),
-  diagnosticAnswers: z.array(DiagnosticAnswerSchema).max(MAX_DIAGNOSTIC_QUESTIONS),
+  diagnosticAnswers: DiagnosticAnswersSchema,
 });
 
 const AdjustBodySchema = z.object({
   action: z.literal("adjust"),
   topic: z.string().trim().min(1).max(MAX_TOPIC_LENGTH),
-  diagnosticAnswers: z.array(DiagnosticAnswerSchema).max(MAX_DIAGNOSTIC_QUESTIONS),
+  diagnosticAnswers: DiagnosticAnswersSchema,
   adjustmentRequest: z.string().trim().min(1).max(MAX_ADJUSTMENT_LENGTH),
   analysis: AnalysisSchema,
   verifiedExamples: ResearchExtractionSchema.shape.examples,
@@ -95,11 +90,8 @@ export async function POST(request: Request) {
   }
   const body = parsedBody.data;
 
-  // Prompt 06.40 (demande explicite : "le diagnostic intelligent se fait
-  // dans tous les plans tant que ça ne fait pas d'appel à mon compte
-  // Anthropic, le plan Pro lui pourra faire des appels Anthropic mais pas
-  // le plan gratuit") : seule vérification de plan lue UNE FOIS ici,
-  // réutilisée pour les 3 actions ci-dessous — jamais une 2ᵉ lecture.
+  // Seule vérification de plan, lue UNE FOIS ici et réutilisée pour les 3
+  // actions ci-dessous.
   const isFree = await isOnFreePlan(supabase, user.id);
 
   // Prompt 06.40 : le plan gratuit ne doit JAMAIS pouvoir déclencher
@@ -107,8 +99,8 @@ export async function POST(request: Request) {
   // route qui contournerait l'interface (qui, elle, ne propose jamais ce
   // bouton à un compte gratuit — voir course-generator.tsx,
   // `triggerFreeUpsell`). Vérifié ICI, côté serveur, pas seulement côté UI.
-  // Plan gratuit (migration 0031) : les 25 % premiers d'une vraie formation
-  // sont offerts, une seule fois par compte. Le plan est construit pour
+  // Plan gratuit (migration 0031) : le premier chapitre d'une vraie
+  // formation est offert, une seule fois par compte. Le plan est construit pour
   // cette formation (jamais d'ajustement), dans la limite des essais
   // gratuits du jour. Sinon, le client affiche l'écran d'abonnement.
   if (isFree && body.action === "adjust") {
@@ -129,26 +121,50 @@ export async function POST(request: Request) {
 
   try {
     if (body.action === "question") {
-      // Prompt 06.40 : le plan gratuit reste à ZÉRO appel Claude pour le
-      // diagnostic (demande explicite) — heuristique + banque figée par
-      // catégorie, jamais le client Anthropic. Le plan Pro, lui, est
-      // désormais autorisé à appeler Claude pour un diagnostic réellement
-      // adaptatif (compréhension du sujet + questions personnalisées).
+      // Diagnostic adaptatif pour TOUS les plans (demande explicite : la
+      // formation doit répondre précisément au besoin de la personne, ce
+      // que la banque de questions figée ne permettait pas). Plan gratuit :
+      // chaque question posée par l'IA compte dans un plafond quotidien
+      // (consume_free_trial, kind "diagnostic", migration 0032) et seulement
+      // tant que la formation gratuite n'a pas été utilisée. Au-delà, ou si
+      // ce plafond n'est pas vérifiable, la banque figée (zéro appel d'IA)
+      // prend le relais, comme avant.
       if (isFree) {
         if (!isTopicPlausible(body.topic)) {
           return NextResponse.json({ question: null, unclear: true });
         }
-        const question = generateFreeDiagnosticQuestion(body.topic, body.previousAnswers);
-        return NextResponse.json({ question });
+        const answered = body.previousAnswers.length;
+        const useAi =
+          answered > 0 &&
+          !(await hasUsedFreeCourse(supabase, user.id)) &&
+          (await consumeFreeTrial(user.id, "diagnostic")).ok;
+        if (!useAi) {
+          // Plafond atteint en plein diagnostic : assez de réponses pour une
+          // formation précise, on s'arrête là plutôt que de changer de style
+          // de questions.
+          if (answered >= MIN_DIAGNOSTIC_QUESTIONS) return NextResponse.json({ question: null });
+          const question = generateFreeDiagnosticQuestion(body.topic, body.previousAnswers);
+          return NextResponse.json({ question });
+        }
       }
 
-      const client = createAnthropicClient();
-      const { question, unclear } = await generateAdaptiveDiagnosticQuestion(
-        client,
-        body.topic,
-        body.previousAnswers,
-      );
-      return NextResponse.json({ question, unclear });
+      try {
+        const client = createAnthropicClient();
+        const { question, unclear } = await generateAdaptiveDiagnosticQuestion(
+          client,
+          body.topic,
+          body.previousAnswers,
+        );
+        return NextResponse.json({ question, unclear });
+      } catch (error) {
+        // Panne passagère de l'IA en plein diagnostic : la banque figée
+        // prend le relais plutôt que de bloquer la personne sur une erreur.
+        console.error("Diagnostic adaptatif indisponible, banque figée utilisée :", error);
+        const answered = body.previousAnswers.length;
+        const question = generateFreeDiagnosticQuestion(body.topic, body.previousAnswers);
+        if (!question && answered < MIN_DIAGNOSTIC_QUESTIONS) throw error;
+        return NextResponse.json({ question });
+      }
     }
 
     // Prompt 06.35 (suite à un signalement utilisateur réel : une clé

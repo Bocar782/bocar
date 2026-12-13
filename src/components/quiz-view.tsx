@@ -175,7 +175,7 @@ export function QuizView({
               </span>
               <h2 className="mt-4 text-lg font-semibold text-foreground">{title}</h2>
               <p className="mt-2 max-w-sm text-sm leading-relaxed text-foreground-muted">
-                {quiz.length} questions {description}
+                {quiz.length} question{quiz.length > 1 ? "s" : ""} {description}
               </p>
               <Button onClick={start} className="mt-6">
                 Commencer le quiz

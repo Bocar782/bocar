@@ -7,7 +7,7 @@ const STEPS = [
   {
     icon: IconChat,
     title: "Diagnostic guidé",
-    description: "Quelques questions adaptées à ton sujet pour cerner ton niveau réel.",
+    description: "Des questions adaptées à tes réponses pour cerner ton objectif, ton niveau et ta situation.",
   },
   {
     icon: IconTarget,

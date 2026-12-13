@@ -134,7 +134,7 @@ describe("stageForCourseUnit (vraie fonction)", () => {
 describe("performCourseStepUnit (vraie fonction) — une seule unité de travail à la fois", () => {
   it("rédige UNE SEULE leçon par appel et renvoie un patch contenant uniquement cette leçon en plus", async () => {
     const client = makeClientDispatch((system) => {
-      if (system.includes("rédiges une leçon complète")) return fakeChapterResponse("Leçon 1");
+      if (system.includes("rédiges une leçon COURTE")) return fakeChapterResponse("Leçon 1");
       throw new Error(`prompt inattendu : ${system.slice(0, 40)}`);
     });
 
@@ -247,79 +247,177 @@ describe("assembleCourseFromProgress (vraie fonction)", () => {
   });
 });
 
-describe("plan gratuit : 25 % de la formation (scope « free_preview »)", () => {
+describe("plan gratuit : 1 chapitre offert + mini-quiz (scope « free_preview »)", () => {
   const chapterAt = (i: number) => ({
     position: i,
     title: `Leçon ${i}`,
     explanation: "Texte",
     keyTakeaway: "x",
     example: { isReal: false, description: "x", sourceUrl: null, sourceTitle: null },
-    exercise: null,
+    exercise: { prompt: "Consigne", solution: "Correction" },
   });
-  // 4 modules × 3 leçons = 12 leçons → 3 offertes : tout le module 1.
-  const FOUR_MODULES: CourseStepInput = {
+  const miniQuiz = [
+    {
+      id: "pq-1",
+      position: 0,
+      chapterIndex: 0,
+      question: "Question sur le chapitre offert",
+      choices: ["A", "B"],
+      correctChoiceIndex: 0,
+      explanation: "Parce que",
+    },
+  ];
+  // 3 modules × 3 leçons = 9 leçons → 1 offerte.
+  const THREE_MODULES: CourseStepInput = {
     ...INPUT,
     scope: "free_preview",
-    programme: makeProgramme([1, 2, 3, 4].map((n) => makeModule(`Module ${n}`, `Objectif ${n}`, 3))),
+    programme: makeProgramme([1, 2, 3].map((n) => makeModule(`Module ${n}`, `Objectif ${n}`, 3))),
   };
-  // 2 modules × 5 leçons = 10 leçons → 3 offertes : une partie du module 1.
-  const TWO_MODULES: CourseStepInput = {
+  // Module 1 d'une seule leçon : son quiz n'est quand même pas rédigé, le
+  // mini-quiz le remplace (pas deux quiz sur le même chapitre).
+  const SINGLE_LESSON_MODULE: CourseStepInput = {
     ...INPUT,
     scope: "free_preview",
-    programme: makeProgramme([makeModule("Module 1", "Objectif 1", 5), makeModule("Module 2", "Objectif 2", 5)]),
+    programme: makeProgramme([makeModule("Module 1", "Objectif 1", 1), makeModule("Module 2", "Objectif 2", 3)]),
   };
 
-  it("ne prévoit que les 25 % premières leçons, arrondi au-dessus", () => {
-    expect(plannedChapterPlans(FOUR_MODULES).map((plan) => plan.globalIndex)).toEqual([0, 1, 2]);
-    expect(plannedChapterPlans(TWO_MODULES).map((plan) => plan.globalIndex)).toEqual([0, 1, 2]);
-    expect(plannedChapterPlans({ ...INPUT, scope: "free_preview" }).map((plan) => plan.globalIndex)).toEqual([0, 1]);
+  it("ne prévoit que le 1er chapitre", () => {
+    expect(plannedChapterPlans(THREE_MODULES).map((plan) => plan.globalIndex)).toEqual([0]);
+    expect(plannedChapterPlans(SINGLE_LESSON_MODULE).map((plan) => plan.globalIndex)).toEqual([0]);
+    expect(plannedChapterPlans({ ...INPUT, scope: "free_preview" }).map((plan) => plan.globalIndex)).toEqual([0]);
     expect(plannedChapterPlans(INPUT)).toHaveLength(6);
   });
 
-  it("ne prévoit le quiz d'un module que si toutes ses leçons sont offertes", () => {
-    expect(plannedModuleIndexes(FOUR_MODULES)).toEqual([0]);
-    expect(plannedModuleIndexes(TWO_MODULES)).toEqual([]);
+  it("ne prévoit aucun quiz de module : le mini-quiz les remplace", () => {
+    expect(plannedModuleIndexes(THREE_MODULES)).toEqual([]);
+    expect(plannedModuleIndexes(SINGLE_LESSON_MODULE)).toEqual([]);
     expect(plannedModuleIndexes(INPUT)).toEqual([0, 1]);
   });
 
   it("traite l'ancienne valeur « first_module » comme le plan gratuit actuel", () => {
-    const legacy: CourseStepInput = { ...FOUR_MODULES, scope: "first_module" };
+    const legacy: CourseStepInput = { ...THREE_MODULES, scope: "first_module" };
     expect(isFreePreview(legacy)).toBe(true);
-    expect(plannedChapterPlans(legacy).map((plan) => plan.globalIndex)).toEqual([0, 1, 2]);
+    expect(plannedChapterPlans(legacy).map((plan) => plan.globalIndex)).toEqual([0]);
   });
 
-  it("enchaîne leçons offertes → quiz du module couvert → assemblage, sans résumé ni quiz final", () => {
-    expect(decideNextCourseStep(FOUR_MODULES, EMPTY_COURSE_PROGRESS)).toEqual({ kind: "chapter", globalIndex: 0 });
-    const withChapters: CourseStepProgress = {
+  it("enchaîne chapitre offert → mini-quiz → assemblage, sans résumé, quiz de module ni quiz final", () => {
+    expect(decideNextCourseStep(THREE_MODULES, EMPTY_COURSE_PROGRESS)).toEqual({ kind: "chapter", globalIndex: 0 });
+    const withChapter: CourseStepProgress = {
       stage: "chapitres",
-      chapters: { "0": chapterAt(0), "1": chapterAt(1), "2": chapterAt(2) },
+      chapters: { "0": chapterAt(0) },
       moduleQuizzes: {},
     };
-    expect(decideNextCourseStep(FOUR_MODULES, withChapters)).toEqual({ kind: "moduleQuiz", moduleIndex: 0 });
-    expect(decideNextCourseStep(FOUR_MODULES, { ...withChapters, moduleQuizzes: { "0": [] } })).toEqual({ kind: "assemble" });
-    expect(decideNextCourseStep(TWO_MODULES, withChapters)).toEqual({ kind: "assemble" });
+    expect(decideNextCourseStep(THREE_MODULES, withChapter)).toEqual({ kind: "previewQuiz" });
+    expect(stageForCourseUnit({ kind: "previewQuiz" })).toBe("finition");
+    expect(decideNextCourseStep(THREE_MODULES, { ...withChapter, previewQuiz: miniQuiz })).toEqual({ kind: "assemble" });
+    expect(decideNextCourseStep(SINGLE_LESSON_MODULE, { ...withChapter, previewQuiz: [] })).toEqual({ kind: "assemble" });
   });
 
-  it("assemble une formation partielle : leçons offertes remplies, les autres vides, sans résumé ni quiz final", () => {
-    const course = assembleCourseFromProgress(TWO_MODULES, {
-      stage: "assemblage",
-      chapters: { "0": chapterAt(0), "1": chapterAt(1), "2": chapterAt(2) },
+  it("rédige le chapitre offert avec un exercice OBLIGATOIRE", async () => {
+    let receivedSystem = "";
+    let receivedUser = "";
+    const client = {
+      messages: {
+        parse: vi.fn(async (args: { system: string; messages: { content: string }[] }) => {
+          receivedSystem = args.system;
+          receivedUser = args.messages[0]?.content ?? "";
+          return {
+            stop_reason: "end_turn",
+            parsed_output: {
+              ...fakeChapterResponse("Leçon 1").parsed_output,
+              exercise: { prompt: "Consigne", solution: "Correction" },
+            },
+          };
+        }),
+        create: vi.fn(),
+      },
+    };
+
+    const patch = await performCourseStepUnit(client as never, THREE_MODULES, EMPTY_COURSE_PROGRESS, {
+      kind: "chapter",
+      globalIndex: 0,
+    });
+
+    expect(receivedSystem).toContain("rédiges une leçon COURTE");
+    expect(receivedUser).toContain("OBLIGATOIREMENT un exercice");
+    expect(patch.chapters?.["0"].exercise).toEqual({ prompt: "Consigne", solution: "Correction" });
+  });
+
+  it("rédige le mini-quiz à partir du SEUL chapitre offert", async () => {
+    let receivedUser = "";
+    const client = {
+      messages: {
+        parse: vi.fn(async (args: { system: string; messages: { content: string }[] }) => {
+          if (args.system.includes("validation des acquis pour UN SEUL module")) {
+            receivedUser = args.messages[0]?.content ?? "";
+            return {
+              stop_reason: "end_turn",
+              parsed_output: {
+                questions: [
+                  {
+                    questionType: "single_choice",
+                    question: "Quelle est la bonne réponse ?",
+                    choices: ["A", "B", "C"],
+                    correctChoiceIndex: 1,
+                    correctChoiceIndexes: null,
+                    explanation: "Parce que le texte le dit.",
+                  },
+                ],
+              },
+            };
+          }
+          throw new Error("prompt inattendu");
+        }),
+        create: vi.fn(),
+      },
+    };
+    const progress: CourseStepProgress = {
+      stage: "chapitres",
+      chapters: { "0": { ...chapterAt(0), explanation: "CONTENU_DU_CHAPITRE_OFFERT" } },
       moduleQuizzes: {},
+    };
+
+    const patch = await performCourseStepUnit(client as never, THREE_MODULES, progress, { kind: "previewQuiz" });
+
+    expect(client.messages.parse).toHaveBeenCalledTimes(1);
+    expect(receivedUser).toContain("CONTENU_DU_CHAPITRE_OFFERT");
+    expect(patch.previewQuiz?.length).toBeGreaterThan(0);
+    expect(patch.moduleQuizzes).toBeUndefined();
+  });
+
+  it("refuse le mini-quiz si le chapitre offert manque", async () => {
+    const client = makeClientDispatch(() => {
+      throw new Error("ne doit pas être appelé");
+    });
+    await expect(
+      performCourseStepUnit(client as never, THREE_MODULES, EMPTY_COURSE_PROGRESS, { kind: "previewQuiz" }),
+    ).rejects.toThrow(CourseGenerationError);
+    expect(client.messages.parse).not.toHaveBeenCalled();
+  });
+
+  it("assemble une formation partielle : chapitre offert rempli, les autres vides, mini-quiz inclus, sans résumé ni quiz final", () => {
+    const course = assembleCourseFromProgress(THREE_MODULES, {
+      stage: "assemblage",
+      chapters: { "0": chapterAt(0) },
+      moduleQuizzes: {},
+      previewQuiz: miniQuiz,
     });
     expect(course.isPartial).toBe(true);
-    expect(course.chapters).toHaveLength(10);
-    expect(course.chapters.slice(0, 3).every((c) => c.explanation === "Texte")).toBe(true);
-    expect(course.chapters.slice(3).every((c) => c.explanation === "")).toBe(true);
-    expect(course.chapters[3].title).toBe("Leçon 4 de Module 1");
+    expect(course.chapters).toHaveLength(9);
+    expect(course.chapters[0].explanation).toBe("Texte");
+    expect(course.chapters.slice(1).every((c) => c.explanation === "")).toBe(true);
+    expect(course.chapters[1].title).toBe("Leçon 2 de Module 1");
+    expect(course.previewQuiz).toEqual(miniQuiz);
+    expect(course.modules?.every((m) => m.quiz?.length === 0)).toBe(true);
     expect(course.summary).toBe("");
     expect(course.quiz).toEqual([]);
   });
 
-  it("refuse d'assembler si une leçon offerte manque", () => {
+  it("refuse d'assembler si le chapitre offert manque", () => {
     expect(() =>
-      assembleCourseFromProgress(TWO_MODULES, {
+      assembleCourseFromProgress(THREE_MODULES, {
         stage: "assemblage",
-        chapters: { "0": chapterAt(0), "1": chapterAt(1) },
+        chapters: {},
         moduleQuizzes: {},
       }),
     ).toThrow(CourseGenerationError);

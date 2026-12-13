@@ -9,7 +9,7 @@ import {
   MAX_CHAPTERS_PER_MODULE,
   MAX_CONCURRENT_AI_CALLS,
   MAX_DIAGNOSTIC_QUESTIONS,
-  MAX_PRO_DIAGNOSTIC_QUESTIONS,
+  MIN_DIAGNOSTIC_QUESTIONS,
   MAX_MODULE_COUNT,
   MIN_CHAPTERS_PER_MODULE,
   MIN_MODULE_COUNT,
@@ -276,7 +276,7 @@ describe("generateCourse (vrai code, client Anthropic mocké) — échec de stru
           },
         };
       }
-      if (systemIncludes(args.system, "rédiges une leçon complète et pédagogique")) {
+      if (systemIncludes(args.system, "rédiges une leçon COURTE")) {
         calls.push("chapitre");
       }
       if (systemIncludes(args.system, "résumé final d'une formation à partir de ses points clés")) {
@@ -422,10 +422,49 @@ describe("writeChapter (vrai code) — nouvelles consignes LOT B/C", () => {
 
     expect(capturedUser).toMatch(/connaissances NOUVELLES/);
     expect(capturedUser).toMatch(/ne réexplique jamais/);
-    expect(capturedSystem).toMatch(/analogie ou un contre-exemple/);
-    expect(capturedSystem).toMatch(/tableau comparatif/);
-    expect(capturedSystem).toMatch(/exercice pratique/);
+    // Leçons courtes (demande explicite : trop de lecture) : 300 à 500 mots,
+    // 2 ou 3 sous-parties au maximum, sans remplissage.
+    expect(capturedSystem).toMatch(/leçon COURTE/);
+    expect(capturedSystem).toMatch(/300 à 500 mots/);
+    expect(capturedSystem).toMatch(/2 ou 3 sous-parties au maximum/);
+    expect(capturedSystem).toMatch(/aucun remplissage/);
     expect(capturedUser).toMatch(/laisse `exercise` à null/);
+    // Sans diagnostic, aucun profil d'apprenant n'est inventé.
+    expect(capturedUser).not.toMatch(/dans ton cas/);
+  });
+
+  it("adapte la leçon aux réponses du diagnostic et rend l'exercice obligatoire pour le chapitre offert", async () => {
+    const modules = [makeModule("Module A", "Objectif A", 3)];
+    const plan = flattenModulePlans(modules)[0];
+
+    let capturedUser = "";
+    let capturedFormat: unknown;
+    const mockClient = {
+      messages: {
+        parse: vi.fn(async (args: { messages: { content: string }[]; output_config?: { format?: unknown } }) => {
+          capturedUser = args.messages[0].content;
+          capturedFormat = args.output_config?.format;
+          return {
+            stop_reason: "end_turn",
+            parsed_output: { ...makeChapterContent(), exercise: { prompt: "Consigne", solution: "Correction" } },
+          };
+        }),
+      },
+    };
+
+    const result = await writeChapter(mockClient as never, ANALYSIS, modules, plan, null, {
+      diagnosticAnswers: [
+        { questionId: "objectif", question: "Quel est ton objectif ?", answer: "Lancer ma boutique en ligne de bougies" },
+      ],
+      requireExercise: true,
+    });
+
+    expect(capturedUser).toContain("Lancer ma boutique en ligne de bougies");
+    expect(capturedUser).toMatch(/dans ton cas/);
+    expect(capturedUser).toMatch(/OBLIGATOIREMENT un exercice/);
+    expect(capturedUser).not.toMatch(/laisse `exercise` à null/);
+    expect(capturedFormat).toBeDefined();
+    expect(result.exercise).toEqual({ prompt: "Consigne", solution: "Correction" });
   });
 });
 
@@ -474,7 +513,7 @@ describe("generateCourse (vrai code, client Anthropic mocké) — succès comple
           },
         };
       }
-      if (systemIncludes(args.system, "rédiges une leçon complète et pédagogique")) {
+      if (systemIncludes(args.system, "rédiges une leçon COURTE")) {
         chapterCallCount += 1;
         const hasExercise = chapterCallCount % 2 === 1; // une sur deux a un exercice
         return {
@@ -565,7 +604,7 @@ describe("generateCourse (vrai code, client Anthropic mocké) — rejet d'un con
           },
         };
       }
-      if (systemIncludes(args.system, "rédiges une leçon complète et pédagogique")) {
+      if (systemIncludes(args.system, "rédiges une leçon COURTE")) {
         calls.push("chapitre");
         // Explication anormalement vide : doit être rejetée par
         // validateChapterContent, bien AVANT tout résumé/quiz.
@@ -766,7 +805,7 @@ describe("Prompt 06.40 : generateAdaptiveDiagnosticQuestion — diagnostic réel
 
   it("s'arrête au plafond de sécurité MAX_DIAGNOSTIC_QUESTIONS SANS appeler Claude au-delà (garde-fou de coût même pour le plan Pro)", async () => {
     const mockClient = makeMockClient({ unclear: false, done: false, question: { id: "trop", question: "?", type: "single_choice", choices: ["A"] } });
-    const previousAnswers = Array.from({ length: MAX_PRO_DIAGNOSTIC_QUESTIONS }, (_, i) => ({
+    const previousAnswers = Array.from({ length: MAX_DIAGNOSTIC_QUESTIONS }, (_, i) => ({
       questionId: `q${i}`,
       question: `Question ${i}`,
       answer: "une réponse",
@@ -776,5 +815,63 @@ describe("Prompt 06.40 : generateAdaptiveDiagnosticQuestion — diagnostic réel
 
     expect(result.question).toBeNull();
     expect(mockClient.messages.parse).not.toHaveBeenCalled();
+  });
+
+  it("nombre de questions libre mais encadré : au moins MIN, au plus MAX", () => {
+    expect(MIN_DIAGNOSTIC_QUESTIONS).toBe(4);
+    expect(MAX_DIAGNOSTIC_QUESTIONS).toBe(12);
+  });
+
+  it("demande au modèle de cerner l'objectif, le point de départ et le contexte, avec juste assez de questions", async () => {
+    let capturedSystem = "";
+    let capturedUser = "";
+    const mockClient = {
+      messages: {
+        parse: vi.fn(async (args: { system: string; messages: { content: string }[] }) => {
+          capturedSystem = args.system;
+          capturedUser = args.messages[0].content;
+          return { stop_reason: "end_turn", parsed_output: { unclear: false, done: true, question: null } };
+        }),
+      },
+    };
+
+    await generateAdaptiveDiagnosticQuestion(
+      mockClient as never,
+      "Le piano",
+      Array.from({ length: 5 }, (_, i) => ({ questionId: `q${i}`, question: `Question ${i}`, answer: "Oui" })),
+    );
+
+    expect(capturedSystem).toMatch(/objectif concret/);
+    expect(capturedSystem).toMatch(/point de départ/);
+    expect(capturedSystem).toMatch(/contexte précis/);
+    expect(capturedSystem).toMatch(/juste assez de questions/);
+    expect(capturedUser).toContain(`au moins ${MIN_DIAGNOSTIC_QUESTIONS} réponses`);
+  });
+
+  it("si le modèle s'arrête avant le minimum, complète avec la banque figée (jamais un diagnostic bâclé)", async () => {
+    const mockClient = makeMockClient({ unclear: false, done: true, question: null });
+
+    const result = await generateAdaptiveDiagnosticQuestion(mockClient as never, "Le sujet X", [
+      { questionId: "niveau", question: "Où en es-tu ?", answer: "Je découvre tout juste le sujet" },
+    ]);
+
+    expect(result.unclear).toBe(false);
+    expect(result.question).not.toBeNull();
+    expect(result.question?.id).not.toBe("niveau");
+  });
+
+  it("transforme un choix multiple sans choix utilisables en question ouverte", async () => {
+    const mockClient = makeMockClient({
+      unclear: false,
+      done: false,
+      question: { id: "objectif", question: "Quel est ton objectif précis ?", type: "single_choice", choices: ["Seul choix"] },
+    });
+
+    const result = await generateAdaptiveDiagnosticQuestion(mockClient as never, "Le sujet", [
+      { questionId: "niveau", question: "Où en es-tu ?", answer: "Débutant" },
+    ]);
+
+    expect(result.question?.type).toBe("text");
+    expect(result.question?.choices).toBeNull();
   });
 });

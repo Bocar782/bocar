@@ -11,6 +11,7 @@
 import { z } from "zod";
 import {
   AnalysisSchema,
+  DiagnosticAnswersSchema,
   ProgrammeSchema,
   ResearchExtractionSchema,
 } from "@/lib/courses/schemas";
@@ -32,7 +33,7 @@ const StoredChapterSchema = z.object({
   exercise: z.object({ prompt: z.string(), solution: z.string() }).nullable().optional(),
 });
 
-const StoredQuizQuestionSchema = z.object({
+export const StoredQuizQuestionSchema = z.object({
   position: z.number().int(),
   chapterIndex: z.number().int().nullable(),
   question: z.string(),
@@ -54,18 +55,21 @@ const CourseStageSchema = z.enum([
   "pret",
 ]);
 
-/** Entrée de génération d'une formation (sujet + plan validé). */
+/** Entrée de génération d'une formation (sujet + plan validé + réponses au diagnostic). */
 export const CourseGenerationInputSchema = z.object({
   topic: z.string().min(1).max(500),
   analysis: AnalysisSchema,
   verifiedExamples: ResearchExtractionSchema.shape.examples,
   programme: ProgrammeSchema,
+  // Réponses au diagnostic, transmises à chaque étape de rédaction.
+  diagnosticAnswers: DiagnosticAnswersSchema.optional(),
 });
 
 export const CourseStepInputSchema = CourseGenerationInputSchema.extend({
-  // Plan gratuit (0031) : seulement les 25 % premières leçons. Fixé par le
-  // serveur d'après l'abonnement, jamais par le client. "first_module" :
-  // ancienne valeur, gardée pour les générations déjà démarrées.
+  // Plan gratuit (0031) : seulement le chapitre offert et son mini-quiz.
+  // Fixé par le serveur d'après l'abonnement, jamais par le client.
+  // "first_module" : ancienne valeur, gardée pour les générations déjà
+  // démarrées.
   scope: z.enum(["free_preview", "first_module"]).optional(),
   // Suite d'une formation partielle, après l'abonnement : formation à
   // compléter (complete_partial_course) et contenu déjà généré (premier
@@ -85,6 +89,7 @@ export const CourseStepProgressSchema = z.object({
   moduleQuizzes: z.record(z.string(), z.array(StoredQuizQuestionSchema)).default({}),
   summary: z.object({ summary: z.string(), keyPoints: z.array(z.string()) }).optional(),
   finalQuiz: z.array(StoredQuizQuestionSchema).optional(),
+  previewQuiz: z.array(StoredQuizQuestionSchema).optional(),
 });
 
 // --- Analyses approfondies ---

@@ -5,9 +5,10 @@
 // Supabase. Vérifie en particulier que cette route n'appelle JAMAIS la
 // moindre RPC de réservation de quota (`reserve_generation_slot`) : le
 // diagnostic et la construction/l'ajustement du plan ne doivent jamais
-// consommer une place de génération. Prompt 06.40 : vérifie aussi que le
-// plan gratuit ne déclenche JAMAIS createAnthropicClient/buildCoursePlan,
-// même par un appel direct à cette route (pas seulement via l'UI).
+// consommer une place de génération. Plan gratuit (migrations 0031/0032) :
+// vérifie aussi que chaque appel d'IA passe par le plafond d'essais
+// gratuits du jour, même par un appel direct à cette route (pas seulement
+// via l'UI).
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Analysis, Programme, VerifiedExample } from "@/lib/courses/schemas";
 
@@ -24,7 +25,8 @@ vi.mock("@/lib/courses/generate", () => ({
   isTopicPlausible: (...args: unknown[]) => mockIsTopicPlausible(...args),
   buildCoursePlan: (...args: unknown[]) => mockBuildCoursePlan(...args),
   CourseGenerationError: FakeCourseGenerationError,
-  MAX_DIAGNOSTIC_QUESTIONS: 10,
+  MAX_DIAGNOSTIC_QUESTIONS: 12,
+  MIN_DIAGNOSTIC_QUESTIONS: 4,
 }));
 
 const mockCreateAnthropicClient = vi.fn(() => ({ fakeClient: true }));
@@ -222,36 +224,96 @@ describe("POST /api/courses/plan — action 'question', plan Pro (diagnostic ada
   });
 });
 
-describe("POST /api/courses/plan — action 'question', plan gratuit (diagnostic figé, Prompt 06.40)", () => {
+describe("POST /api/courses/plan — action 'question', plan gratuit (diagnostic adaptatif plafonné, migration 0032)", () => {
+  const STATIC_QUESTION = {
+    id: "objectif",
+    question: "Quel est ton objectif avec Sujet ?",
+    type: "single_choice",
+    choices: ["A", "B"],
+  };
+  const answers = (count: number) =>
+    Array.from({ length: count }, (_, i) => ({ questionId: `q${i}`, question: `Question ${i}`, answer: "Réponse" }));
+
   beforeEach(() => {
     mockIsOnFreePlan.mockResolvedValue(true);
+    mockConsumeFreeTrial.mockReset().mockResolvedValue({ ok: true, reason: "ok" });
+    mockHasUsedFreeCourse.mockReset().mockResolvedValue(false);
   });
 
-  it("n'appelle JAMAIS createAnthropicClient ni generateAdaptiveDiagnosticQuestion — seulement l'heuristique + la banque figée", async () => {
-    mockGenerateFreeDiagnosticQuestion.mockReturnValue({
-      id: "niveau",
-      question: "Où en es-tu avec Sujet ?",
-      type: "single_choice",
-      choices: ["A", "B"],
+  it("1re question (niveau) servie instantanément par la banque figée, sans IA ni essai consommé", async () => {
+    mockGenerateFreeDiagnosticQuestion.mockReturnValue({ ...STATIC_QUESTION, id: "niveau" });
+
+    const { response, json } = await callRoute({ action: "question", topic: "Sujet", previousAnswers: [] });
+
+    expect(response.status).toBe(200);
+    expect(json.question.id).toBe("niveau");
+    expect(mockCreateAnthropicClient).not.toHaveBeenCalled();
+    expect(mockConsumeFreeTrial).not.toHaveBeenCalled();
+  });
+
+  it("questions suivantes : construites par l'IA à partir des réponses, après avoir consommé un essai « diagnostic »", async () => {
+    mockGenerateAdaptiveDiagnosticQuestion.mockResolvedValue({
+      question: { id: "objectif", question: "Pour vendre quoi, précisément ?", type: "text", choices: null },
+      unclear: false,
     });
-    const previousAnswers = [{ questionId: "q1", question: "Niveau ?", answer: "Débutant" }];
+    const previousAnswers = answers(1);
 
     const { response, json } = await callRoute({ action: "question", topic: "Sujet", previousAnswers });
 
     expect(response.status).toBe(200);
-    expect(json.question).toEqual({
-      id: "niveau",
-      question: "Où en es-tu avec Sujet ?",
-      type: "single_choice",
-      choices: ["A", "B"],
-    });
-    expect(mockCreateAnthropicClient).not.toHaveBeenCalled();
-    expect(mockGenerateAdaptiveDiagnosticQuestion).not.toHaveBeenCalled();
-    expect(mockGenerateFreeDiagnosticQuestion).toHaveBeenCalledWith("Sujet", previousAnswers);
+    expect(json.question.question).toBe("Pour vendre quoi, précisément ?");
+    expect(mockConsumeFreeTrial).toHaveBeenCalledWith("user-1", "diagnostic");
+    expect(mockGenerateAdaptiveDiagnosticQuestion).toHaveBeenCalledWith({ fakeClient: true }, "Sujet", previousAnswers);
+    expect(mockGenerateFreeDiagnosticQuestion).not.toHaveBeenCalled();
+    // Jamais de réservation de quota de génération pour le diagnostic.
     expect(currentSupabaseMock.rpcCalls).toHaveLength(0);
   });
 
-  it("renvoie unclear:true, question:null si l'heuristique juge le sujet implausible (sans jamais appeler generateFreeDiagnosticQuestion)", async () => {
+  it("plafond « diagnostic » du jour atteint : banque figée, jamais d'appel d'IA", async () => {
+    mockConsumeFreeTrial.mockResolvedValue({ ok: false, reason: "user_limit" });
+    mockGenerateFreeDiagnosticQuestion.mockReturnValue(STATIC_QUESTION);
+
+    const { json } = await callRoute({ action: "question", topic: "Sujet", previousAnswers: answers(1) });
+
+    expect(json.question).toEqual(STATIC_QUESTION);
+    expect(mockCreateAnthropicClient).not.toHaveBeenCalled();
+    expect(mockGenerateAdaptiveDiagnosticQuestion).not.toHaveBeenCalled();
+  });
+
+  it("plafond atteint après le minimum de réponses : le diagnostic s'arrête (question:null)", async () => {
+    mockConsumeFreeTrial.mockResolvedValue({ ok: false, reason: "global_limit" });
+
+    const { json } = await callRoute({ action: "question", topic: "Sujet", previousAnswers: answers(4) });
+
+    expect(json.question).toBeNull();
+    expect(mockGenerateFreeDiagnosticQuestion).not.toHaveBeenCalled();
+    expect(mockCreateAnthropicClient).not.toHaveBeenCalled();
+  });
+
+  it("formation gratuite déjà utilisée : banque figée, sans IA ni essai consommé", async () => {
+    mockHasUsedFreeCourse.mockResolvedValue(true);
+    mockGenerateFreeDiagnosticQuestion.mockReturnValue(STATIC_QUESTION);
+
+    const { json } = await callRoute({ action: "question", topic: "Sujet", previousAnswers: answers(1) });
+
+    expect(json.question).toEqual(STATIC_QUESTION);
+    expect(mockConsumeFreeTrial).not.toHaveBeenCalled();
+    expect(mockCreateAnthropicClient).not.toHaveBeenCalled();
+  });
+
+  it("panne de l'IA en plein diagnostic : la banque figée prend le relais au lieu d'une erreur", async () => {
+    mockGenerateAdaptiveDiagnosticQuestion.mockRejectedValue(new Error("panne"));
+    mockGenerateFreeDiagnosticQuestion.mockReturnValue(STATIC_QUESTION);
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    const { response, json } = await callRoute({ action: "question", topic: "Sujet", previousAnswers: answers(2) });
+
+    expect(response.status).toBe(200);
+    expect(json.question).toEqual(STATIC_QUESTION);
+    consoleError.mockRestore();
+  });
+
+  it("renvoie unclear:true, question:null si l'heuristique juge le sujet implausible (sans IA ni banque figée)", async () => {
     mockIsTopicPlausible.mockReturnValue(false);
 
     const { response, json } = await callRoute({ action: "question", topic: "hddkd", previousAnswers: [] });
@@ -263,13 +325,15 @@ describe("POST /api/courses/plan — action 'question', plan gratuit (diagnostic
     expect(mockCreateAnthropicClient).not.toHaveBeenCalled();
   });
 
-  it("renvoie question:null (sans unclear) quand la banque figée est épuisée", async () => {
-    mockGenerateFreeDiagnosticQuestion.mockReturnValue(null);
+  it("refuse (400) une réponse trop longue", async () => {
+    const { response } = await callRoute({
+      action: "question",
+      topic: "Sujet",
+      previousAnswers: [{ questionId: "q", question: "Q ?", answer: "x".repeat(501) }],
+    });
 
-    const { response, json } = await callRoute({ action: "question", topic: "Sujet", previousAnswers: [] });
-
-    expect(response.status).toBe(200);
-    expect(json.question).toBeNull();
+    expect(response.status).toBe(400);
+    expect(mockCreateAnthropicClient).not.toHaveBeenCalled();
   });
 });
 

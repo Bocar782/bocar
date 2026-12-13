@@ -233,13 +233,88 @@ describe("CourseGenerator — diagnostic adaptatif, plan et validation", () => {
     expect(container.textContent).toContain("Débutant");
   });
 
+  it("réponse écrite à la place des choix : elle est envoyée telle quelle, puis transmise au plan et à la génération", async () => {
+    installFetchMock();
+    let questionCallCount = 0;
+    const seenPreviousAnswers: unknown[] = [];
+    fetchHandler = async (url, body) => {
+      if (url === "/api/courses/plan" && body.action === "question") {
+        questionCallCount += 1;
+        seenPreviousAnswers.push(body.previousAnswers);
+        if (questionCallCount === 1) {
+          return jsonResponse({ question: { id: "q1", question: "Quel est ton objectif ?", type: "single_choice", choices: ["Vendre", "Apprendre"] } });
+        }
+        return jsonResponse({ question: null });
+      }
+      if (url === "/api/courses/plan" && body.action === "build") {
+        expect(body.diagnosticAnswers).toEqual([
+          { questionId: "q1", question: "Quel est ton objectif ?", answer: "Vendre mes bougies sur Etsy" },
+        ]);
+        return jsonResponse(FAKE_PLAN);
+      }
+      throw new Error(`appel inattendu : ${url} ${JSON.stringify(body)}`);
+    };
+
+    await renderGenerator({ remainingGenerations: 1, locked: false });
+    await setTextareaValue("Un sujet de test");
+    await click(findButton("Créer ma formation"));
+
+    await click(findButton("Vendre"));
+    const customInput = container.querySelector('input[aria-label="Écrire ta propre réponse"]') as HTMLInputElement;
+    expect(customInput).not.toBeNull();
+    await act(async () => {
+      NATIVE_INPUT_VALUE_SETTER.call(customInput, "Vendre mes bougies sur Etsy");
+      customInput.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await click(findButton("Question suivante →"));
+    await flush(2);
+
+    // La réponse écrite l'emporte sur le choix cliqué.
+    expect(seenPreviousAnswers[1]).toEqual([
+      { questionId: "q1", question: "Quel est ton objectif ?", answer: "Vendre mes bougies sur Etsy" },
+    ]);
+    expect(container.textContent).toContain("Plan proposé");
+  });
+
+  it("garde la question et la réponse à l'écran si la question suivante échoue, pour réessayer", async () => {
+    installFetchMock();
+    let questionCallCount = 0;
+    fetchHandler = async (url, body) => {
+      if (url === "/api/courses/plan" && body.action === "question") {
+        questionCallCount += 1;
+        if (questionCallCount === 1) {
+          return jsonResponse({ question: { id: "q1", question: "Quel est ton niveau ?", type: "single_choice", choices: ["Débutant", "Avancé"] } });
+        }
+        return jsonResponse({ error: "Réessaie dans un instant." }, 502);
+      }
+      throw new Error(`appel inattendu : ${url} ${JSON.stringify(body)}`);
+    };
+
+    await renderGenerator({ remainingGenerations: 1, locked: false });
+    await setTextareaValue("Un sujet de test");
+    await click(findButton("Créer ma formation"));
+    await click(findButton("Débutant"));
+    await click(findButton("Question suivante →"));
+    await flush(2);
+
+    expect(container.textContent).toContain("Quel est ton niveau ?");
+    expect(container.textContent).toContain("Réessaie dans un instant.");
+    expect(findButton("Débutant").getAttribute("aria-pressed")).toBe("true");
+    expect(findButton("Question suivante →").disabled).toBe(false);
+  });
+
   it("construit le plan puis valide et génère via start { topic, plan }", async () => {
     installFetchMock();
     fetchHandler = async (url, body) => {
       if (url === "/api/courses/plan" && body.action === "question") return jsonResponse({ question: null });
       if (url === "/api/courses/plan" && body.action === "build") return jsonResponse(FAKE_PLAN);
       if (url === "/api/courses/generate" && body.action === "start") {
-        expect(body.plan).toEqual({ analysis: FAKE_PLAN.analysis, verifiedExamples: FAKE_PLAN.verifiedExamples, programme: FAKE_PLAN.programme });
+        expect(body.plan).toEqual({
+          analysis: FAKE_PLAN.analysis,
+          verifiedExamples: FAKE_PLAN.verifiedExamples,
+          programme: FAKE_PLAN.programme,
+          diagnosticAnswers: [],
+        });
         return jsonResponse({ reservationId: "res-1" });
       }
       if (url === "/api/courses/generate" && body.action === "step") {
@@ -317,7 +392,12 @@ describe("CourseGenerator — plan gratuit : premier module offert (migration 00
       if (url === "/api/courses/generate" && body.action === "start") {
         // Le plan construit est transmis tel quel ; le périmètre "premier
         // module" est décidé par le serveur, jamais envoyé par le client.
-        expect(body.plan).toEqual({ analysis: FAKE_PLAN.analysis, verifiedExamples: FAKE_PLAN.verifiedExamples, programme: FAKE_PLAN.programme });
+        expect(body.plan).toEqual({
+          analysis: FAKE_PLAN.analysis,
+          verifiedExamples: FAKE_PLAN.verifiedExamples,
+          programme: FAKE_PLAN.programme,
+          diagnosticAnswers: [],
+        });
         expect(body).not.toHaveProperty("scope");
         return jsonResponse({ reservationId: "res-free" });
       }

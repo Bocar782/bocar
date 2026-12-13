@@ -16,12 +16,15 @@ import {
 import {
   AnalysisSchema,
   ChapterContentSchema,
+  ChapterContentWithExerciseSchema,
   CourseSummarySchema,
   DiagnosticStepSchema,
   FinalQuizSchema,
   ModuleQuizSchema,
   ProgrammeSchema,
   ResearchExtractionSchema,
+  MAX_DIAGNOSTIC_QUESTIONS,
+  MIN_DIAGNOSTIC_QUESTIONS,
   STAGE_LABELS,
   type Analysis,
   type ChapterContent,
@@ -192,12 +195,23 @@ async function parseStructured<Schema extends z.ZodType>(
  * `buildProgramme` produisent alors un prompt IDENTIQUE à avant cette
  * évolution (comportement du parcours "configuration rapide" inchangé).
  */
+function diagnosticQa(answers?: DiagnosticAnswer[]): string {
+  return (answers ?? []).map((a) => `- ${a.question} → ${a.answer}`).join("\n");
+}
+
 function formatDiagnosticContext(answers?: DiagnosticAnswer[]): string {
   if (!answers || answers.length === 0) return "";
-  const qa = answers
-    .map((a) => `- ${a.question} → ${a.answer}`)
-    .join("\n");
-  return `\n\nRéponses de l'utilisateur au diagnostic préalable (à prendre réellement en compte pour adapter le niveau, le contenu et les exemples) :\n${qa}`;
+  return `\n\nRéponses de l'utilisateur au diagnostic préalable — c'est LA base de cette formation : elle doit répondre à SON objectif et à SA situation précise, pas traiter le sujet de façon générique :\n${diagnosticQa(answers)}`;
+}
+
+/**
+ * Profil de l'apprenant transmis à CHAQUE étape de rédaction (leçons, quiz,
+ * résumé) : la formation est construite à partir de ses réponses au
+ * diagnostic, pas seulement son plan. Chaîne vide sans diagnostic.
+ */
+function formatLearnerProfile(answers: DiagnosticAnswer[] | undefined, instruction: string): string {
+  if (!answers || answers.length === 0) return "";
+  return `\n\nProfil de l'apprenant (ses réponses au diagnostic) :\n${diagnosticQa(answers)}\n${instruction}`;
 }
 
 async function analyzeTopic(
@@ -209,7 +223,7 @@ async function analyzeTopic(
   const result = await parseStructured(client, {
     system:
       "Tu es Tavyra, une experte en ingénierie pédagogique. Tu analyses une demande de formation pour en déterminer le domaine, le niveau cible et l'angle d'approche, avant qu'elle ne soit construite par d'autres étapes.",
-    user: `Demande de l'utilisateur : "${topic}"\n\nAnalyse ce sujet. Recommande un nombre de modules entre ${MIN_MODULE_COUNT} et ${MAX_MODULE_COUNT} selon la richesse réelle du sujet (privilégie une formation complète : la plupart des sujets concrets, comme le e-commerce, le marketing ou la finance, justifient ${MAX_MODULE_COUNT} modules) : ${MIN_MODULE_COUNT} pour un sujet plus étroit, jusqu'à ${MAX_MODULE_COUNT} pour un sujet riche qui appelle une vraie progression en plusieurs étapes. Détermine si des exemples réels (vraies entreprises, personnes, événements, statistiques) sont pertinents pour ce sujet — ce n'est pas le cas pour des notions très abstraites ou purement techniques où un exemple fictif est plus clair.${formatDiagnosticContext(diagnosticAnswers)}`,
+    user: `Demande de l'utilisateur : "${topic}"\n\nAnalyse ce sujet. Recommande un nombre de modules entre ${MIN_MODULE_COUNT} et ${MAX_MODULE_COUNT} : le MINIMUM nécessaire pour amener l'apprenant à son objectif (souvent 3), formation courte et ciblée plutôt qu'exhaustive — ${MAX_MODULE_COUNT} seulement si son objectif l'exige vraiment. Détermine si des exemples réels (vraies entreprises, personnes, événements, statistiques) sont pertinents pour ce sujet — ce n'est pas le cas pour des notions très abstraites ou purement techniques où un exemple fictif est plus clair.${formatDiagnosticContext(diagnosticAnswers)}`,
     schema: AnalysisSchema,
     maxTokens: 8000,
     effort: "low",
@@ -226,17 +240,8 @@ async function analyzeTopic(
 
 // --- Diagnostic (Prompt 06.40) ---
 
-// Plafond de sécurité commun aux DEUX parcours ci-dessous (figé/gratuit et
-// adaptatif/Pro) — jamais un nombre fixe imposé à chaque formation (demande
-// explicite : "laisse champ libre"), seulement une limite haute pour éviter
-// un diagnostic interminable. Utilisé aussi comme borne de validation des
-// tableaux de réponses côté route.ts.
-export const MAX_DIAGNOSTIC_QUESTIONS = 10;
-
-// Diagnostic adaptatif Pro : entre 6 et 8 questions (demande explicite). MAX_DIAGNOSTIC_QUESTIONS reste la borne
-// de validation des tableaux de réponses.
-export const MIN_PRO_DIAGNOSTIC_QUESTIONS = 6;
-export const MAX_PRO_DIAGNOSTIC_QUESTIONS = 8;
+// Bornes du diagnostic adaptatif : voir schemas.ts.
+export { MAX_DIAGNOSTIC_QUESTIONS, MIN_DIAGNOSTIC_QUESTIONS };
 
 // Mots/suites de lettres qu'un visiteur tape parfois pour "juste essayer"
 // (constaté en réel : "caca") — jamais exhaustif, seulement les cas les
@@ -697,14 +702,14 @@ export function generateFreeDiagnosticQuestion(
 }
 
 /**
- * Diagnostic ADAPTATIF réservé au plan Pro (Prompt 06.40, demande
- * explicite : "le plan Pro pourra faire des appels Anthropic mais pas le
- * plan gratuit") : un vrai appel Claude, qui juge lui-même si le sujet est
- * compréhensible comme sujet de formation (`unclear: true` sinon, ex.
- * "hddkd" ou "caca"), et qui construit CHAQUE question suivante en tenant
- * compte du contenu réel des réponses précédentes — jamais une banque
- * figée. Le nombre de questions reste volontairement ouvert ("done" décidé
- * par le modèle), seulement borné entre MIN_PRO_DIAGNOSTIC_QUESTIONS (6) et MAX_PRO_DIAGNOSTIC_QUESTIONS (8).
+ * Diagnostic ADAPTATIF (tous les plans ; pour le plan gratuit, dans la
+ * limite d'un plafond d'essais par jour, voir /api/courses/plan) : un vrai
+ * appel Claude, qui juge lui-même si le sujet est compréhensible comme
+ * sujet de formation (`unclear: true` sinon, ex. "hddkd" ou "caca"), et qui
+ * construit CHAQUE question suivante à partir du contenu réel des réponses
+ * précédentes. Nombre de questions libre : le modèle s'arrête dès qu'il en
+ * sait assez pour une formation ultra précise, entre
+ * MIN_DIAGNOSTIC_QUESTIONS et MAX_DIAGNOSTIC_QUESTIONS réponses.
  */
 export async function generateAdaptiveDiagnosticQuestion(
   client: Anthropic,
@@ -714,7 +719,7 @@ export async function generateAdaptiveDiagnosticQuestion(
   if (isOfflineAI()) {
     return { question: generateFreeDiagnosticQuestion(topic, previousAnswers), unclear: false };
   }
-  if (previousAnswers.length >= MAX_PRO_DIAGNOSTIC_QUESTIONS) {
+  if (previousAnswers.length >= MAX_DIAGNOSTIC_QUESTIONS) {
     return { question: null, unclear: false };
   }
   // Vitesse : la toute première question est toujours la question de
@@ -731,9 +736,21 @@ export async function generateAdaptiveDiagnosticQuestion(
       : previousAnswers.map((a) => `- ${a.question} → ${a.answer}`).join("\n");
 
   const result = await parseStructured(client, {
-    system:
-      `Tu es Tavyra, une experte en ingénierie pédagogique qui mène un diagnostic avant de construire une formation sur mesure. Ton rôle : d'abord vérifier que le sujet demandé est compréhensible comme sujet de formation réel (ex. "voiture", "la bourse", "le piano" sont compréhensibles même vagues ; "hddkd" ou "caca" ne le sont pas). Ensuite, poser UNE SEULE question à la fois, qui tient VRAIMENT compte du contenu des réponses précédentes (reformule ou référence ce que la personne vient de répondre, comme le ferait une vraie personne qui l'écoute) plutôt que des questions génériques interchangeables. Pose au minimum ${MIN_PRO_DIAGNOSTIC_QUESTIONS} questions au total et au maximum ${MAX_PRO_DIAGNOSTIC_QUESTIONS} : tant que l'historique compte moins de ${MIN_PRO_DIAGNOSTIC_QUESTIONS} réponses, ne renvoie jamais \`done: true\`. Entre ${MIN_PRO_DIAGNOSTIC_QUESTIONS} et ${MAX_PRO_DIAGNOSTIC_QUESTIONS} réponses, décide toi-même quand tu as assez d'informations (\`done: true\`).`,
-    user: `Sujet demandé : "${topic}"\n\nHistorique des réponses déjà données :\n${history}\n\nSi "${topic}" n'est pas compréhensible comme sujet de formation, renvoie unclear: true, done: false, question: null. Sinon, si l'historique compte au moins ${MIN_PRO_DIAGNOSTIC_QUESTIONS} réponses et que tu as déjà assez d'informations, renvoie unclear: false, done: true, question: null. Sinon, renvoie unclear: false, done: false, et UNE question pertinente qui tient compte du contenu réel de la dernière réponse si elle existe.`,
+    system: [
+      "Tu es Tavyra, experte en ingénierie pédagogique. Avant de créer une formation sur mesure, tu mènes un diagnostic comme une formatrice qui reçoit un nouvel élève : le but est de comprendre EXACTEMENT ce que la personne veut obtenir et sa situation réelle, pour que la formation réponde à SON problème au lieu de traiter le sujet de façon générique.",
+      "Avant de t'arrêter, tu dois avoir compris (sauf si c'est déjà clair dans les réponses) :",
+      "1. Son objectif concret : le résultat précis qu'elle veut obtenir ou le problème qu'elle veut résoudre (ex. « lancer ma boutique de bougies sur Shopify », « réussir l'oral de philo du bac », « gérer le stress avant mes matchs »).",
+      "2. Son point de départ : ce qu'elle sait et a déjà fait sur ce sujet, ce qui bloque ou a échoué.",
+      "3. Son contexte précis, quand il change le contenu de la formation : sa situation, son domaine ou sa niche, ses outils, son budget, ses contraintes ou son échéance.",
+      "4. Ses priorités : ce qu'elle veut maîtriser en premier, ce dont elle n'a pas besoin.",
+      "Règles :",
+      "- UNE seule question à la fois, courte, concrète et propre au sujet. Jamais de question générique (motivation, style d'apprentissage, temps disponible…) sauf si c'est décisif pour ce sujet précis.",
+      "- Chaque question s'appuie sur les réponses précédentes (reprends un détail de la dernière réponse) et ne redemande jamais une information déjà donnée.",
+      "- Privilégie \"single_choice\" avec 3 à 5 choix concrets, propres au sujet et qui couvrent les cas réels (la personne peut toujours écrire sa propre réponse à la place). Utilise \"text\" quand une réponse libre est nettement plus précise : pose au moins une question \"text\" sur son objectif ou son problème précis si elle ne l'a pas déjà décrit.",
+      `- Pose juste assez de questions, pas plus : arrête-toi (done: true) dès que tu pourrais décrire précisément son objectif, son point de départ et son contexte. Au minimum ${MIN_DIAGNOSTIC_QUESTIONS} réponses, au maximum ${MAX_DIAGNOSTIC_QUESTIONS}.`,
+      "Vérifie aussi d'abord que le sujet demandé est compréhensible comme sujet de formation réel (« voiture », « la bourse », « le piano » le sont même vagues ; « hddkd » ou « caca » ne le sont pas).",
+    ].join("\n"),
+    user: `Sujet demandé : "${topic}"\n\nRéponses déjà données (${previousAnswers.length}) :\n${history}\n\nSi "${topic}" n'est pas compréhensible comme sujet de formation, renvoie unclear: true, done: false, question: null. Sinon, si l'historique compte au moins ${MIN_DIAGNOSTIC_QUESTIONS} réponses ET que tu connais précisément son objectif, son point de départ et son contexte, renvoie unclear: false, done: true, question: null. Sinon, renvoie unclear: false, done: false, et LA question la plus utile maintenant pour rendre la formation plus précise.`,
     schema: DiagnosticStepSchema,
     maxTokens: 12000,
     effort: "low",
@@ -743,13 +760,18 @@ export async function generateAdaptiveDiagnosticQuestion(
   if (result.done || !result.question) {
     // Minimum garanti : si le modèle s'arrête trop tôt, on complète avec
     // la banque figée tant qu'elle a une question, sinon on accepte.
-    if (previousAnswers.length < MIN_PRO_DIAGNOSTIC_QUESTIONS) {
+    if (previousAnswers.length < MIN_DIAGNOSTIC_QUESTIONS) {
       const fallback = generateFreeDiagnosticQuestion(topic, previousAnswers);
       if (fallback) return { question: fallback, unclear: false };
     }
     return { question: null, unclear: false };
   }
-  return { question: result.question, unclear: false };
+  const question = result.question;
+  // Un choix multiple sans choix utilisables devient une question ouverte.
+  if (question.type === "single_choice" && (!question.choices || question.choices.length < 2)) {
+    return { question: { ...question, type: "text", choices: null }, unclear: false };
+  }
+  return { question, unclear: false };
 }
 
 /**
@@ -758,7 +780,7 @@ export async function generateAdaptiveDiagnosticQuestion(
  * "si elle peut être calculée raisonnablement" : un ordre de grandeur
  * suffit, jamais présenté comme une mesure précise.
  */
-export const MINUTES_PER_CHAPTER = 8;
+export const MINUTES_PER_CHAPTER = 3;
 export const MINUTES_PER_MODULE_QUIZ = 5;
 export const MINUTES_FINAL_QUIZ = 10;
 
@@ -953,7 +975,7 @@ async function buildProgramme(
     ? `\n\nPlan proposé précédemment, à prendre comme point de départ :\n${describeProgrammeForPrompt(previousProgramme)}\n\nL'utilisateur a demandé cet ajustement sur cette proposition — respecte-le autant que possible, en conservant le reste du plan tel quel, sans jamais sortir des règles strictes ci-dessous : "${adjustmentRequest.trim()}"`
     : "";
 
-  const baseUser = `Sujet : "${analysis.title}" (domaine : ${analysis.domain}, niveau ${analysis.level}, angle : ${analysis.angle}).\n\nConstruis un plan en ${analysis.moduleCount} modules, progressifs (chaque module s'appuie sur les précédents) — par exemple, à titre d'illustration et non comme structure obligatoire : introduction et fondamentaux, développement des connaissances, approfondissement et mise en pratique, puis maîtrise des notions avancées si le sujet le justifie. Adapte librement cette progression au sujet réel. Le plan doit couvrir le sujet exact de A à Z avec des notions concrètes propres à ce domaine (jamais de modules ou leçons génériques sur la motivation, la discipline ou « comment apprendre »), et tenir compte des réponses au diagnostic : ne réexplique pas longuement ce que l'utilisateur maîtrise déjà, insiste sur ce qui lui manque et sur son objectif. Règles STRICTES à respecter : entre ${MIN_MODULE_COUNT} et ${MAX_MODULE_COUNT} modules au total, chacun avec un titre précis, un véritable objectif pédagogique (jamais vide, ce que l'apprenant saura faire précisément après ce module), et entre ${MIN_CHAPTERS_PER_MODULE} et ${MAX_CHAPTERS_PER_MODULE} leçons cohérentes et suffisamment développées (vise le haut de la fourchette pour un sujet riche : l'apprenant doit ressortir avec une maîtrise complète).\n\nExemples réels vérifiés disponibles (assigne-en un par exampleIndex à la leçon la plus pertinente s'il y en a un adapté, sinon laisse exampleIndex à null) :\n${examplesList}${formatDiagnosticContext(diagnosticAnswers)}${adjustmentNote}`;
+  const baseUser = `Sujet : "${analysis.title}" (domaine : ${analysis.domain}, niveau ${analysis.level}, angle : ${analysis.angle}).\n\nConstruis un plan en ${analysis.moduleCount} modules, progressifs (chaque module s'appuie sur les précédents) — par exemple, à titre d'illustration et non comme structure obligatoire : introduction et fondamentaux, développement des connaissances, approfondissement et mise en pratique, puis maîtrise des notions avancées si le sujet le justifie. Adapte librement cette progression au sujet réel. Le plan doit amener l'apprenant à SON objectif avec des notions concrètes propres à ce domaine (jamais de modules ou leçons génériques sur la motivation, la discipline ou « comment apprendre »). Formation COURTE et ciblée : uniquement ce qui sert cet objectif, sans chapitre de remplissage — en général ${MIN_CHAPTERS_PER_MODULE} leçons par module, davantage seulement si son objectif l'exige vraiment. S'il a répondu à un diagnostic : construis le plan à partir de ses réponses (son objectif concret, son point de départ, son contexte), saute ce qu'il maîtrise déjà, traite en priorité ce qui le bloque, et rédige l'introduction (3 à 4 phrases, en le tutoyant) en rappelant SON objectif et SA situation tels qu'il les a décrits, puis ce que cette formation va lui permettre de faire concrètement : il doit voir tout de suite que ce parcours a été construit pour lui. Les objectifs pédagogiques partent aussi de son objectif. Règles STRICTES à respecter : entre ${MIN_MODULE_COUNT} et ${MAX_MODULE_COUNT} modules au total, chacun avec un titre précis, un véritable objectif pédagogique (jamais vide, ce que l'apprenant saura faire précisément après ce module), et entre ${MIN_CHAPTERS_PER_MODULE} et ${MAX_CHAPTERS_PER_MODULE} leçons cohérentes.\n\nExemples réels vérifiés disponibles (assigne-en un par exampleIndex à la leçon la plus pertinente s'il y en a un adapté, sinon laisse exampleIndex à null) :\n${examplesList}${formatDiagnosticContext(diagnosticAnswers)}${adjustmentNote}`;
 
   let programme = await parseStructured(client, {
     system,
@@ -1070,6 +1092,12 @@ export async function writeChapter(
   modules: ProgrammeModule[],
   plan: FlatChapterPlan,
   assignedExample: VerifiedExample | null,
+  options: {
+    /** Réponses au diagnostic : la leçon est adaptée à la situation de l'apprenant. */
+    diagnosticAnswers?: DiagnosticAnswer[];
+    /** Chapitre offert du plan gratuit : l'exercice est obligatoire. */
+    requireExercise?: boolean;
+  } = {},
 ): Promise<ChapterContent> {
   if (isOfflineAI()) return offlineChapter(analysis, plan);
   // Les leçons sont rédigées en parallèle (latence) : chacune reçoit le
@@ -1091,15 +1119,21 @@ export async function writeChapter(
   // Consigne de l'exercice facultatif (Prompt 05.11) : dans ce même appel,
   // jamais un appel IA séparé — voir `ChapterContentSchema.exercise`
   // (nullable) pour la garantie que rien n'impose un exercice artificiel.
-  const exerciseInstruction =
-    "Si, et UNIQUEMENT si, cette leçon s'y prête vraiment (une notion qu'on peut concrètement mettre en pratique), ajoute un exercice : une consigne claire posée à partir d'une situation concrète, et une correction détaillée qui explique le raisonnement, pas seulement la réponse. Si le sujet ne s'y prête pas (notion trop abstraite, trop courte, ou déjà entièrement couverte par l'exemple ci-dessus), laisse `exercise` à null plutôt que d'inventer un exercice artificiel.";
+  const exerciseInstruction = options.requireExercise
+    ? "Ajoute OBLIGATOIREMENT un exercice pratique court : une consigne claire posée à partir d'une situation concrète (si possible celle de l'apprenant), et une correction qui explique le raisonnement, pas seulement la réponse."
+    : "Si, et UNIQUEMENT si, cette leçon s'y prête vraiment (une notion qu'on peut concrètement mettre en pratique), ajoute un exercice court : une consigne claire posée à partir d'une situation concrète, et une correction qui explique le raisonnement, pas seulement la réponse. Si le sujet ne s'y prête pas (notion trop abstraite, ou déjà entièrement couverte par l'exemple ci-dessus), laisse `exercise` à null plutôt que d'inventer un exercice artificiel.";
+
+  const learnerProfile = formatLearnerProfile(
+    options.diagnosticAnswers,
+    "Cette leçon est écrite pour LUI : tire l'exemple, les chiffres et l'exercice de SA situation et de SON objectif, et fais-y référence explicitement au moins une fois (par exemple « dans ton cas… »). Ne réexplique pas ce qu'il maîtrise déjà, insiste sur ce qui le bloque.",
+  );
 
   return parseStructured(client, {
     system:
-      "Tu es Tavyra, formatrice experte du sujet traité. Tu rédiges une leçon complète et pédagogique d'une formation structurée en modules, longue et dense. Règle absolue : la leçon parle CONCRÈTEMENT du sujet exact de la formation (ses notions, méthodes, outils, chiffres, étapes et cas propres à ce domaine) — jamais de généralités sur la motivation, la discipline ou la méthode d'apprentissage, sauf si c'est explicitement le sujet. Vise 1 200 à 2 000 mots : une explication approfondie, progressive et structurée en plusieurs sous-parties, qui distingue clairement l'essentiel du secondaire, simplifie toute notion complexe avec une analogie ou un contre-exemple quand c'est utile, utilise un tableau comparatif quand il apporte une vraie valeur, un exemple concret, un encadré à retenir, et un exercice pratique quand (et seulement quand) le sujet s'y prête. N'invente jamais un fait présenté comme réel. Écris comme un expert qui transmet un vrai savoir-faire : précis, actionnable, sans remplissage ni répétition.",
-    user: `Formation : "${analysis.title}" (niveau ${analysis.level}).\nPlan complet de la formation, par module (pour situer cette leçon dans la progression globale, sans répéter ce que les autres modules couvrent) :\n${outline}\n\n${moduleContext}\n\nRédige la leçon : "${plan.title}".\nCette leçon doit couvrir : ${plan.summary}\nElle doit contribuer concrètement à l'objectif pédagogique du module rappelé ci-dessus, et enseigner des connaissances précises et directement utilisables sur le sujet de la formation (pas des conseils généraux). Elle doit apporter des connaissances NOUVELLES par rapport aux autres leçons de ce même module (vois leurs résumés dans le plan ci-dessus) : ne réexplique jamais ce qu'une autre leçon de ce module couvre déjà.\n\n${exampleInstruction}\n\n${exerciseInstruction}`,
-    schema: ChapterContentSchema,
-    maxTokens: 32000,
+      "Tu es Tavyra, formatrice experte du sujet traité. Tu rédiges une leçon COURTE, claire et directement utile d'une formation structurée en modules. Règle absolue : la leçon parle CONCRÈTEMENT du sujet exact de la formation (ses notions, méthodes, outils, chiffres, étapes et cas propres à ce domaine) — jamais de généralités sur la motivation, la discipline ou la méthode d'apprentissage, sauf si c'est explicitement le sujet. Longueur : 300 à 500 mots pour l'explication, pas plus. Va droit à l'essentiel : 2 ou 3 sous-parties au maximum, phrases courtes, listes à puces dès qu'elles rendent la lecture plus rapide, l'essentiel en **gras**. Un exemple concret court, un encadré à retenir d'une ou deux phrases, et un exercice quand le sujet s'y prête. Pas d'introduction ni de conclusion qui répètent le titre, aucun remplissage. N'invente jamais un fait présenté comme réel.",
+    user: `Formation : "${analysis.title}" (niveau ${analysis.level}).\nPlan complet de la formation, par module (pour situer cette leçon dans la progression globale, sans répéter ce que les autres modules couvrent) :\n${outline}\n\n${moduleContext}\n\nRédige la leçon : "${plan.title}".\nCette leçon doit couvrir : ${plan.summary}\nElle doit contribuer concrètement à l'objectif pédagogique du module rappelé ci-dessus, et enseigner des connaissances précises et directement utilisables (pas des conseils généraux). Elle doit apporter des connaissances NOUVELLES par rapport aux autres leçons de ce même module (vois leurs résumés dans le plan ci-dessus) : ne réexplique jamais ce qu'une autre leçon couvre déjà.${learnerProfile}\n\n${exampleInstruction}\n\n${exerciseInstruction}`,
+    schema: options.requireExercise ? ChapterContentWithExerciseSchema : ChapterContentSchema,
+    maxTokens: 8000,
     fast: true,
     effort: "low",
   });
@@ -1112,6 +1146,7 @@ async function writeSummary(
   analysis: Analysis,
   programme: Programme,
   chapters: GeneratedChapter[],
+  diagnosticAnswers?: DiagnosticAnswer[],
 ): Promise<CourseSummary> {
   if (isOfflineAI()) return offlineSummary(analysis, chapters);
   const takeaways = chapters
@@ -1120,7 +1155,7 @@ async function writeSummary(
 
   return parseStructured(client, {
     system: "Tu es Tavyra. Tu rédiges le résumé final d'une formation à partir de ses points clés.",
-    user: `Formation : "${analysis.title}".\nAngle du résumé : ${programme.summaryAngle}\n\nPoints à retenir de chaque chapitre :\n${takeaways}\n\nRédige un résumé final synthétique et les points essentiels de toute la formation.`,
+    user: `Formation : "${analysis.title}".\nAngle du résumé : ${programme.summaryAngle}\n\nPoints à retenir de chaque chapitre :\n${takeaways}${formatLearnerProfile(diagnosticAnswers, "Termine le résumé par ses prochaines étapes concrètes pour atteindre SON objectif.")}\n\nRédige un résumé final court (2 paragraphes au plus) et les points essentiels de toute la formation.`,
     schema: CourseSummarySchema,
     maxTokens: 12000,
     fast: true,
@@ -1212,6 +1247,7 @@ async function writeQuiz(
   objectives: string[],
   chapters: GeneratedChapter[],
   moduleQuestions: QuizQuestion[],
+  diagnosticAnswers?: DiagnosticAnswer[],
 ): Promise<QuizQuestion[]> {
   if (isOfflineAI()) return offlineFinalQuiz();
   const fullContent = chapters
@@ -1231,7 +1267,7 @@ async function writeQuiz(
   const result = await parseStructured(client, {
     system:
       "Tu es Tavyra. Tu crées le quiz FINAL d'une formation : une évaluation globale qui doit couvrir l'ensemble des modules et des leçons, pas seulement les premiers. Règle absolue : chaque question, ses choix et sa bonne réponse doivent être vérifiables uniquement à partir du texte fourni — jamais une connaissance externe non enseignée dans ce texte, même si tu la connais par ailleurs. Privilégie des questions qui testent la compréhension, le raisonnement ou la capacité à appliquer une notion (mise en situation, comparaison, conséquence logique) plutôt que la pure mémorisation d'un fait isolé, tout en restant strictement dans les limites du contenu fourni. Choisis pour chaque question le type (single_choice, multiple_choice, true_false) le plus adapté, sans chercher à imposer une répartition fixe. Ne pose jamais une question déjà posée dans un quiz de module (liste fournie), ni une simple reformulation de celle-ci avec quelques mots changés : choisis un autre angle ou une autre notion du même contenu.",
-    user: `Formation : "${analysis.title}" (niveau ${analysis.level}).\n\nObjectifs pédagogiques de la formation :\n${objectivesList}\n\nContenu complet de la formation :\n\n${fullContent}\n\nQuestions déjà posées dans un quiz de module (à NE PAS reposer, ni reformuler) :\n${moduleQuestionsList}\n\nGénère un quiz final de ${QUESTION_COUNT} questions qui couvre l'ensemble de la formation de façon équilibrée — chaque module/chapitre important doit être représenté, pas seulement les premiers. Pour "multiple_choice" : fournis TOUS les index corrects (0-based, au moins 2) dans correctChoiceIndexes et laisse correctChoiceIndex à null. Pour "single_choice" et "true_false" : fournis un seul index correct dans correctChoiceIndex et laisse correctChoiceIndexes à null (pour "true_false", exactement 2 choix). Donne pour chaque question une explication qui justifie la bonne réponse en te basant uniquement sur le texte ci-dessus, et indique l'index (0-based) du chapitre principalement concerné (ou null si la question porte sur plusieurs chapitres à la fois).`,
+    user: `Formation : "${analysis.title}" (niveau ${analysis.level}).${formatLearnerProfile(diagnosticAnswers, "Quand c'est possible, pose les mises en situation dans SON contexte (sans sortir du contenu fourni).")}\n\nObjectifs pédagogiques de la formation :\n${objectivesList}\n\nContenu complet de la formation :\n\n${fullContent}\n\nQuestions déjà posées dans un quiz de module (à NE PAS reposer, ni reformuler) :\n${moduleQuestionsList}\n\nGénère un quiz final de ${QUESTION_COUNT} questions qui couvre l'ensemble de la formation de façon équilibrée — chaque module/chapitre important doit être représenté, pas seulement les premiers. Pour "multiple_choice" : fournis TOUS les index corrects (0-based, au moins 2) dans correctChoiceIndexes et laisse correctChoiceIndex à null. Pour "single_choice" et "true_false" : fournis un seul index correct dans correctChoiceIndex et laisse correctChoiceIndexes à null (pour "true_false", exactement 2 choix). Donne pour chaque question une explication qui justifie la bonne réponse en te basant uniquement sur le texte ci-dessus, et indique l'index (0-based) du chapitre principalement concerné (ou null si la question porte sur plusieurs chapitres à la fois).`,
     schema: FinalQuizSchema,
     maxTokens: 16000,
     fast: true,
@@ -1282,6 +1318,7 @@ async function writeModuleQuiz(
   analysis: Analysis,
   moduleTitle: string,
   moduleChapters: GeneratedChapter[],
+  diagnosticAnswers?: DiagnosticAnswer[],
 ): Promise<QuizQuestion[]> {
   if (isOfflineAI()) {
     const index = moduleTitle.startsWith("Mettre") ? 1 : moduleTitle.startsWith("Approfondir") ? 2 : 0;
@@ -1297,7 +1334,7 @@ async function writeModuleQuiz(
   const result = await parseStructured(client, {
     system:
       "Tu es Tavyra. Tu crées un quiz de validation des acquis pour UN SEUL module d'une formation, à partir du contenu RÉEL de ce module uniquement. Règle absolue : chaque question, ses choix et sa bonne réponse doivent être vérifiables uniquement à partir du texte fourni pour ce module — jamais à partir d'une connaissance externe, même correcte, et jamais à partir du contenu d'un autre module. Choisis pour chaque question le type (single_choice, multiple_choice, true_false) le plus adapté à la notion testée, sans chercher à imposer une répartition fixe entre les types. Évite les questions génériques, répétitives entre elles, ou qui ne testent rien de spécifique à ce module.",
-    user: `Formation : "${analysis.title}" (niveau ${analysis.level}).\nModule : "${moduleTitle}".\n\nContenu complet de ce module :\n\n${fullContent}\n\nGénère un quiz de ${MODULE_QUIZ_QUESTION_COUNT} questions portant UNIQUEMENT sur ce module, couvrant ses différentes leçons de façon équilibrée. Pour "multiple_choice" : fournis TOUS les index corrects (0-based, au moins 2) dans correctChoiceIndexes et laisse correctChoiceIndex à null. Pour "single_choice" et "true_false" : fournis un seul index correct dans correctChoiceIndex et laisse correctChoiceIndexes à null (pour "true_false", exactement 2 choix, ex. "Vrai"/"Faux"). Donne pour chaque question une explication qui justifie la bonne réponse en te basant uniquement sur le texte ci-dessus.`,
+    user: `Formation : "${analysis.title}" (niveau ${analysis.level}).\nModule : "${moduleTitle}".${formatLearnerProfile(diagnosticAnswers, "Quand c'est possible, pose les questions comme des mises en situation dans SON contexte (sans sortir du contenu fourni).")}\n\nContenu complet de ce module :\n\n${fullContent}\n\nGénère un quiz de ${MODULE_QUIZ_QUESTION_COUNT} questions portant UNIQUEMENT sur ce module, couvrant ses différentes leçons de façon équilibrée. Pour "multiple_choice" : fournis TOUS les index corrects (0-based, au moins 2) dans correctChoiceIndexes et laisse correctChoiceIndex à null. Pour "single_choice" et "true_false" : fournis un seul index correct dans correctChoiceIndex et laisse correctChoiceIndexes à null (pour "true_false", exactement 2 choix, ex. "Vrai"/"Faux"). Donne pour chaque question une explication qui justifie la bonne réponse en te basant uniquement sur le texte ci-dessus.`,
     schema: ModuleQuizSchema,
     maxTokens: 12000,
     fast: true,
@@ -1590,12 +1627,17 @@ export type CourseStepInput = {
   verifiedExamples: VerifiedExample[];
   programme: Programme;
   /**
-   * Plan gratuit (migration 0031) : seulement les 25 % premières leçons
-   * (et le quiz d'un module entièrement couvert). Les autres leçons restent
-   * vides, sans résumé ni quiz final : la suite est générée après
-   * l'abonnement. "first_module" : ancienne valeur (premier module),
-   * traitée exactement comme "free_preview" pour les générations déjà
-   * démarrées.
+   * Réponses au diagnostic : transmises à CHAQUE étape de rédaction
+   * (leçons, quiz, résumé), pour que toute la formation soit construite à
+   * partir de la situation de l'apprenant, pas seulement son plan.
+   */
+  diagnosticAnswers?: DiagnosticAnswer[];
+  /**
+   * Plan gratuit (migration 0031) : seulement le premier chapitre (avec un
+   * exercice obligatoire) et un mini-quiz sur ce chapitre. Les autres
+   * leçons restent vides, sans résumé ni quiz final : la suite est générée
+   * après l'abonnement. "first_module" : ancienne valeur, traitée
+   * exactement comme "free_preview" pour les générations déjà démarrées.
    */
   scope?: "free_preview" | "first_module";
   /** Suite d'une formation partielle : formation à compléter. */
@@ -1620,6 +1662,8 @@ export type CourseStepProgress = {
   moduleQuizzes: Record<string, QuizQuestion[]>;
   summary?: CourseSummary;
   finalQuiz?: QuizQuestion[];
+  /** Plan gratuit : mini-quiz sur le chapitre offert. */
+  previewQuiz?: QuizQuestion[];
 };
 
 export const EMPTY_COURSE_PROGRESS: CourseStepProgress = {
@@ -1628,30 +1672,26 @@ export const EMPTY_COURSE_PROGRESS: CourseStepProgress = {
   moduleQuizzes: {},
 };
 
-/** Plan gratuit : seul le début de la formation (25 %) est généré. */
+/** Plan gratuit : seul le chapitre offert (et son mini-quiz) est généré. */
 export function isFreePreview(input: CourseStepInput): boolean {
   return input.scope === "free_preview" || input.scope === "first_module";
 }
 
-/** Leçons à rédiger pour cette génération (toutes, ou les 25 % premières). */
+/** Leçons à rédiger pour cette génération (toutes, ou le chapitre offert). */
 export function plannedChapterPlans(input: CourseStepInput): FlatChapterPlan[] {
   const flat = flattenModulePlans(input.programme.modules);
   return isFreePreview(input) ? flat.slice(0, freePreviewChapterCount(flat.length)) : flat;
 }
 
 /**
- * Modules dont le quiz est à rédiger pour cette génération : tous, ou, pour
- * le plan gratuit, ceux dont TOUTES les leçons font partie du début offert
- * (un quiz porte sur tout son module).
+ * Modules dont le quiz est à rédiger pour cette génération : tous, ou aucun
+ * pour le plan gratuit — son mini-quiz (unité « previewQuiz ») porte sur le
+ * chapitre offert et remplace les quiz de module, qui seront tous rédigés
+ * avec la suite de la formation après l'abonnement.
  */
 export function plannedModuleIndexes(input: CourseStepInput): number[] {
-  const allModules = input.programme.modules.map((_, index) => index);
-  if (!isFreePreview(input)) return allModules;
-  const flat = flattenModulePlans(input.programme.modules);
-  const freeCount = freePreviewChapterCount(flat.length);
-  return allModules.filter((moduleIndex) =>
-    flat.filter((plan) => plan.moduleIndex === moduleIndex).every((plan) => plan.globalIndex < freeCount),
-  );
+  if (isFreePreview(input)) return [];
+  return input.programme.modules.map((_, index) => index);
 }
 
 /**
@@ -1683,6 +1723,7 @@ function placeholderChapter(plan: FlatChapterPlan): GeneratedChapter {
 export type CourseStepUnit =
   | { kind: "chapter"; globalIndex: number }
   | { kind: "moduleQuiz"; moduleIndex: number }
+  | { kind: "previewQuiz" }
   | { kind: "summary" }
   | { kind: "finalQuiz" }
   | { kind: "assemble" }
@@ -1725,6 +1766,7 @@ export function decideNextCourseStep(
     }
   }
   if (!freePreview && !progress.summary) return { kind: "summary" };
+  if (freePreview && !progress.previewQuiz) return { kind: "previewQuiz" };
   for (const i of plannedModuleIndexes(input)) {
     if (!(String(i) in progress.moduleQuizzes)) return { kind: "moduleQuiz", moduleIndex: i };
   }
@@ -1739,6 +1781,7 @@ export function stageForCourseUnit(unit: CourseStepUnit): GenerationStage {
       return "chapitres";
     case "summary":
     case "moduleQuiz":
+    case "previewQuiz":
       return "finition";
     case "finalQuiz":
       return "quizFinal";
@@ -1776,6 +1819,7 @@ export async function performCourseStepUnit(
       input.programme.modules,
       plan,
       assignedExample,
+      { diagnosticAnswers: input.diagnosticAnswers, requireExercise: isFreePreview(input) },
     );
 
     const chapterErrors = validateChapterContent(content, plan);
@@ -1810,7 +1854,7 @@ export async function performCourseStepUnit(
 
   if (unit.kind === "summary") {
     const chapters = sortedChaptersFromProgress(progress, totalChapters);
-    const summary = await writeSummary(client, input.analysis, input.programme, chapters);
+    const summary = await writeSummary(client, input.analysis, input.programme, chapters, input.diagnosticAnswers);
     return { summary };
   }
 
@@ -1829,8 +1873,30 @@ export async function performCourseStepUnit(
         return chapter;
       });
     const moduleTitle = input.programme.modules[unit.moduleIndex].title;
-    const quiz = await writeModuleQuiz(client, input.analysis, moduleTitle, moduleChapters);
+    const quiz = await writeModuleQuiz(client, input.analysis, moduleTitle, moduleChapters, input.diagnosticAnswers);
     return { moduleQuizzes: { ...progress.moduleQuizzes, [String(unit.moduleIndex)]: quiz } };
+  }
+
+  if (unit.kind === "previewQuiz") {
+    // Mini-quiz du plan gratuit : porte UNIQUEMENT sur le(s) chapitre(s)
+    // offert(s), même format et mêmes vérifications qu'un quiz de module.
+    const offered = plannedChapterPlans(input).map((plan) => {
+      const chapter = progress.chapters[String(plan.globalIndex)];
+      if (!chapter) {
+        throw new CourseGenerationError(
+          "Progression de génération incohérente : chapitre offert manquant pour le mini-quiz.",
+        );
+      }
+      return chapter;
+    });
+    const quiz = await writeModuleQuiz(
+      client,
+      input.analysis,
+      offered.map((c) => c.title).join(" · "),
+      offered,
+      input.diagnosticAnswers,
+    );
+    return { previewQuiz: quiz };
   }
 
   if (unit.kind === "finalQuiz") {
@@ -1842,6 +1908,7 @@ export async function performCourseStepUnit(
       input.programme.objectives,
       chapters,
       allModuleQuestions,
+      input.diagnosticAnswers,
     );
     return { finalQuiz: quiz };
   }
@@ -1905,6 +1972,6 @@ export function assembleCourseFromProgress(
     summary: summary.summary,
     keyPoints: summary.keyPoints,
     quiz: freePreview ? [] : progress.finalQuiz ?? [],
-    ...(freePreview ? { isPartial: true } : {}),
+    ...(freePreview ? { isPartial: true, previewQuiz: progress.previewQuiz ?? [] } : {}),
   };
 }

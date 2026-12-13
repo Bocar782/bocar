@@ -1,4 +1,4 @@
-// Plafond des essais gratuits (migration 0031) : réglage et repli prudent.
+// Plafond des essais gratuits (migrations 0031/0032) : réglage et repli prudent.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
@@ -47,6 +47,22 @@ describe("consumeFreeTrial", () => {
       p_user_daily_limit: 3,
       p_global_daily_limit: DEFAULT_FREE_TRIAL_DAILY_LIMIT,
     });
+  });
+
+  it("diagnostic adaptatif (migration 0032) : plafond propre, plus large qu'une formation (une question coûte bien moins)", async () => {
+    rpc.mockReturnValue({ single: async () => ({ data: { ok: true, reason: "ok" }, error: null }) });
+
+    await consumeFreeTrial("user-1", "diagnostic");
+    expect(rpc).toHaveBeenCalledWith("consume_free_trial", {
+      p_user_id: "user-1",
+      p_kind: "diagnostic",
+      p_user_daily_limit: 36,
+      p_global_daily_limit: DEFAULT_FREE_TRIAL_DAILY_LIMIT * 12,
+    });
+
+    vi.stubEnv("FREE_TRIAL_DAILY_LIMIT", "0");
+    await consumeFreeTrial("user-1", "diagnostic");
+    expect(rpc).toHaveBeenLastCalledWith("consume_free_trial", expect.objectContaining({ p_global_daily_limit: 0 }));
   });
 
   it("refuse (jamais d'essai non comptabilisé) si la fonction est absente ou en panne", async () => {

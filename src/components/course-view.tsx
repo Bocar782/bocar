@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { GeneratedCourse, GeneratedModule } from "@/lib/courses/schemas";
-import { FREE_PREVIEW_PERCENT, freeUnlockedChapterCount, generatedChapterCount } from "@/lib/courses/free-access";
+import { freeUnlockedChapterCount, generatedChapterCount } from "@/lib/courses/free-access";
 import { PRO_PLAN_PRICE_EUR } from "@/lib/courses/plan";
 import { setLessonCompletion } from "@/lib/courses/progress-actions";
 import { Button } from "./ui/button";
@@ -180,6 +180,25 @@ function ModuleQuizSection({ module }: { module: GeneratedModule }) {
   );
 }
 
+/**
+ * Plan gratuit : mini-quiz sur le chapitre offert, juste après lui et avant
+ * le bouton d'abonnement (le vrai quiz de module et le quiz final arrivent
+ * avec la suite de la formation).
+ */
+function PreviewQuizSection({ quiz }: { quiz: GeneratedCourse["quiz"] }) {
+  return (
+    <div id="mini-quiz" className="mt-6 scroll-mt-6">
+      <span className="text-xs font-mono text-accent-violet-light">Mini-quiz</span>
+      <QuizView
+        quiz={quiz}
+        quizId={null}
+        title="As-tu bien compris ce chapitre ?"
+        description="rapides pour vérifier que tu as retenu l'essentiel."
+      />
+    </div>
+  );
+}
+
 function SummarySection({ course }: { course: GeneratedCourse }) {
   return (
     <section id="resume-section" className="mt-8 scroll-mt-6">
@@ -234,8 +253,8 @@ function LockedPreview({
             {hasQuiz ? " + le quiz final" : ""} t&apos;attendent
           </p>
           <p className="max-w-sm text-sm text-foreground-muted">
-            Tu as lu les {FREE_PREVIEW_PERCENT} % offerts de ta formation. Passe au
-            plan Pro pour débloquer la suite et valider tes acquis.
+            Tu as terminé ton chapitre offert. Passe au plan Pro pour débloquer
+            toute ta formation, construite à partir de ton diagnostic.
           </p>
           <CheckoutButton className="mt-2">
             Passer au Pro · {PRO_PLAN_PRICE_EUR.toFixed(2).replace(".", ",")} €/mois
@@ -270,7 +289,7 @@ export function CourseView({
 }: {
   course: GeneratedCourse;
   courseId?: string | null;
-  /** Plan gratuit : flouter tout ce qui suit les 25 % offerts. */
+  /** Plan gratuit : flouter tout ce qui suit le chapitre offert. */
   locked?: boolean;
 }) {
   // État local optimiste : reflète immédiatement un clic sur "Marquer comme
@@ -324,7 +343,7 @@ export function CourseView({
       ? course.modules
       : [{ position: 0, title: "Contenu de la formation", chapters: course.chapters }];
 
-  // Plan gratuit : les 25 % premières leçons sont lisibles (migration 0031).
+  // Plan gratuit : le chapitre offert est lisible (migration 0031).
   // Formation partielle ouverte par un abonné : la suite n'est pas encore
   // générée, ses leçons (vides) laissent place au bouton de génération.
   const partialPending = !locked && course.isPartial === true;
@@ -390,6 +409,13 @@ export function CourseView({
       id: `module-quiz-${courseModule.position}`,
       label: "Faire le quiz du module",
     });
+  }
+
+  // Plan gratuit : mini-quiz juste après le chapitre offert, puis le bouton
+  // d'abonnement (formation partielle d'un abonné : avant le bouton de suite).
+  const showPreviewQuiz = (locked || partialPending) && (course.previewQuiz?.length ?? 0) > 0;
+  if (showPreviewQuiz && unlockedCount > 0) {
+    nextOverrideByChapterPosition.set(unlockedCount - 1, { id: "mini-quiz", label: "Faire le mini-quiz" });
   }
 
   function renderBlock(block: RenderBlock) {
@@ -477,8 +503,8 @@ export function CourseView({
                 1,
                 Math.round(
                   course.chapters.reduce(
-                    // Leçon pas encore générée (ou verrouillée) : ~8 min de lecture.
-                    (sum, c) => sum + (c.explanation.trim() ? c.explanation.split(/\s+/).filter(Boolean).length : 1600),
+                    // Leçon pas encore générée (ou verrouillée) : ~2 min de lecture.
+                    (sum, c) => sum + (c.explanation.trim() ? c.explanation.split(/\s+/).filter(Boolean).length : 400),
                     0,
                   ) / 200,
                 ),
@@ -512,6 +538,8 @@ export function CourseView({
         </section>
 
         <div className="mt-10 space-y-6">{unlockedBlocks.map(renderBlock)}</div>
+
+        {showPreviewQuiz && <PreviewQuizSection quiz={course.previewQuiz ?? []} />}
 
         {isLockedForThisCourse ? (
           <LockedPreview remainingChapters={lockedChapterCount} hasQuiz={hasFinalQuiz}>

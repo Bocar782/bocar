@@ -1,4 +1,4 @@
-// Plan gratuit (migration 0031) : les 25 % premières leçons sont lisibles.
+// Plan gratuit : le 1er chapitre est lisible (avec exercice et mini-quiz).
 import { describe, expect, it } from "vitest";
 import { computeCourseAccess, redactLockedCourseContent } from "@/lib/courses/access";
 import {
@@ -56,51 +56,48 @@ function course(chapters: GeneratedChapter[], moduleSizes: number[], quizzes: Re
   };
 }
 
-// Formation gratuite typique : 4 modules de 3 leçons (12 leçons) → 25 % =
-// 3 leçons, soit tout le module 1 et son quiz ; le reste est vide.
-function partialFourModules(): GeneratedCourse {
-  const chapters = Array.from({ length: 12 }, (_, i) => (i < 3 ? chapter(i) : chapter(i, "")));
-  return course(chapters, [3, 3, 3, 3], { 0: [question("m1")] });
+// Formation gratuite typique : 3 modules de 3 leçons (9 leçons) → 1 leçon
+// offerte (avec exercice et mini-quiz) ; le reste est vide.
+function partialThreeModules(): GeneratedCourse {
+  const chapters = Array.from({ length: 9 }, (_, i) => (i < 1 ? chapter(i) : chapter(i, "")));
+  return course(chapters, [3, 3, 3]);
 }
 
-// 2 modules de 5 leçons (10 leçons) → 25 % = 3 leçons : le module 1 n'est
-// couvert qu'en partie, donc aucun quiz de module n'est offert.
-function partialTwoModules(): GeneratedCourse {
-  const chapters = Array.from({ length: 10 }, (_, i) => (i < 3 ? chapter(i) : chapter(i, "")));
-  return course(chapters, [5, 5]);
+// Module 1 d'une seule leçon : son quiz est entièrement couvert par la
+// leçon offerte, il reste donc lisible.
+function partialSingleLessonModule(): GeneratedCourse {
+  const chapters = Array.from({ length: 4 }, (_, i) => (i < 1 ? chapter(i) : chapter(i, "")));
+  return course(chapters, [1, 3], { 0: [question("m1")] });
 }
 
-describe("freePreviewChapterCount — 25 % des leçons, arrondi au-dessus", () => {
+describe("freePreviewChapterCount — 1 chapitre offert", () => {
   it.each([
-    [6, 2],
-    [8, 2],
-    [9, 3],
-    [10, 3],
-    [12, 3],
-    [15, 4],
-    [16, 4],
-    [20, 5],
-  ])("%i leçons → %i offertes", (total, expected) => {
+    [1, 1],
+    [3, 1],
+    [6, 1],
+    [9, 1],
+    [12, 1],
+    [20, 1],
+  ])("%i leçons → %i offerte", (total, expected) => {
     expect(freePreviewChapterCount(total)).toBe(expected);
   });
 
-  it("au moins une leçon, jamais plus que la formation", () => {
+  it("jamais plus que la formation", () => {
     expect(freePreviewChapterCount(0)).toBe(0);
-    expect(freePreviewChapterCount(1)).toBe(1);
-    expect(freePreviewChapterCount(3)).toBe(1);
+    expect(freePreviewChapterCount(-1)).toBe(0);
   });
 });
 
 describe("freeUnlockedChapterCount", () => {
-  it("applique les 25 % au nombre total de leçons, quel que soit le découpage en modules", () => {
-    expect(freeUnlockedChapterCount(partialFourModules())).toBe(3);
-    expect(freeUnlockedChapterCount(partialTwoModules())).toBe(3);
+  it("1 chapitre, quel que soit le découpage en modules", () => {
+    expect(freeUnlockedChapterCount(partialThreeModules())).toBe(1);
+    expect(freeUnlockedChapterCount(partialSingleLessonModule())).toBe(1);
   });
 });
 
 describe("generatedChapterCount — formation partielle ouverte par un abonné", () => {
   it("compte les leçons déjà rédigées en tête de formation", () => {
-    expect(generatedChapterCount(partialTwoModules())).toBe(3);
+    expect(generatedChapterCount(partialThreeModules())).toBe(1);
   });
 
   it("toute la formation quand aucune leçon n'est vide", () => {
@@ -110,26 +107,25 @@ describe("generatedChapterCount — formation partielle ouverte par un abonné",
 });
 
 describe("computeCourseAccess / redactLockedCourseContent — formation gratuite partielle", () => {
-  it("plan gratuit : les 25 % et le quiz du module 1 (entièrement couvert) sont lisibles, la suite est verrouillée", () => {
-    const access = computeCourseAccess(partialFourModules(), true);
-    expect(access.unlockedCount).toBe(3);
-    expect([...access.lockedChapterPositions]).toEqual([3, 4, 5, 6, 7, 8, 9, 10, 11]);
-    expect(access.lockedModulePositions.has(0)).toBe(false);
+  it("plan gratuit : seul le 1er chapitre est lisible, la suite (quiz du module 1 compris) est verrouillée", () => {
+    const access = computeCourseAccess(partialThreeModules(), true);
+    expect(access.unlockedCount).toBe(1);
+    expect([...access.lockedChapterPositions]).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
     expect(access.finalLocked).toBe(true);
 
-    const safe = redactLockedCourseContent(partialFourModules(), true);
-    expect(safe.chapters[2].explanation).toBe("Texte 3");
+    const safe = redactLockedCourseContent(partialThreeModules(), true);
+    expect(safe.chapters[0].explanation).toBe("Texte 1");
+  });
+
+  it("plan gratuit : le quiz d'un module entièrement couvert par le chapitre offert reste lisible", () => {
+    const access = computeCourseAccess(partialSingleLessonModule(), true);
+    expect(access.lockedModulePositions.has(0)).toBe(false);
+    const safe = redactLockedCourseContent(partialSingleLessonModule(), true);
     expect(safe.modules?.[0].quiz).toHaveLength(1);
   });
 
-  it("plan gratuit : le verrou tombe au milieu du module 1 quand il dépasse les 25 %", () => {
-    const access = computeCourseAccess(partialTwoModules(), true);
-    expect(access.unlockedCount).toBe(3);
-    expect([...access.lockedChapterPositions]).toEqual([3, 4, 5, 6, 7, 8, 9]);
-  });
-
   it("abonné : rien n'est verrouillé ni retiré", () => {
-    const partial = partialFourModules();
+    const partial = partialThreeModules();
     expect(computeCourseAccess(partial, false).lockedChapterPositions.size).toBe(0);
     expect(redactLockedCourseContent(partial, false)).toBe(partial);
   });

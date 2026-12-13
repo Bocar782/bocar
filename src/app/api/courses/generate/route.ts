@@ -30,6 +30,7 @@ import { completePartialCourse, getPartialCourseForContinuation, saveCourse } fr
 import { quotaExceededMessage, releaseReservation } from "@/lib/courses/reservation";
 import {
   AnalysisSchema,
+  DiagnosticAnswersSchema,
   ProgrammeSchema,
   ResearchExtractionSchema,
   STAGE_LABELS,
@@ -68,6 +69,8 @@ const PlanContextSchema = z.object({
   analysis: AnalysisSchema,
   verifiedExamples: ResearchExtractionSchema.shape.examples,
   programme: ProgrammeSchema,
+  // Réponses au diagnostic : toute la formation est rédigée à partir d'elles.
+  diagnosticAnswers: DiagnosticAnswersSchema.optional(),
 });
 
 const StartBodySchema = z.object({
@@ -89,7 +92,7 @@ const StepBodySchema = z.object({
   reservationId: z.string().uuid(),
 });
 
-// Suite d'une formation partielle (plan gratuit, 25 % premiers seulement),
+// Suite d'une formation partielle (plan gratuit, 1er chapitre seulement),
 // une fois l'utilisateur abonné : génère les leçons restantes, les quiz, le
 // résumé et le quiz final dans la MÊME formation.
 const ContinueBodySchema = z.object({
@@ -139,8 +142,8 @@ async function handleStart(
   body: z.infer<typeof StartBodySchema>,
 ) {
   // Plan gratuit (migration 0031, remplace le blocage total des Prompts
-  // 06.37/06.40) : une seule formation à vie, dont seules les 25 %
-  // premières leçons sont générées (scope "free_preview", fixé ici, jamais
+  // 06.37/06.40) : une seule formation à vie, dont seul le 1er chapitre
+  // (avec exercice et mini-quiz) est généré (scope "free_preview", fixé ici, jamais
   // par le client), à partir du plan construit par /api/courses/plan, et
   // dans la limite des essais gratuits du jour. Vérifié côté serveur, pas
   // seulement dans l'UI.
@@ -184,6 +187,7 @@ async function handleStart(
       analysis: body.plan.analysis,
       verifiedExamples: body.plan.verifiedExamples,
       programme: body.plan.programme,
+      ...(body.plan.diagnosticAnswers?.length ? { diagnosticAnswers: body.plan.diagnosticAnswers } : {}),
     };
   } else {
     // Parcours "configuration rapide" (comportement inchangé) : construit
@@ -432,6 +436,10 @@ async function handleStep(
                   analysis: input.analysis,
                   verifiedExamples: input.verifiedExamples,
                   programme: input.programme,
+                  ...(input.diagnosticAnswers ? { diagnosticAnswers: input.diagnosticAnswers } : {}),
+                  // Mini-quiz du chapitre offert : conservé ici jusqu'à la
+                  // génération de la suite (voir getCourseById).
+                  previewQuiz: course.previewQuiz ?? [],
                 },
               }
             : {},

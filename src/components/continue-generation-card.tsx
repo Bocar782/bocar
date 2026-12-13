@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "./ui/button";
 import { Card } from "./ui/card";
 
-// Formation du plan gratuit (25 % premiers seulement), ouverte par un
+// Formation du plan gratuit (1er chapitre seulement), ouverte par un
 // abonné : génère la suite (leçons restantes, quiz, résumé, quiz final)
 // dans la MÊME formation, avec les mêmes étapes courtes que la création
 // (/api/courses/generate, action "continue" puis "step").

@@ -3,19 +3,27 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { countTotalGenerations } from "./persist";
 
-// Plan gratuit (migration 0031) : les 25 % premiers d'une vraie formation
-// sont offerts. Chaque essai coûte des appels d'IA (plan + début offert) :
+// Plan gratuit (migrations 0031/0032) : 1 formation offerte (son 1er
+// chapitre, avec exercice et mini-quiz) et un diagnostic adaptatif par
+// l'IA. Chaque essai coûte des appels d'IA (diagnostic, plan, début offert) :
 // un plafond par jour, par compte ET pour tout le site, protège le budget
 // en cas d'afflux (vidéo virale…). Au-delà, l'utilisateur gratuit voit
 // l'écran d'abonnement habituel, sans génération.
 
-export type FreeTrialKind = "plan" | "course";
+export type FreeTrialKind = "plan" | "course" | "diagnostic";
 
 /** Essais gratuits par jour pour tout le site (variable FREE_TRIAL_DAILY_LIMIT). */
 export const DEFAULT_FREE_TRIAL_DAILY_LIMIT = 200;
 
-/** Essais par compte et par jour (relances après une erreur comprises). */
-const USER_DAILY_LIMIT: Record<FreeTrialKind, number> = { plan: 3, course: 3 };
+/**
+ * Essais par compte et par jour (relances après une erreur comprises).
+ * "diagnostic" compte chaque question posée par l'IA (au plus 12 par
+ * diagnostic) : environ 3 diagnostics complets par jour.
+ */
+const USER_DAILY_LIMIT: Record<FreeTrialKind, number> = { plan: 3, course: 3, diagnostic: 36 };
+
+/** Plafond pour tout le site : une question de diagnostic coûte bien moins qu'une formation. */
+const GLOBAL_MULTIPLIER: Record<FreeTrialKind, number> = { plan: 1, course: 1, diagnostic: 12 };
 
 export function freeTrialDailyLimit(): number {
   const raw = process.env.FREE_TRIAL_DAILY_LIMIT;
@@ -39,7 +47,7 @@ export async function consumeFreeTrial(
         p_user_id: userId,
         p_kind: kind,
         p_user_daily_limit: USER_DAILY_LIMIT[kind],
-        p_global_daily_limit: freeTrialDailyLimit(),
+        p_global_daily_limit: freeTrialDailyLimit() * GLOBAL_MULTIPLIER[kind],
       })
       .single<{ ok: boolean; reason: string }>();
     if (error || !data) {

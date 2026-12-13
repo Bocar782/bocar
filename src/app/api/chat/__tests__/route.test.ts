@@ -29,8 +29,8 @@ const FAKE_COURSE: GeneratedCourse = {
 };
 
 // Formation à 8 chapitres (positions 0 à 7) pour les tests de verrouillage
-// E2 (Prompt 05.17.2) : le plan gratuit débloque 25 % des chapitres (2 sur
-// 8), seuls les chapitres 0 et 1 sont donc lisibles pour un utilisateur
+// E2 (Prompt 05.17.2) : le plan gratuit débloque le 1er chapitre seulement
+// (1 sur 8), seul le chapitre 0 est donc lisible pour un utilisateur
 // Free — le chapitre 2 contient un marqueur unique pour prouver qu'il
 // n'atteint jamais le contexte envoyé à Anthropic.
 const FAKE_COURSE_MULTI: GeneratedCourse = {
@@ -319,7 +319,7 @@ describe("POST /api/chat (vrai route.ts + vrai rate-limit.ts)", () => {
       const response = await callRoute({
         ...VALID_BODY,
         courseId: VALID_BODY.courseId,
-        currentChapterIndex: 2, // verrouillé : 25 % de 8 chapitres = positions 0 et 1 seulement.
+        currentChapterIndex: 2, // verrouillé : seul le chapitre offert (position 0) est lisible.
       });
 
       expect(response.status).toBe(403);
@@ -334,10 +334,20 @@ describe("POST /api/chat (vrai route.ts + vrai rate-limit.ts)", () => {
       mockGetCourseById.mockResolvedValue(FAKE_COURSE_MULTI);
       currentSupabaseMock = makeSupabaseMock(okRateLimit, null);
 
-      const response = await callRoute({ ...VALID_BODY, currentChapterIndex: 1 });
+      const response = await callRoute({ ...VALID_BODY, currentChapterIndex: 0 });
 
       expect(response.status).toBe(200);
       expect(mockAnthropicStream).toHaveBeenCalledTimes(1);
+    });
+
+    it("refuse (403) un plan Free demandant le 2e chapitre (seul le 1er est offert)", async () => {
+      mockGetCourseById.mockResolvedValue(FAKE_COURSE_MULTI);
+      currentSupabaseMock = makeSupabaseMock(okRateLimit, null);
+
+      const response = await callRoute({ ...VALID_BODY, currentChapterIndex: 1 });
+
+      expect(response.status).toBe(403);
+      expect(mockAnthropicStream).not.toHaveBeenCalled();
     });
 
     it("ne transmet jamais le contenu d'un chapitre verrouillé au contexte de l'IA, même indirectement", async () => {
@@ -345,11 +355,11 @@ describe("POST /api/chat (vrai route.ts + vrai rate-limit.ts)", () => {
       currentSupabaseMock = makeSupabaseMock(okRateLimit, null);
 
       // Le seul chapitre que ce Free peut légitimement demander ici est le
-      // chapitre 1 (dernier débloqué) : on vérifie que le prompt système
+      // chapitre 0 (le chapitre offert) : on vérifie que le prompt système
       // envoyé à Anthropic ne contient AUCUN des marqueurs du chapitre 2
       // (verrouillé), ni dans le contenu "actuel" ni dans un éventuel
       // résumé des chapitres "déjà vus".
-      await callRoute({ ...VALID_BODY, currentChapterIndex: 1 });
+      await callRoute({ ...VALID_BODY, currentChapterIndex: 0 });
 
       expect(mockAnthropicStream).toHaveBeenCalledTimes(1);
       const call = mockAnthropicStream.mock.calls[0][0] as { system: string };

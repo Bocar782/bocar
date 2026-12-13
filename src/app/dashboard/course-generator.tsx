@@ -54,7 +54,13 @@ type PlanContext = {
   estimatedMinutes: number;
 };
 
-type ServerPlan = { analysis: Analysis; verifiedExamples: VerifiedExample[]; programme: Programme };
+type ServerPlan = {
+  analysis: Analysis;
+  verifiedExamples: VerifiedExample[];
+  programme: Programme;
+  /** Réponses au diagnostic : toute la formation est rédigée à partir d'elles. */
+  diagnosticAnswers?: DiagnosticAnswer[];
+};
 
 // Repères de parcours (purement visuels) : les 4 grandes phases réelles du
 // state machine ci-dessus, jamais un détail interne inventé — le
@@ -281,6 +287,10 @@ export function CourseGenerator({
   const [diagnosticAnswers, setDiagnosticAnswers] = useState<DiagnosticAnswer[]>([]);
   const [currentQuestion, setCurrentQuestion] = useState<DiagnosticQuestion | null>(null);
   const [diagnosticChoice, setDiagnosticChoice] = useState<string>("");
+  // Réponse écrite à la place des choix proposés (plus précise quand aucun ne correspond).
+  const [customAnswer, setCustomAnswer] = useState<string>("");
+  // Question suivante en préparation : la question actuelle reste affichée.
+  const [loadingNextQuestion, setLoadingNextQuestion] = useState(false);
 
   // --- Plan proposé, modifiable ---
   const [plan, setPlan] = useState<PlanContext | null>(null);
@@ -393,14 +403,14 @@ export function CourseGenerator({
   }
 
   async function answerDiagnosticQuestion(answerText: string) {
-    if (!currentQuestion || !answerText.trim()) return;
+    if (!currentQuestion || !answerText.trim() || loadingNextQuestion) return;
     const nextAnswers: DiagnosticAnswer[] = [
       ...diagnosticAnswers,
       { questionId: currentQuestion.id, question: currentQuestion.question, answer: answerText.trim() },
     ];
-    setDiagnosticAnswers(nextAnswers);
-    setDiagnosticChoice("");
-    setStatus("building_plan");
+    // La question actuelle reste à l'écran pendant que Tavyra prépare la
+    // suivante (jamais l'écran « Préparation du plan » entre deux questions).
+    setLoadingNextQuestion(true);
     setError(null);
     try {
       const response = await fetch("/api/courses/plan", {
@@ -417,9 +427,14 @@ export function CourseGenerator({
         setUnclearTopicNotice(
           `Je ne suis pas sûre de comprendre ce que tu veux apprendre avec « ${topic.trim()} ». Peux-tu préciser ou reformuler ton sujet ?`,
         );
+        setLoadingNextQuestion(false);
         setStatus("idle");
         return;
       }
+      setDiagnosticAnswers(nextAnswers);
+      setDiagnosticChoice("");
+      setCustomAnswer("");
+      setLoadingNextQuestion(false);
       if (payload.question) {
         setCurrentQuestion(payload.question as DiagnosticQuestion);
         setStatus("diagnostic");
@@ -427,13 +442,15 @@ export function CourseGenerator({
         await buildPlan(nextAnswers);
       }
     } catch (err) {
+      // Réponse conservée : la personne peut simplement réessayer.
+      setLoadingNextQuestion(false);
       setError(err instanceof Error ? err.message : "Une erreur est survenue.");
       setStatus("diagnostic");
     }
   }
 
-  // Migration 0031 : le plan gratuit reçoit le PREMIER MODULE d'une vraie
-  // formation (buildFreeCourse ci-dessous), une fois par compte et dans la
+  // Migration 0031 : le plan gratuit reçoit le PREMIER CHAPITRE d'une vraie
+  // formation, avec exercice et mini-quiz (buildFreeCourse ci-dessous), une fois par compte et dans la
   // limite des essais gratuits du jour (plafond fixé côté serveur, voir
   // free-trial.ts : la crainte du Prompt 06.37 — "si je fais 1M de vues et
   // que 10% testent en gratuit, ça tuera mon crédit" — reste couverte).
@@ -474,8 +491,8 @@ export function CourseGenerator({
     }, FREE_TEASER_STEP_MS);
   }
 
-  // Plan gratuit : le plan est construit puis la génération du premier
-  // module démarre aussitôt (pas d'étape de révision ni d'ajustement, qui
+  // Plan gratuit : le plan est construit puis la génération du chapitre
+  // offert démarre aussitôt (pas d'étape de révision ni d'ajustement, qui
   // coûteraient des appels d'IA supplémentaires).
   async function buildFreeCourse(answers: DiagnosticAnswer[]) {
     setStatus("building_plan");
@@ -497,7 +514,12 @@ export function CourseGenerator({
       const built = payload as PlanContext;
       await startGeneration({
         topic: topic.trim(),
-        plan: { analysis: built.analysis, verifiedExamples: built.verifiedExamples, programme: built.programme },
+        plan: {
+          analysis: built.analysis,
+          verifiedExamples: built.verifiedExamples,
+          programme: built.programme,
+          diagnosticAnswers: answers,
+        },
       });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Une erreur est survenue.");
@@ -784,7 +806,12 @@ export function CourseGenerator({
     if (!plan || status !== "plan_review") return;
     await startGeneration({
       topic: topic.trim(),
-      plan: { analysis: plan.analysis, verifiedExamples: plan.verifiedExamples, programme: plan.programme },
+      plan: {
+        analysis: plan.analysis,
+        verifiedExamples: plan.verifiedExamples,
+        programme: plan.programme,
+        diagnosticAnswers,
+      },
     });
   }
 
@@ -892,7 +919,7 @@ export function CourseGenerator({
         </p>
         <p className="mt-2 text-sm leading-relaxed text-foreground-muted">
           {locked
-            ? "Le plan gratuit offre 25 % d'une formation. Passe au Pro pour débloquer la suite et créer d'autres formations."
+            ? "Le plan gratuit offre 1 formation (son premier chapitre, avec exercice et mini-quiz). Passe au Pro pour débloquer la suite et créer d'autres formations."
             : "Tu as utilisé tes formations pour cette période de facturation. Le quota se réinitialise automatiquement à ton prochain renouvellement."}
         </p>
         {locked && (
@@ -911,7 +938,9 @@ export function CourseGenerator({
 
   if (status === "diagnostic" && currentQuestion) {
     const isChoice = currentQuestion.type === "single_choice" && !!currentQuestion.choices;
-    const canAdvance = diagnosticChoice.trim().length > 0;
+    // Choix proposé, ou réponse écrite à la place (prioritaire si remplie).
+    const answerText = isChoice ? customAnswer.trim() || diagnosticChoice : diagnosticChoice;
+    const canAdvance = answerText.trim().length > 0 && !loadingNextQuestion;
 
     return (
       <div className="w-full max-w-2xl">
@@ -921,17 +950,17 @@ export function CourseGenerator({
         {/* Progression : une pastille par réponse déjà donnée + la question
             en cours — jamais un total fixe annoncé (diagnostic adaptatif). */}
         <div className="mb-4 flex items-center gap-1.5" aria-hidden>
-          {diagnosticAnswers.map((a) => (
-            <span key={a.questionId} className="bg-brand h-1.5 w-8 rounded-full" />
+          {diagnosticAnswers.map((a, i) => (
+            <span key={`${i}-${a.questionId}`} className="bg-brand h-1.5 w-8 rounded-full" />
           ))}
           <span className="h-1.5 w-8 animate-pulse rounded-full bg-accent-violet/50" />
         </div>
 
         {diagnosticAnswers.length > 0 && (
           <ol className="mb-4 flex flex-wrap gap-2">
-            {diagnosticAnswers.map((a) => (
+            {diagnosticAnswers.map((a, i) => (
               <li
-                key={a.questionId}
+                key={`${i}-${a.questionId}`}
                 className="flex max-w-full items-center gap-2 rounded-xl border border-border-subtle bg-background-card/80 px-3 py-1.5 text-xs"
               >
                 <span className="text-accent-violet-light">✓</span>
@@ -955,7 +984,7 @@ export function CourseGenerator({
                 Diagnostic Tavyra · Question {diagnosticAnswers.length + 1}
               </p>
               <p className="text-xs text-foreground-muted">
-                Pour caler cette formation sur ton niveau réel
+                Chaque réponse façonne ta formation
               </p>
             </div>
           </div>
@@ -967,13 +996,17 @@ export function CourseGenerator({
           {isChoice ? (
             <div className="relative mt-6 flex flex-col gap-2.5">
               {currentQuestion.choices!.map((choice, index) => {
-                const active = diagnosticChoice === choice;
+                const active = diagnosticChoice === choice && !customAnswer.trim();
                 return (
                   <button
                     key={choice}
                     type="button"
-                    onClick={() => setDiagnosticChoice(choice)}
-                    aria-pressed={active}
+                    disabled={loadingNextQuestion}
+                    onClick={() => {
+                      setDiagnosticChoice(choice);
+                      setCustomAnswer("");
+                    }}
+                    aria-pressed={active && !customAnswer.trim()}
                     className={`group flex w-full items-center gap-3.5 rounded-xl border px-4 py-3.5 text-left text-sm transition-all duration-200 active:scale-[0.99] ${
                       active
                         ? "border-accent-violet/70 bg-accent-violet/[0.12] text-foreground"
@@ -993,11 +1026,22 @@ export function CourseGenerator({
                   </button>
                 );
               })}
+              <input
+                type="text"
+                value={customAnswer}
+                disabled={loadingNextQuestion}
+                onChange={(e) => setCustomAnswer(e.target.value.slice(0, MAX_ANSWER_LENGTH))}
+                maxLength={MAX_ANSWER_LENGTH}
+                placeholder="Aucune ne te correspond ? Écris ta réponse…"
+                aria-label="Écrire ta propre réponse"
+                className="mt-1 w-full rounded-xl border border-dashed border-border-subtle bg-transparent px-4 py-3 text-sm text-foreground placeholder:text-foreground-muted/70 focus:border-accent-violet/60 focus:outline-none focus:ring-4 focus:ring-accent-violet/10"
+              />
             </div>
           ) : (
             <div className="relative mt-6">
               <textarea
                 value={diagnosticChoice}
+                disabled={loadingNextQuestion}
                 onChange={(e) => setDiagnosticChoice(e.target.value.slice(0, MAX_ANSWER_LENGTH))}
                 maxLength={MAX_ANSWER_LENGTH}
                 rows={3}
@@ -1009,14 +1053,24 @@ export function CourseGenerator({
 
           <div className="relative mt-7 flex items-center justify-between gap-3 border-t border-border-subtle pt-5">
             <p className="text-xs text-foreground-muted">
-              {locked ? "Diagnostic 100 % gratuit" : "Quelques questions seulement"}
+              {locked ? "Diagnostic 100 % gratuit" : "Plus tu es précis, plus ta formation l'est"}
             </p>
             <Button
               type="button"
               disabled={!canAdvance}
-              onClick={() => answerDiagnosticQuestion(diagnosticChoice)}
+              onClick={() => answerDiagnosticQuestion(answerText)}
             >
-              Question suivante →
+              {loadingNextQuestion ? (
+                <>
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" aria-hidden className="motion-safe:animate-spin">
+                    <circle cx="12" cy="12" r="9" stroke="currentColor" strokeOpacity="0.3" strokeWidth="3" />
+                    <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+                  </svg>
+                  Tavyra analyse ta réponse…
+                </>
+              ) : (
+                "Question suivante →"
+              )}
             </Button>
           </div>
         </div>
