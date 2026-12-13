@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { Button } from "@/components/ui/button";
+import { CheckoutButton } from "@/components/checkout-link";
 import { TESTIMONIALS } from "@/components/marketing/testimonials";
 import {
   FREE_PLAN_FEATURES,
@@ -105,9 +105,9 @@ export function ProUpsellPanel() {
       </div>
 
       <div className="relative mt-7 flex flex-col items-center gap-2">
-        <Button href="/checkout" className="w-full sm:w-auto sm:px-10">
+        <CheckoutButton className="w-full sm:w-auto sm:px-10">
           Passer au Pro · {price} €/mois
-        </Button>
+        </CheckoutButton>
         <p className="text-[11px] text-foreground-muted">
           Paiement sécurisé via Stripe · Résiliation en un clic, à tout moment
         </p>

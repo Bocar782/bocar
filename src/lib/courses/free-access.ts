@@ -1,18 +1,35 @@
-import { FREE_PLAN_UNLOCKED_CHAPTERS } from "./plan";
 import type { GeneratedCourse } from "./schemas";
 
 /**
- * Nombre de leçons lisibles sur le plan gratuit (migration 0031) : tout le
- * premier module (ses leçons et son quiz), quand la formation compte
- * plusieurs modules. Une ancienne formation à un seul module garde la
- * règle d'origine (les 2 premières leçons), pour ne jamais débloquer toute
- * une formation d'un coup. Utilisé à la fois côté serveur (access.ts, ce
- * qui est réellement envoyé au navigateur) et pour l'affichage.
+ * Part d'une formation offerte sur le plan gratuit : 25 % des leçons
+ * (demande explicite), arrondi au-dessus. Une formation compte entre 6 et
+ * 20 leçons (2 à 4 modules de 3 à 5 leçons) : 2 à 5 leçons offertes.
  */
-export function freeUnlockedChapterCount(course: Pick<GeneratedCourse, "chapters" | "modules">): number {
-  const modules = course.modules ?? [];
-  if (modules.length >= 2 && modules[0].chapters.length > 0) {
-    return Math.min(modules[0].chapters.length, course.chapters.length);
-  }
-  return Math.min(FREE_PLAN_UNLOCKED_CHAPTERS, course.chapters.length);
+export const FREE_PREVIEW_PERCENT = 25;
+
+/** Nombre de leçons offertes pour une formation de `totalChapters` leçons (au moins une). */
+export function freePreviewChapterCount(totalChapters: number): number {
+  if (totalChapters <= 0) return 0;
+  return Math.min(totalChapters, Math.max(1, Math.ceil((totalChapters * FREE_PREVIEW_PERCENT) / 100)));
+}
+
+/**
+ * Leçons lisibles sur le plan gratuit : les 25 % premières, générées pour
+ * la formation gratuite (génération limitée à cette part, voir
+ * `plannedChapterPlans` dans generate.ts) et appliquées de la même façon
+ * à toute autre formation d'un compte gratuit. Utilisé à la fois côté
+ * serveur (access.ts, ce qui est réellement envoyé au navigateur) et pour
+ * l'affichage.
+ */
+export function freeUnlockedChapterCount(course: Pick<GeneratedCourse, "chapters">): number {
+  return freePreviewChapterCount(course.chapters.length);
+}
+
+/**
+ * Formation partielle ouverte par un abonné : nombre de leçons déjà
+ * rédigées en tête de formation (la suite est encore vide, à générer).
+ */
+export function generatedChapterCount(course: Pick<GeneratedCourse, "chapters">): number {
+  const firstEmpty = course.chapters.findIndex((chapter) => !chapter.explanation.trim());
+  return firstEmpty === -1 ? course.chapters.length : firstEmpty;
 }

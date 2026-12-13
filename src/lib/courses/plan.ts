@@ -4,7 +4,6 @@ import { countGenerationsSince, countTotalGenerations } from "./persist";
 
 // Règles du plan gratuit / Pro.
 export const FREE_PLAN_COURSE_LIMIT = 1; // à vie
-export const FREE_PLAN_UNLOCKED_CHAPTERS = 2;
 export const PRO_PLAN_PRICE_EUR = 9.99;
 
 // Plan Expert (migration 0027) : prix Stripe STRIPE_EXPERT_PRICE_ID,
@@ -31,9 +30,9 @@ export const PRO_PLAN_MONTHLY_ANALYSIS_LIMIT = 10;
 //
 // Chaque ligne correspond à une restriction/fonctionnalité RÉELLEMENT
 // appliquée dans le code, vérifiée avant rédaction (Prompt 05.13) :
-// - Le verrouillage des chapitres/quiz au-delà de FREE_PLAN_UNLOCKED_CHAPTERS
-//   est appliqué dans course-view.tsx (CourseView, `locked`/`isLockedForThisCourse`)
-//   et ne concerne que les formations générées avant le Prompt 06.37.
+// - Le verrouillage des leçons/quiz au-delà des 25 % offerts
+//   (freeUnlockedChapterCount, free-access.ts) est appliqué côté serveur
+//   (access.ts) et à l'affichage (course-view.tsx).
 // - Le chat (chapter-chat.tsx) reste disponible sur le plan gratuit, mais
 //   seulement dans le contexte des chapitres débloqués (`maxChapterIndex`,
 //   voir course-generator.tsx / dashboard/formations/[id]/page.tsx) : ce
@@ -44,13 +43,13 @@ export const PRO_PLAN_MONTHLY_ANALYSIS_LIMIT = 10;
 //   dans le code : ce n'est donc jamais listé ici comme un avantage Pro à
 //   part entière, seulement une conséquence du quota de formations/mois.
 // - Migration 0031 (remplace le Prompt 06.37, où le plan gratuit ne
-//   générait plus aucune formation) : le plan gratuit reçoit le PREMIER
-//   MODULE d'une vraie formation (leçons + quiz), une fois par compte ; la
-//   suite est générée après l'abonnement. Ce texte ne promet jamais la
-//   formation complète sur le plan gratuit.
+//   générait plus aucune formation) : le plan gratuit reçoit les 25 %
+//   premiers d'une vraie formation (les premières leçons), une fois par
+//   compte ; la suite est générée après l'abonnement. Ce texte ne promet
+//   jamais la formation complète sur le plan gratuit.
 export const FREE_PLAN_FEATURES: readonly string[] = [
   "Quiz de diagnostic personnalisé, 100 % gratuit",
-  "Le premier module de ta formation offert (leçons + quiz)",
+  "25 % de ta formation offerts : ses premières leçons, rédigées pour toi",
 ];
 
 /** Limite affichée séparément (ton visuel "—" plutôt que "✓") sur les deux pages. */

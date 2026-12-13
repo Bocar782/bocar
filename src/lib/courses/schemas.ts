@@ -409,9 +409,9 @@ export type GeneratedCourse = {
   keyPoints: string[];
   quiz: QuizQuestion[];
   /**
-   * Formation du plan gratuit dont seul le premier module est généré
-   * (migration 0031) : les leçons des modules suivants existent (titres)
-   * mais sont vides, le résumé et le quiz final n'existent pas encore.
+   * Formation du plan gratuit dont seules les 25 % premières leçons sont
+   * générées (migration 0031) : les leçons suivantes existent (titres) mais
+   * sont vides, le résumé et le quiz final n'existent pas encore.
    * La suite est générée après l'abonnement.
    */
   isPartial?: boolean;

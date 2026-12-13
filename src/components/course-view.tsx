@@ -2,10 +2,12 @@
 
 import { useState } from "react";
 import type { GeneratedCourse, GeneratedModule } from "@/lib/courses/schemas";
-import { freeUnlockedChapterCount } from "@/lib/courses/free-access";
+import { FREE_PREVIEW_PERCENT, freeUnlockedChapterCount, generatedChapterCount } from "@/lib/courses/free-access";
+import { PRO_PLAN_PRICE_EUR } from "@/lib/courses/plan";
 import { setLessonCompletion } from "@/lib/courses/progress-actions";
 import { Button } from "./ui/button";
 import { Card } from "./ui/card";
+import { CheckoutButton } from "./checkout-link";
 import { ContinueGenerationCard } from "./continue-generation-card";
 import { CourseSidebar } from "./course-sidebar";
 import { ExerciseBlock } from "./exercise-block";
@@ -232,12 +234,15 @@ function LockedPreview({
             {hasQuiz ? " + le quiz final" : ""} t&apos;attendent
           </p>
           <p className="max-w-sm text-sm text-foreground-muted">
-            Tu as terminé le premier module offert. Débloque la suite de ta
-            formation pour continuer ta lecture et valider tes acquis.
+            Tu as lu les {FREE_PREVIEW_PERCENT} % offerts de ta formation. Passe au
+            plan Pro pour débloquer la suite et valider tes acquis.
           </p>
-          <Button href="/pricing" className="mt-2">
-            Débloquer la suite de ta formation
-          </Button>
+          <CheckoutButton className="mt-2">
+            Passer au Pro · {PRO_PLAN_PRICE_EUR.toFixed(2).replace(".", ",")} €/mois
+          </CheckoutButton>
+          <p className="text-xs text-foreground-muted">
+            Paiement sécurisé via Stripe · résiliable à tout moment
+          </p>
         </div>
       </Card>
 
@@ -265,7 +270,7 @@ export function CourseView({
 }: {
   course: GeneratedCourse;
   courseId?: string | null;
-  /** Plan gratuit : flouter tout ce qui suit les premiers chapitres. */
+  /** Plan gratuit : flouter tout ce qui suit les 25 % offerts. */
   locked?: boolean;
 }) {
   // État local optimiste : reflète immédiatement un clic sur "Marquer comme
@@ -319,12 +324,17 @@ export function CourseView({
       ? course.modules
       : [{ position: 0, title: "Contenu de la formation", chapters: course.chapters }];
 
-  // Plan gratuit : tout le premier module est lisible (migration 0031).
+  // Plan gratuit : les 25 % premières leçons sont lisibles (migration 0031).
   // Formation partielle ouverte par un abonné : la suite n'est pas encore
   // générée, ses leçons (vides) laissent place au bouton de génération.
   const partialPending = !locked && course.isPartial === true;
-  const unlockedCount =
-    locked || partialPending ? freeUnlockedChapterCount(course) : course.chapters.length;
+  // `generatedChapterCount` : jamais une leçon « débloquée » mais encore
+  // vide (formation partielle créée avec l'ancienne règle du premier module).
+  const unlockedCount = locked
+    ? Math.min(freeUnlockedChapterCount(course), generatedChapterCount(course))
+    : partialPending
+      ? generatedChapterCount(course)
+      : course.chapters.length;
   const maxChapterIndex = locked || partialPending ? unlockedCount - 1 : undefined;
 
   // Séquence de blocs à afficher, module par module : les leçons de ce

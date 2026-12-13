@@ -36,11 +36,12 @@ function question(id: string, correctChoiceIndex = 0): QuizQuestion {
   };
 }
 
-// Formation à 4 chapitres répartis sur 2 modules (2 chapitres chacun), avec
+// Formation à 8 chapitres répartis sur 2 modules (2 puis 6 chapitres), avec
 // un quiz par module et un quiz final — scénario représentatif utilisé par
-// plusieurs tests ci-dessous.
+// plusieurs tests ci-dessous. Plan gratuit : 25 % de 8 = 2 chapitres, soit
+// exactement le module 1.
 function makeCourse(): GeneratedCourse {
-  const chapters = [chapter(0), chapter(1), chapter(2), chapter(3)];
+  const chapters = Array.from({ length: 8 }, (_, i) => chapter(i));
   return {
     topic: "Sujet",
     title: "Formation test",
@@ -51,7 +52,7 @@ function makeCourse(): GeneratedCourse {
     chapters,
     modules: [
       { position: 0, title: "Module 1", chapters: [chapters[0], chapters[1]], quizId: "quiz-m1", quiz: [question("m1-q1")] },
-      { position: 1, title: "Module 2", chapters: [chapters[2], chapters[3]], quizId: "quiz-m2", quiz: [question("m2-q1")] },
+      { position: 1, title: "Module 2", chapters: chapters.slice(2), quizId: "quiz-m2", quiz: [question("m2-q1")] },
     ],
     summary: "Résumé complet de la formation",
     keyPoints: ["Point clé 1", "Point clé 2"],
@@ -63,23 +64,23 @@ function makeCourse(): GeneratedCourse {
 describe("computeCourseAccess", () => {
   it("plan Pro : rien n'est verrouillé", () => {
     const access = computeCourseAccess(makeCourse(), false);
-    expect(access.unlockedCount).toBe(4);
+    expect(access.unlockedCount).toBe(8);
     expect(access.lockedChapterPositions.size).toBe(0);
     expect(access.lockedModulePositions.size).toBe(0);
     expect(access.finalLocked).toBe(false);
   });
 
-  it("plan Free : seuls les FREE_PLAN_UNLOCKED_CHAPTERS (2) premiers chapitres sont débloqués", () => {
+  it("plan Free : seuls les 25 % premiers chapitres (2 sur 8) sont débloqués", () => {
     const access = computeCourseAccess(makeCourse(), true);
     expect(access.unlockedCount).toBe(2);
-    expect(access.lockedChapterPositions).toEqual(new Set([2, 3]));
+    expect(access.lockedChapterPositions).toEqual(new Set([2, 3, 4, 5, 6, 7]));
   });
 
   it("plan Free : le quiz du module entièrement avant la frontière reste débloqué", () => {
     const access = computeCourseAccess(makeCourse(), true);
     // Module 1 (chapitres 0 et 1) est entièrement dans la zone gratuite.
     expect(access.lockedModulePositions.has(0)).toBe(false);
-    // Module 2 (chapitres 2 et 3) est entièrement verrouillé.
+    // Module 2 (chapitres 2 à 7) est entièrement verrouillé.
     expect(access.lockedModulePositions.has(1)).toBe(true);
   });
 
@@ -94,15 +95,15 @@ describe("computeCourseAccess", () => {
       quiz: [],
     };
     const access = computeCourseAccess(course, true);
-    // Chapitre 2 (position >= 2) verrouille tout le reste du module, y
-    // compris le quiz de CE module, même si ses chapitres 0 et 1 étaient
-    // débloqués.
-    expect(access.lockedChapterPositions).toEqual(new Set([2]));
+    // 25 % de 3 chapitres = 1 : le chapitre 1 verrouille tout le reste du
+    // module, y compris le quiz de CE module, même si son chapitre 0 était
+    // débloqué.
+    expect(access.lockedChapterPositions).toEqual(new Set([1, 2]));
     expect(access.lockedModulePositions.has(0)).toBe(true);
   });
 
   it("plan Free : le quiz final est TOUJOURS verrouillé dès qu'il existe, même pour une formation entièrement dans la zone gratuite", () => {
-    const chapters = [chapter(0), chapter(1)]; // exactement FREE_PLAN_UNLOCKED_CHAPTERS : aucun chapitre verrouillé.
+    const chapters = [chapter(0)]; // 25 % d'un seul chapitre = ce chapitre : aucun chapitre verrouillé.
     const course: GeneratedCourse = {
       ...makeCourse(),
       chapters,
@@ -115,7 +116,7 @@ describe("computeCourseAccess", () => {
   });
 
   it("plan Free : sans aucun quiz final et aucun chapitre verrouillé, rien n'est verrouillé", () => {
-    const chapters = [chapter(0), chapter(1)];
+    const chapters = [chapter(0)];
     const course: GeneratedCourse = {
       ...makeCourse(),
       chapters,

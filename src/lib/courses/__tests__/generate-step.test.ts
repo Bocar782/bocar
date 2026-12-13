@@ -9,7 +9,10 @@ import {
   CourseGenerationError,
   decideNextCourseStep,
   EMPTY_COURSE_PROGRESS,
+  isFreePreview,
   performCourseStepUnit,
+  plannedChapterPlans,
+  plannedModuleIndexes,
   stageForCourseUnit,
   type CourseStepInput,
   type CourseStepProgress,
@@ -241,5 +244,84 @@ describe("assembleCourseFromProgress (vraie fonction)", () => {
       finalQuiz: [],
     };
     expect(() => assembleCourseFromProgress(INPUT, progress)).toThrow(CourseGenerationError);
+  });
+});
+
+describe("plan gratuit : 25 % de la formation (scope « free_preview »)", () => {
+  const chapterAt = (i: number) => ({
+    position: i,
+    title: `Leçon ${i}`,
+    explanation: "Texte",
+    keyTakeaway: "x",
+    example: { isReal: false, description: "x", sourceUrl: null, sourceTitle: null },
+    exercise: null,
+  });
+  // 4 modules × 3 leçons = 12 leçons → 3 offertes : tout le module 1.
+  const FOUR_MODULES: CourseStepInput = {
+    ...INPUT,
+    scope: "free_preview",
+    programme: makeProgramme([1, 2, 3, 4].map((n) => makeModule(`Module ${n}`, `Objectif ${n}`, 3))),
+  };
+  // 2 modules × 5 leçons = 10 leçons → 3 offertes : une partie du module 1.
+  const TWO_MODULES: CourseStepInput = {
+    ...INPUT,
+    scope: "free_preview",
+    programme: makeProgramme([makeModule("Module 1", "Objectif 1", 5), makeModule("Module 2", "Objectif 2", 5)]),
+  };
+
+  it("ne prévoit que les 25 % premières leçons, arrondi au-dessus", () => {
+    expect(plannedChapterPlans(FOUR_MODULES).map((plan) => plan.globalIndex)).toEqual([0, 1, 2]);
+    expect(plannedChapterPlans(TWO_MODULES).map((plan) => plan.globalIndex)).toEqual([0, 1, 2]);
+    expect(plannedChapterPlans({ ...INPUT, scope: "free_preview" }).map((plan) => plan.globalIndex)).toEqual([0, 1]);
+    expect(plannedChapterPlans(INPUT)).toHaveLength(6);
+  });
+
+  it("ne prévoit le quiz d'un module que si toutes ses leçons sont offertes", () => {
+    expect(plannedModuleIndexes(FOUR_MODULES)).toEqual([0]);
+    expect(plannedModuleIndexes(TWO_MODULES)).toEqual([]);
+    expect(plannedModuleIndexes(INPUT)).toEqual([0, 1]);
+  });
+
+  it("traite l'ancienne valeur « first_module » comme le plan gratuit actuel", () => {
+    const legacy: CourseStepInput = { ...FOUR_MODULES, scope: "first_module" };
+    expect(isFreePreview(legacy)).toBe(true);
+    expect(plannedChapterPlans(legacy).map((plan) => plan.globalIndex)).toEqual([0, 1, 2]);
+  });
+
+  it("enchaîne leçons offertes → quiz du module couvert → assemblage, sans résumé ni quiz final", () => {
+    expect(decideNextCourseStep(FOUR_MODULES, EMPTY_COURSE_PROGRESS)).toEqual({ kind: "chapter", globalIndex: 0 });
+    const withChapters: CourseStepProgress = {
+      stage: "chapitres",
+      chapters: { "0": chapterAt(0), "1": chapterAt(1), "2": chapterAt(2) },
+      moduleQuizzes: {},
+    };
+    expect(decideNextCourseStep(FOUR_MODULES, withChapters)).toEqual({ kind: "moduleQuiz", moduleIndex: 0 });
+    expect(decideNextCourseStep(FOUR_MODULES, { ...withChapters, moduleQuizzes: { "0": [] } })).toEqual({ kind: "assemble" });
+    expect(decideNextCourseStep(TWO_MODULES, withChapters)).toEqual({ kind: "assemble" });
+  });
+
+  it("assemble une formation partielle : leçons offertes remplies, les autres vides, sans résumé ni quiz final", () => {
+    const course = assembleCourseFromProgress(TWO_MODULES, {
+      stage: "assemblage",
+      chapters: { "0": chapterAt(0), "1": chapterAt(1), "2": chapterAt(2) },
+      moduleQuizzes: {},
+    });
+    expect(course.isPartial).toBe(true);
+    expect(course.chapters).toHaveLength(10);
+    expect(course.chapters.slice(0, 3).every((c) => c.explanation === "Texte")).toBe(true);
+    expect(course.chapters.slice(3).every((c) => c.explanation === "")).toBe(true);
+    expect(course.chapters[3].title).toBe("Leçon 4 de Module 1");
+    expect(course.summary).toBe("");
+    expect(course.quiz).toEqual([]);
+  });
+
+  it("refuse d'assembler si une leçon offerte manque", () => {
+    expect(() =>
+      assembleCourseFromProgress(TWO_MODULES, {
+        stage: "assemblage",
+        chapters: { "0": chapterAt(0), "1": chapterAt(1) },
+        moduleQuizzes: {},
+      }),
+    ).toThrow(CourseGenerationError);
   });
 });

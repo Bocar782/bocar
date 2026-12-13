@@ -28,11 +28,11 @@ const FAKE_COURSE: GeneratedCourse = {
   quiz: [],
 };
 
-// Formation à 3 chapitres (position 0/1/2) pour les tests de verrouillage
-// E2 (Prompt 05.17.2) : avec FREE_PLAN_UNLOCKED_CHAPTERS = 2, seuls les
-// chapitres 0 et 1 sont débloqués pour un utilisateur Free — le chapitre 2
-// contient un marqueur unique pour prouver qu'il n'atteint jamais le
-// contexte envoyé à Anthropic.
+// Formation à 8 chapitres (positions 0 à 7) pour les tests de verrouillage
+// E2 (Prompt 05.17.2) : le plan gratuit débloque 25 % des chapitres (2 sur
+// 8), seuls les chapitres 0 et 1 sont donc lisibles pour un utilisateur
+// Free — le chapitre 2 contient un marqueur unique pour prouver qu'il
+// n'atteint jamais le contexte envoyé à Anthropic.
 const FAKE_COURSE_MULTI: GeneratedCourse = {
   ...FAKE_COURSE,
   chapters: [
@@ -62,6 +62,13 @@ const FAKE_COURSE_MULTI: GeneratedCourse = {
         sourceTitle: null,
       },
     },
+    ...[3, 4, 5, 6, 7].map((position) => ({
+      position,
+      title: `Chapitre ${position + 1}`,
+      explanation: `Explication du chapitre ${position + 1}`,
+      keyTakeaway: `Retenir ${position + 1}`,
+      example: { isReal: false, description: `Exemple ${position + 1}`, sourceUrl: null, sourceTitle: null },
+    })),
   ],
 };
 
@@ -312,7 +319,7 @@ describe("POST /api/chat (vrai route.ts + vrai rate-limit.ts)", () => {
       const response = await callRoute({
         ...VALID_BODY,
         courseId: VALID_BODY.courseId,
-        currentChapterIndex: 2, // verrouillé : FREE_PLAN_UNLOCKED_CHAPTERS = 2 (positions 0 et 1 seulement).
+        currentChapterIndex: 2, // verrouillé : 25 % de 8 chapitres = positions 0 et 1 seulement.
       });
 
       expect(response.status).toBe(403);

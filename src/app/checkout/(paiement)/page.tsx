@@ -71,7 +71,7 @@ export default async function CheckoutPage(props: PageProps<"/checkout">) {
   }
 
   return (
-    <div data-theme="light" className="flex min-h-screen flex-col bg-background">
+    <div data-theme="light" className="flex min-h-screen flex-col bg-background text-foreground">
       <header className="flex items-center justify-between border-b border-border-subtle px-6 py-4 sm:px-10">
         <Link href="/dashboard" className="flex items-center gap-2">
           <BrandMark size={32} />

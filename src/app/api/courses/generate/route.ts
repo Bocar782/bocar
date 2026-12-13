@@ -8,7 +8,7 @@ import {
   CourseGenerationError,
   decideNextCourseStep,
   EMPTY_COURSE_PROGRESS,
-  isFirstModuleOnly,
+  isFreePreview,
   performCourseStepUnit,
   plannedChapterPlans,
   plannedModuleIndexes,
@@ -89,9 +89,9 @@ const StepBodySchema = z.object({
   reservationId: z.string().uuid(),
 });
 
-// Suite d'une formation partielle (plan gratuit, premier module seulement),
-// une fois l'utilisateur abonné : génère les modules restants, le résumé et
-// le quiz final dans la MÊME formation.
+// Suite d'une formation partielle (plan gratuit, 25 % premiers seulement),
+// une fois l'utilisateur abonné : génère les leçons restantes, les quiz, le
+// résumé et le quiz final dans la MÊME formation.
 const ContinueBodySchema = z.object({
   action: z.literal("continue"),
   courseId: z.string().uuid(),
@@ -139,10 +139,11 @@ async function handleStart(
   body: z.infer<typeof StartBodySchema>,
 ) {
   // Plan gratuit (migration 0031, remplace le blocage total des Prompts
-  // 06.37/06.40) : une seule formation à vie, dont seul le PREMIER module
-  // est généré (scope "first_module", fixé ici, jamais par le client), à
-  // partir du plan construit par /api/courses/plan, et dans la limite des
-  // essais gratuits du jour. Vérifié côté serveur, pas seulement dans l'UI.
+  // 06.37/06.40) : une seule formation à vie, dont seules les 25 %
+  // premières leçons sont générées (scope "free_preview", fixé ici, jamais
+  // par le client), à partir du plan construit par /api/courses/plan, et
+  // dans la limite des essais gratuits du jour. Vérifié côté serveur, pas
+  // seulement dans l'UI.
   const isFree = await isOnFreePlan(supabase, userId);
   if (isFree) {
     if (!body.plan) {
@@ -223,7 +224,7 @@ async function handleStart(
         return NextResponse.json(FREE_TRIAL_UNAVAILABLE, { status: 403 });
       }
     }
-    courseInput = { ...courseInput, scope: "first_module" };
+    courseInput = { ...courseInput, scope: "free_preview" };
   }
 
   const parsedInput = CourseStepInputSchema.safeParse(courseInput);
@@ -296,8 +297,8 @@ async function handleContinue(
     );
   }
 
-  // Premier module déjà généré, repris tel quel (jamais régénéré) : les
-  // leçons non vides et les quiz de module existants.
+  // Début déjà généré (leçons offertes), repris tel quel (jamais
+  // régénéré) : les leçons non vides et les quiz de module existants.
   const seedChapters: Record<string, unknown> = {};
   for (const chapter of partial.course.chapters) {
     if (chapter.explanation.trim()) seedChapters[String(chapter.position)] = chapter;
@@ -424,7 +425,7 @@ async function handleStep(
           supabase,
           course,
           reservationId,
-          isFirstModuleOnly(input)
+          isFreePreview(input)
             ? {
                 generationInput: {
                   topic: input.topic,
@@ -475,7 +476,7 @@ async function handleStep(
       // leçons (déjà toutes rédigées à ce stade) : ils sont produits EN
       // PARALLÈLE dans une seule requête au lieu d'une requête chacun.
       const units: CourseStepUnit[] = [];
-      if (!isFirstModuleOnly(input) && !progress.summary) units.push({ kind: "summary" });
+      if (!isFreePreview(input) && !progress.summary) units.push({ kind: "summary" });
       for (const moduleIndex of plannedModuleIndexes(input)) {
         if (!(String(moduleIndex) in progress.moduleQuizzes)) {
           units.push({ kind: "moduleQuiz", moduleIndex });

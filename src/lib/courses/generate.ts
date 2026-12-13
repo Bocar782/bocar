@@ -3,6 +3,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
 import { createAnthropicClient } from "@/lib/anthropic/client";
+import { freePreviewChapterCount } from "./free-access";
 import {
   isOfflineAI,
   offlineAnalysis,
@@ -1589,14 +1590,17 @@ export type CourseStepInput = {
   verifiedExamples: VerifiedExample[];
   programme: Programme;
   /**
-   * Plan gratuit (migration 0031) : seulement le premier module (ses leçons
-   * et son quiz). Les autres leçons restent vides, sans résumé ni quiz
-   * final : la suite est générée après l'abonnement.
+   * Plan gratuit (migration 0031) : seulement les 25 % premières leçons
+   * (et le quiz d'un module entièrement couvert). Les autres leçons restent
+   * vides, sans résumé ni quiz final : la suite est générée après
+   * l'abonnement. "first_module" : ancienne valeur (premier module),
+   * traitée exactement comme "free_preview" pour les générations déjà
+   * démarrées.
    */
-  scope?: "first_module";
+  scope?: "free_preview" | "first_module";
   /** Suite d'une formation partielle : formation à compléter. */
   continueCourseId?: string;
-  /** Contenu déjà généré (premier module), repris tel quel. */
+  /** Contenu déjà généré (début offert), repris tel quel. */
   seed?: {
     chapters: Record<string, GeneratedChapter>;
     moduleQuizzes: Record<string, QuizQuestion[]>;
@@ -1624,20 +1628,30 @@ export const EMPTY_COURSE_PROGRESS: CourseStepProgress = {
   moduleQuizzes: {},
 };
 
-/** Plan gratuit : seul le premier module est généré. */
-export function isFirstModuleOnly(input: CourseStepInput): boolean {
-  return input.scope === "first_module";
+/** Plan gratuit : seul le début de la formation (25 %) est généré. */
+export function isFreePreview(input: CourseStepInput): boolean {
+  return input.scope === "free_preview" || input.scope === "first_module";
 }
 
-/** Leçons à rédiger pour cette génération (toutes, ou celles du premier module). */
+/** Leçons à rédiger pour cette génération (toutes, ou les 25 % premières). */
 export function plannedChapterPlans(input: CourseStepInput): FlatChapterPlan[] {
   const flat = flattenModulePlans(input.programme.modules);
-  return isFirstModuleOnly(input) ? flat.filter((plan) => plan.moduleIndex === 0) : flat;
+  return isFreePreview(input) ? flat.slice(0, freePreviewChapterCount(flat.length)) : flat;
 }
 
-/** Modules dont le quiz est à rédiger pour cette génération. */
+/**
+ * Modules dont le quiz est à rédiger pour cette génération : tous, ou, pour
+ * le plan gratuit, ceux dont TOUTES les leçons font partie du début offert
+ * (un quiz porte sur tout son module).
+ */
 export function plannedModuleIndexes(input: CourseStepInput): number[] {
-  return isFirstModuleOnly(input) ? [0] : input.programme.modules.map((_, index) => index);
+  const allModules = input.programme.modules.map((_, index) => index);
+  if (!isFreePreview(input)) return allModules;
+  const flat = flattenModulePlans(input.programme.modules);
+  const freeCount = freePreviewChapterCount(flat.length);
+  return allModules.filter((moduleIndex) =>
+    flat.filter((plan) => plan.moduleIndex === moduleIndex).every((plan) => plan.globalIndex < freeCount),
+  );
 }
 
 /**
@@ -1704,17 +1718,17 @@ export function decideNextCourseStep(
   input: CourseStepInput,
   progress: CourseStepProgress,
 ): CourseStepUnit {
-  const firstModuleOnly = isFirstModuleOnly(input);
+  const freePreview = isFreePreview(input);
   for (const plan of plannedChapterPlans(input)) {
     if (!(String(plan.globalIndex) in progress.chapters)) {
       return { kind: "chapter", globalIndex: plan.globalIndex };
     }
   }
-  if (!firstModuleOnly && !progress.summary) return { kind: "summary" };
+  if (!freePreview && !progress.summary) return { kind: "summary" };
   for (const i of plannedModuleIndexes(input)) {
     if (!(String(i) in progress.moduleQuizzes)) return { kind: "moduleQuiz", moduleIndex: i };
   }
-  if (!firstModuleOnly && !progress.finalQuiz) return { kind: "finalQuiz" };
+  if (!freePreview && !progress.finalQuiz) return { kind: "finalQuiz" };
   return { kind: "assemble" };
 }
 
@@ -1802,7 +1816,7 @@ export async function performCourseStepUnit(
 
   if (unit.kind === "moduleQuiz") {
     // Seules les leçons de CE module sont nécessaires (le plan gratuit ne
-    // rédige que le premier module).
+    // rédige que le début de la formation).
     const moduleChapters = flatPlans
       .filter((plan) => plan.moduleIndex === unit.moduleIndex)
       .map((plan) => {
@@ -1848,22 +1862,23 @@ export function assembleCourseFromProgress(
   progress: CourseStepProgress,
 ): GeneratedCourse {
   const flatPlans = flattenModulePlans(input.programme.modules);
-  const firstModuleOnly = isFirstModuleOnly(input);
-  // Plan gratuit : les leçons des modules suivants existent déjà (titres),
-  // vides ; jamais de résumé ni de quiz final à ce stade.
-  const chapters = firstModuleOnly
+  const freePreview = isFreePreview(input);
+  const freeCount = freePreviewChapterCount(flatPlans.length);
+  // Plan gratuit : les leçons suivantes existent déjà (titres), vides ;
+  // jamais de résumé ni de quiz final à ce stade.
+  const chapters = freePreview
     ? flatPlans.map((plan) => {
         const chapter = progress.chapters[String(plan.globalIndex)];
         if (chapter) return chapter;
-        if (plan.moduleIndex === 0) {
+        if (plan.globalIndex < freeCount) {
           throw new CourseGenerationError(
-            "Progression de génération incohérente : leçon du premier module manquante.",
+            "Progression de génération incohérente : leçon offerte manquante.",
           );
         }
         return placeholderChapter(plan);
       })
     : sortedChaptersFromProgress(progress, flatPlans.length);
-  const summary = firstModuleOnly ? { summary: "", keyPoints: [] } : progress.summary;
+  const summary = freePreview ? { summary: "", keyPoints: [] } : progress.summary;
   if (!summary) {
     throw new CourseGenerationError("Progression de génération incohérente : résumé manquant.");
   }
@@ -1889,7 +1904,7 @@ export function assembleCourseFromProgress(
     modules,
     summary: summary.summary,
     keyPoints: summary.keyPoints,
-    quiz: firstModuleOnly ? [] : progress.finalQuiz ?? [],
-    ...(firstModuleOnly ? { isPartial: true } : {}),
+    quiz: freePreview ? [] : progress.finalQuiz ?? [],
+    ...(freePreview ? { isPartial: true } : {}),
   };
 }

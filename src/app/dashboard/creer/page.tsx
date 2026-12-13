@@ -89,7 +89,7 @@ export default async function CreateCoursePage(props: PageProps<"/dashboard/cree
           <h1 className="text-2xl text-foreground sm:text-[28px]">Créer une formation</h1>
           <p className="mt-1 max-w-xl text-sm text-foreground-muted">
             {onFreePlan
-              ? "Décris un sujet, réponds au diagnostic gratuit et reçois le premier module de ta formation, offert."
+              ? "Décris un sujet, réponds au diagnostic gratuit et reçois 25 % de ta formation, offerts."
               : "Décris un sujet : Tavyra évalue ton niveau, te propose un programme, puis rédige la formation complète."}
           </p>
         </header>

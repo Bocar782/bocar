@@ -3,8 +3,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { countTotalGenerations } from "./persist";
 
-// Plan gratuit (migration 0031) : le premier module d'une vraie formation
-// est offert. Chaque essai coûte des appels d'IA (plan + premier module) :
+// Plan gratuit (migration 0031) : les 25 % premiers d'une vraie formation
+// sont offerts. Chaque essai coûte des appels d'IA (plan + début offert) :
 // un plafond par jour, par compte ET pour tout le site, protège le budget
 // en cas d'afflux (vidéo virale…). Au-delà, l'utilisateur gratuit voit
 // l'écran d'abonnement habituel, sans génération.

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { BrandMark } from "@/components/brand-mark";
+import { CheckoutLink } from "@/components/checkout-link";
 import { IconClose, IconLogout, IconMenu, IconPlusCircle } from "./icons";
 import { pageTrail, SidebarNav } from "./sidebar-nav";
 import { useAppTheme } from "./theme-context";
@@ -39,15 +40,14 @@ function SidebarFooter({
   return (
     <div className="mt-4 space-y-3 border-t border-border-subtle pt-4">
       {!isPro && (
-        <Link
-          href="/checkout"
+        <CheckoutLink
           className="block rounded-lg border border-border-subtle bg-background-card p-3 transition-colors hover:border-accent-violet/40"
         >
           <p className="text-[13px] font-medium text-foreground">Passer au plan Pro</p>
           <p className="mt-0.5 text-xs leading-relaxed text-foreground-muted">
             Formations complètes et chat avec Tavyra.
           </p>
-        </Link>
+        </CheckoutLink>
       )}
       <div className="flex items-center gap-2.5 px-1">
         <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-overlay/[0.08] text-xs font-semibold text-foreground">

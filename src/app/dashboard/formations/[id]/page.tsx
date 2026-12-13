@@ -6,6 +6,7 @@ import { ThemeScope } from "@/components/dashboard/theme-toggle";
 import { ChapterChat } from "@/components/chapter-chat";
 import { CourseView } from "@/components/course-view";
 import { computeCourseAccess, redactLockedCourseContent } from "@/lib/courses/access";
+import { generatedChapterCount } from "@/lib/courses/free-access";
 import { getCourseById } from "@/lib/courses/persist";
 import { isOnFreePlan } from "@/lib/courses/plan";
 import { createClient } from "@/lib/supabase/server";
@@ -37,7 +38,13 @@ export default async function CourseDetailPage(
   }
 
   const access = computeCourseAccess(course, locked);
-  const maxChapterIndex = locked ? access.unlockedCount - 1 : undefined;
+  // Formation partielle d'un abonné (suite pas encore générée) : le chat et
+  // le suivi de lecture s'arrêtent à la dernière leçon déjà rédigée.
+  const maxChapterIndex = locked
+    ? access.unlockedCount - 1
+    : course.isPartial
+      ? Math.max(generatedChapterCount(course) - 1, 0)
+      : undefined;
 
   // Prompt 05.17.2 (correction E1 de l'audit 05.17) : le contenu des
   // chapitres/quiz verrouillés pour le plan gratuit ne doit plus jamais

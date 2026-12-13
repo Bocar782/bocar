@@ -107,8 +107,8 @@ export async function POST(request: Request) {
   // route qui contournerait l'interface (qui, elle, ne propose jamais ce
   // bouton à un compte gratuit — voir course-generator.tsx,
   // `triggerFreeUpsell`). Vérifié ICI, côté serveur, pas seulement côté UI.
-  // Plan gratuit (migration 0031) : le premier module d'une vraie formation
-  // est offert, une seule fois par compte. Le plan est construit pour
+  // Plan gratuit (migration 0031) : les 25 % premiers d'une vraie formation
+  // sont offerts, une seule fois par compte. Le plan est construit pour
   // cette formation (jamais d'ajustement), dans la limite des essais
   // gratuits du jour. Sinon, le client affiche l'écran d'abonnement.
   if (isFree && body.action === "adjust") {

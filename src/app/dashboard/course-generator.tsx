@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { BrandMark } from "@/components/brand-mark";
 import { ChapterChat } from "@/components/chapter-chat";
+import { CheckoutButton } from "@/components/checkout-link";
 import { CourseView } from "@/components/course-view";
 import { FreeDiagnosticOffer } from "@/components/dashboard/free-diagnostic-offer";
 import { GenerationProgress } from "@/components/generation-progress";
@@ -891,14 +892,14 @@ export function CourseGenerator({
         </p>
         <p className="mt-2 text-sm leading-relaxed text-foreground-muted">
           {locked
-            ? "Le plan gratuit offre le premier module d'une formation. Passe au Pro pour débloquer la suite et créer d'autres formations."
+            ? "Le plan gratuit offre 25 % d'une formation. Passe au Pro pour débloquer la suite et créer d'autres formations."
             : "Tu as utilisé tes formations pour cette période de facturation. Le quota se réinitialise automatiquement à ton prochain renouvellement."}
         </p>
         {locked && (
           <div className="mt-5 flex flex-col items-center gap-2">
-            <Button href="/checkout">
+            <CheckoutButton>
               Passer au Pro · {PRO_PLAN_PRICE_EUR.toFixed(2).replace(".", ",")} €/mois
-            </Button>
+            </CheckoutButton>
             <a href="/pricing" className="text-xs font-medium text-accent-violet-light hover:text-foreground">
               Voir le détail des offres
             </a>

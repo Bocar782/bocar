@@ -1,4 +1,5 @@
 import { DashboardShell } from "@/components/dashboard/dashboard-shell";
+import { CheckoutButton } from "@/components/checkout-link";
 import { IconLock } from "@/components/dashboard/icons";
 import { ChangePlanButton } from "@/components/expert/change-plan-button";
 import { Button } from "@/components/ui/button";
@@ -58,7 +59,7 @@ export function ExpertLocked({
                   Passer à Expert
                 </ChangePlanButton>
               ) : (
-                <Button href="/checkout?plan=expert">Passer à Expert</Button>
+                <CheckoutButton plan="expert">Passer à Expert</CheckoutButton>
               )}
               <Button href="/dashboard/expert" variant="secondary">
                 Voir toutes les fonctionnalités Expert

@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { CheckoutLink } from "@/components/checkout-link";
 import { promoRemaining, useNow } from "@/components/marketing/promo-offer";
 import { TESTIMONIALS } from "@/components/marketing/testimonials";
 import { PRO_PLAN_MONTHLY_COURSE_LIMIT, PRO_PLAN_PRICE_EUR } from "@/lib/courses/plan";
@@ -129,12 +130,11 @@ export function FreeDiagnosticOffer({ topic, answers }: { topic: string; answers
 
           <Countdown />
 
-          <Link
-            href="/checkout"
+          <CheckoutLink
             className="btn-brand mt-5 flex h-12 w-full items-center justify-center rounded-lg text-[15px] font-semibold text-white"
           >
             Débloquer ma formation →
-          </Link>
+          </CheckoutLink>
 
           <ul className="mt-4 space-y-2 text-xs text-foreground-muted">
             <li className="flex gap-2">

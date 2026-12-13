@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ActivityFeed } from "@/components/dashboard/activity-feed";
+import { CheckoutButton } from "@/components/checkout-link";
 import {
   ActivityBarChart,
   ProgressBar,
@@ -457,9 +458,9 @@ export function DashboardOverview({
                   / mois
                 </span>
               </p>
-              <Button href="/checkout" size="sm">
+              <CheckoutButton size="sm">
                 Passer au Pro
-              </Button>
+              </CheckoutButton>
               <p className="text-[11px] text-foreground-muted">
                 Paiement Stripe · résiliable à tout moment
               </p>

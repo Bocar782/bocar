@@ -314,7 +314,7 @@ const CHAPTER = (i: number) => ({
 });
 const QUESTION = { position: 0, chapterIndex: 0, question: "Q ?", choices: ["a", "b"], correctChoiceIndex: 0, explanation: "e" };
 
-describe("POST /api/courses/generate — plan gratuit : premier module offert (migration 0031)", () => {
+describe("POST /api/courses/generate — plan gratuit : 25 % de la formation offerts (migration 0031)", () => {
   const freeStart = (key = "k-free") =>
     callRoute({
       action: "start",
@@ -323,7 +323,7 @@ describe("POST /api/courses/generate — plan gratuit : premier module offert (m
       plan: { analysis: ANALYSIS, verifiedExamples: VERIFIED_EXAMPLES, programme: PROGRAMME },
     });
 
-  it("démarre la génération limitée au premier module (périmètre fixé par le serveur), après avoir consommé un essai gratuit", async () => {
+  it("démarre la génération limitée aux 25 % premiers (périmètre fixé par le serveur), après avoir consommé un essai gratuit", async () => {
     mockIsOnFreePlan.mockResolvedValue(true);
 
     const { response, json } = await freeStart();
@@ -332,7 +332,7 @@ describe("POST /api/courses/generate — plan gratuit : premier module offert (m
     expect(json.reservationId).toBeDefined();
     expect(mockConsumeFreeTrial).toHaveBeenCalledWith("user-1", "course");
     const startCall = currentSupabaseMock.rpcCalls.find((c) => c.fnName === "start_generation_task");
-    expect((startCall?.args as { p_input: { scope?: string } }).p_input.scope).toBe("first_module");
+    expect((startCall?.args as { p_input: { scope?: string } }).p_input.scope).toBe("free_preview");
   });
 
   it("sans plan (configuration rapide) : 403, jamais de plan construit ni de quota réservé", async () => {
@@ -378,41 +378,39 @@ describe("POST /api/courses/generate — plan gratuit : premier module offert (m
     expect((startCall?.args as { p_input: { scope?: string } }).p_input.scope).toBeUndefined();
   });
 
-  it("ne rédige que les leçons du premier module, puis son quiz, et enregistre une formation partielle avec son entrée de génération", async () => {
+  it("ne rédige que les 25 % premières leçons (2 sur 6), sans quiz d'un module incomplet, et enregistre une formation partielle avec son entrée de génération", async () => {
     mockIsOnFreePlan.mockResolvedValue(true);
     const { json: started } = await freeStart();
     const reservationId = started.reservationId as string;
 
-    // 1re étape : seulement les 3 leçons du module 1 (sur 6).
+    // 1re étape : seulement les 2 premières leçons (25 % de 6, arrondi au-dessus).
     mockPerformCourseStepUnit.mockImplementation(async (_c, _i, _p, unit: { kind: string; globalIndex?: number }) =>
       unit.kind === "chapter" ? { chapters: { [String(unit.globalIndex)]: CHAPTER(unit.globalIndex!) } } : { moduleQuizzes: { "0": [QUESTION] } },
     );
-    await callRoute({ action: "step", reservationId });
-    const chapterUnits = mockPerformCourseStepUnit.mock.calls.map((c) => c[3]);
-    expect(chapterUnits).toEqual([
+    const { json: firstStep } = await callRoute({ action: "step", reservationId });
+    expect(mockPerformCourseStepUnit.mock.calls.map((c) => c[3])).toEqual([
       { kind: "chapter", globalIndex: 0 },
       { kind: "chapter", globalIndex: 1 },
-      { kind: "chapter", globalIndex: 2 },
     ]);
+    expect(firstStep.label).toContain("(2/2)");
 
-    // 2e étape : le quiz du module 1 uniquement (ni résumé, ni autres modules).
+    // 2e étape : le module 1 (3 leçons) n'est pas entièrement offert, donc
+    // aucun quiz de module, ni résumé, ni quiz final : assemblage et
+    // sauvegarde d'une formation PARTIELLE, sans autre appel d'IA.
     mockPerformCourseStepUnit.mockClear();
-    await callRoute({ action: "step", reservationId });
-    expect(mockPerformCourseStepUnit.mock.calls.map((c) => c[3])).toEqual([{ kind: "moduleQuiz", moduleIndex: 0 }]);
-
-    // 3e étape : assemblage et sauvegarde d'une formation PARTIELLE.
     mockSaveCourse.mockResolvedValue("course-free");
     const { json } = await callRoute({ action: "step", reservationId });
+    expect(mockPerformCourseStepUnit).not.toHaveBeenCalled();
     expect(json.done).toBe(true);
     expect(json.courseId).toBe("course-free");
     const [, course, savedReservation, options] = mockSaveCourse.mock.calls[0];
     expect(savedReservation).toBe(reservationId);
     expect(course.isPartial).toBe(true);
     expect(course.chapters).toHaveLength(6);
-    expect(course.chapters[2].explanation).toBe("Texte 3");
-    expect(course.chapters[3].explanation).toBe("");
-    expect(course.chapters[3].title).toBe("L4");
-    expect(course.modules[0].quiz).toEqual([QUESTION]);
+    expect(course.chapters[1].explanation).toBe("Texte 2");
+    expect(course.chapters[2].explanation).toBe("");
+    expect(course.chapters[2].title).toBe("L3");
+    expect(course.modules[0].quiz).toEqual([]);
     expect(course.modules[1].quiz).toEqual([]);
     expect(course.quiz).toEqual([]);
     expect(options.generationInput).toEqual({
@@ -466,7 +464,7 @@ describe("POST /api/courses/generate — action 'continue' (suite d'une formatio
     expect(json.code).toBe("already_complete");
   });
 
-  it("démarre la suite en reprenant le premier module tel quel, puis enregistre dans la MÊME formation", async () => {
+  it("démarre la suite en reprenant les leçons déjà rédigées telles quelles, puis enregistre dans la MÊME formation", async () => {
     mockGetPartialCourseForContinuation.mockResolvedValue(partialCourse());
 
     const { response, json: started } = await callRoute({ action: "continue", courseId: COURSE_ID, idempotencyKey: "kc" });

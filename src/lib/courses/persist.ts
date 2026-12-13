@@ -434,7 +434,7 @@ export async function getCourseById(
 
 /**
  * Formation partielle (plan gratuit) à compléter : son entrée de
- * génération et son contenu actuel (premier module). `null` si la
+ * génération et son contenu actuel (début offert). `null` si la
  * formation n'existe pas, n'appartient pas à l'utilisateur (RLS) ou est
  * déjà complète.
  */

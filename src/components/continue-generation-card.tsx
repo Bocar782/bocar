@@ -5,9 +5,9 @@ import { useRouter } from "next/navigation";
 import { Button } from "./ui/button";
 import { Card } from "./ui/card";
 
-// Formation du plan gratuit (premier module seulement), ouverte par un
-// abonné : génère la suite (modules restants, résumé, quiz final) dans la
-// MÊME formation, avec les mêmes étapes courtes que la création
+// Formation du plan gratuit (25 % premiers seulement), ouverte par un
+// abonné : génère la suite (leçons restantes, quiz, résumé, quiz final)
+// dans la MÊME formation, avec les mêmes étapes courtes que la création
 // (/api/courses/generate, action "continue" puis "step").
 
 const MAX_TRANSIENT_RETRIES = 5;
@@ -182,7 +182,7 @@ export function ContinueGenerationCard({
           <p className="max-w-sm text-sm text-foreground-muted" role="status" aria-live="polite">
             {running
               ? label ?? "Ça prend quelques minutes. Tu peux continuer ta lecture pendant ce temps."
-              : "Tu as terminé le premier module. Génère maintenant la suite de ta formation : les modules suivants, le résumé et le quiz final."}
+              : "Le début de ta formation est prêt. Génère maintenant la suite : les leçons restantes, les quiz de module, le résumé et le quiz final."}
           </p>
           {error && <p className="max-w-sm text-sm text-danger-light">{error}</p>}
           {!running && (

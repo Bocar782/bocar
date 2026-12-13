@@ -1,3 +1,4 @@
+import { CheckoutButton } from "@/components/checkout-link";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { StripeSubmitForm } from "@/components/marketing/stripe-submit-form";
@@ -110,9 +111,9 @@ export function PricingCards({
               sur ce site), plus de soumission directe vers /api/stripe/checkout
               — cette route ne redirige plus (voir route.ts, ui_mode: "embedded"). */}
             {user && onFreePlan && (
-              <Button href="/checkout" fullWidth className="mt-8">
+              <CheckoutButton fullWidth className="mt-8">
                 S&apos;abonner
-              </Button>
+              </CheckoutButton>
             )}
             {user && plan === "expert" && (
               <div className="mt-8">
@@ -169,14 +170,9 @@ export function PricingCards({
             </Button>
           )}
           {user && plan === "free" && (
-            <Button
-              href="/checkout?plan=expert"
-              variant="secondary"
-              fullWidth
-              className="mt-8"
-            >
+            <CheckoutButton plan="expert" variant="secondary" fullWidth className="mt-8">
               Passer à Expert
-            </Button>
+            </CheckoutButton>
           )}
           {user && plan === "pro" && (
             <ChangePlanButton target="expert" className="mt-8">

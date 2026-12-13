@@ -1,9 +1,15 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { preload } from "react-dom";
 import { loadStripe } from "@stripe/stripe-js";
 import { EmbeddedCheckout, EmbeddedCheckoutProvider } from "@stripe/react-stripe-js";
 import { Button } from "@/components/ui/button";
+import {
+  STRIPE_JS_URL,
+  takeCheckoutSession,
+  type CheckoutSessionResult,
+} from "@/lib/stripe/checkout-session-client";
 
 // Prompt 06.28 : paiement intégré directement sur ce site (ui_mode:
 // "embedded", voir /api/stripe/checkout/route.ts) — remplace la redirection
@@ -18,6 +24,10 @@ export function CheckoutClient({
   publishableKey: string;
   plan?: "pro" | "expert";
 }) {
+  // Visite directe de /checkout : Stripe.js commence à se télécharger dès
+  // le HTML, avant même que le JavaScript de la page ne soit chargé.
+  preload(STRIPE_JS_URL, { as: "script" });
+
   const [error, setError] = useState<string | null>(null);
   const [completed, setCompleted] = useState(false);
   // Identifiant de la session en cours (renvoyé par /api/stripe/checkout) :
@@ -28,31 +38,34 @@ export function CheckoutClient({
   // cache — l'initialiseur de useState ne s'exécute qu'au premier rendu.
   const [stripePromise] = useState(() => loadStripe(publishableKey));
 
+  // Vitesse : la session de paiement est demandée dès l'arrivée sur la page
+  // (ou même dès le clic sur le bouton qui y mène, voir
+  // checkout-session-client.ts), EN PARALLÈLE du chargement de Stripe.js —
+  // avant, Stripe.js devait d'abord être chargé pour que la demande parte.
+  // Une seule demande par affichage (la référence survit au double montage
+  // de React en développement).
+  const sessionRef = useRef<Promise<CheckoutSessionResult> | null>(null);
+  useEffect(() => {
+    sessionRef.current ??= takeCheckoutSession(plan);
+  }, [plan]);
+
   // Stripe.js appelle cette fonction lui-même, au moment où il monte le
   // formulaire embarqué — jamais directement par ce composant. Elle ne doit
-  // jamais avaler une erreur : si `fetch` échoue réellement (après un
-  // contenu non-JSON ou une erreur 4xx/5xx), ce composant doit basculer sur
-  // l'état d'erreur plutôt que de laisser `EmbeddedCheckoutProvider` dans un
-  // état de chargement indéfini.
+  // jamais avaler une erreur : si la demande échoue réellement (contenu
+  // non-JSON, erreur 4xx/5xx, réseau), ce composant doit basculer sur l'état
+  // d'erreur plutôt que de laisser `EmbeddedCheckoutProvider` dans un état
+  // de chargement indéfini.
   const fetchClientSecret = useCallback(async () => {
-    const response = await fetch(
-      plan === "expert" ? "/api/stripe/checkout?plan=expert" : "/api/stripe/checkout",
-      { method: "POST" },
-    );
-    const data = (await response.json().catch(() => null)) as {
-      clientSecret?: string;
-      sessionId?: string;
-      error?: string;
-    } | null;
+    sessionRef.current ??= takeCheckoutSession(plan);
+    const result = await sessionRef.current;
 
-    if (!response.ok || !data?.clientSecret) {
-      const message = data?.error ?? "Impossible de créer la session de paiement. Réessaie dans un instant.";
-      setError(message);
-      throw new Error(message);
+    if (!result.ok) {
+      setError(result.message);
+      throw new Error(result.message);
     }
 
-    sessionIdRef.current = data.sessionId ?? null;
-    return data.clientSecret;
+    sessionIdRef.current = result.sessionId;
+    return result.clientSecret;
   }, [plan]);
 
   // Paiement réussi : on ne reste jamais sur le formulaire. Confirmation

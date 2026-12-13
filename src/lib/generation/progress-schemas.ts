@@ -63,9 +63,10 @@ export const CourseGenerationInputSchema = z.object({
 });
 
 export const CourseStepInputSchema = CourseGenerationInputSchema.extend({
-  // Plan gratuit (0031) : seulement le premier module. Fixé par le serveur
-  // d'après l'abonnement, jamais par le client.
-  scope: z.enum(["first_module"]).optional(),
+  // Plan gratuit (0031) : seulement les 25 % premières leçons. Fixé par le
+  // serveur d'après l'abonnement, jamais par le client. "first_module" :
+  // ancienne valeur, gardée pour les générations déjà démarrées.
+  scope: z.enum(["free_preview", "first_module"]).optional(),
   // Suite d'une formation partielle, après l'abonnement : formation à
   // compléter (complete_partial_course) et contenu déjà généré (premier
   // module), repris tel quel au lieu d'être régénéré.
