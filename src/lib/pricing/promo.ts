@@ -7,7 +7,7 @@
 // expiration.
 //
 // Prix barrés = tarifs pratiqués avant la promo.
-export const PROMO_END = new Date("2026-12-14T23:59:59+01:00");
+export const PROMO_END = new Date("2026-12-18T23:59:59+01:00");
 
 /** Nom affiché de l'offre (bannière /pricing, hero, fin du diagnostic). */
 export const PROMO_NAME = "Promo spéciale";
@@ -16,9 +16,9 @@ export const PROMO_NAME = "Promo spéciale";
 // prolonger l'offre ne demande de changer que PROMO_END.
 const endLabel = (options: Intl.DateTimeFormatOptions) =>
   PROMO_END.toLocaleDateString("fr-FR", { ...options, timeZone: "Europe/Paris" });
-/** « 14 décembre » */
+/** « 18 décembre » */
 export const PROMO_END_DAY = endLabel({ day: "numeric", month: "long" });
-/** « 14 décembre 2026 » */
+/** « 18 décembre 2026 » */
 export const PROMO_END_DATE = endLabel({ day: "numeric", month: "long", year: "numeric" });
 
 export const PROMO_PRICES = {
